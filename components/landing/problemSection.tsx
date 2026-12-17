@@ -53,7 +53,7 @@ export function ProblemSection() {
         <div className="map-canvas">
           <div className="service-map-area">
             <svg className="failure-wires" viewBox="0 0 980 360" preserveAspectRatio="none" aria-hidden="true">
-              <defs><marker id="arrow-warn" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#ff5b35" strokeWidth="1" /></marker></defs>
+              <defs><marker id="arrow-warn" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="var(--color-signal)" strokeWidth="1" /></marker></defs>
               {paths.map((path, index) => <path className={`failure-path failure-path-${index}`} key={path} d={path} markerEnd="url(#arrow-warn)" pathLength="1" />)}
               <path className="failure-break" d="M463 121l7 7-8 7 8 7" />
             </svg>
