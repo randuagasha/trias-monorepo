@@ -1,13 +1,149 @@
-# Spesifikasi Triase
+# Spesifikasi Teknis TRIASE
 
-## Ringkasan Produk Triase
+## 1. Ringkasan Produk & Pembeda
 
-## Arsitektur Sistem
+**TRIASE** adalah platform *AI-assisted DevOps Incident Investigation & Response* yang mengubah kegagalan produksi menjadi bukti forensik terstruktur, analisis akar masalah (*root cause analysis*), dan paket remediasi siap eksekusi dengan kendali persetujuan manusia.
 
-## State Machine Insiden
+Pembeda utama TRIASE:
+1. **Business-Impact Aware:** Setiap insiden dipetakan terhadap *Service Impact Registry* (`P0`–`P3`), sehingga tingkat keparahan dan prioritas investigasi langsung mencerminkan dampak bisnis layanan (misalnya `checkout-api` `P0` vs `notification-service` `P2`).
+2. **Dual Input (Webhook & Laporan Klien):** Insiden dapat masuk otomatis dari telemetry/webhook aplikasi, simulasi terkontrol, maupun laporan klien non-teknis, lalu dinormalisasi ke pipeline investigasi yang sama.
+3. **Unified Human-in-the-Loop (HITL) Gate:** Agen AI berjalan otonom hanya untuk *read tools* (mengumpulkan bukti, membaca diff commit, mencocokkan runbook). Seluruh aksi eksternal (*write tools* seperti membuat GitHub Issue, memperbarui halaman `/status`, dan mengirim email klien) terkunci pada status persisten `WAITING_APPROVAL` dan hanya boleh dieksekusi oleh `TECH_LEAD`.
 
-## Skema Database
+---
 
-## Daftar Tool Calling Read vs Write
+## 2. Arsitektur Sistem
 
-## Skenario Demo
+- **Monorepo:** `frontend/` (Next.js App Router, Tailwind CSS, GSAP, Motion) dan `backend/` (ElysiaJS + Drizzle ORM).
+- **Kontrak API Bertipe:** `frontend/lib/api-client.ts` menggunakan Eden Treaty dengan `import type { App }` dari `@triase/backend/src/index`.
+- **Database:** PostgreSQL (Aiven PostgreSQL) dengan koneksi singleton (`max: 1`, `ssl: "require"`, `prepare: false`) agar portabel dari lokal hingga Vercel serverless.
+- **Autentikasi:** Sesi berbasis *Bearer Token* (`Authorization: Bearer <token>`) yang hash-nya disimpan di tabel `sessions`, sehingga bebas kendala cookie lintas domain.
+- **Streaming & Transparansi:** Progres investigasi agen dialirkan via Server-Sent Events (SSE) dan setiap langkah tool dicatat ke tabel `agent_steps`.
+
+---
+
+## 3. State Machine Insiden
+
+```text
+OPEN
+  └─▶ INVESTIGATING
+        └─▶ WAITING_APPROVAL
+              ├─▶ EXECUTING ─▶ MITIGATED ─▶ RESOLVED
+              └─▶ REJECTED  (ditolak Tech Lead; dapat diinvestigasi ulang atau ditutup)
+```
+
+| Status | Deskripsi |
+| --- | --- |
+| `OPEN` | Insiden baru tercatat dari webhook, laporan klien, atau simulasi. |
+| `INVESTIGATING` | Agen AI sedang menjalankan *read tools* untuk mengumpulkan bukti dan menyusun diagnosis. |
+| `WAITING_APPROVAL` | Diagnosis dan draf aksi eksternal siap; menunggu keputusan `TECH_LEAD`. |
+| `EXECUTING` | `TECH_LEAD` menyetujui; sistem mengeksekusi aksi eksternal secara idempoten. |
+| `MITIGATED` | Aksi eksternal selesai dan dampak insiden telah terkendali. |
+| `RESOLVED` | Insiden tuntas dan pembelajaran dapat diarsipkan sebagai `runbooks`. |
+| `REJECTED` | Paket persetujuan ditolak oleh `TECH_LEAD` beserta `rejection_reason`. |
+
+---
+
+## 4. Role-Based Access Control (RBAC)
+
+| Role | Hak Akses | Batasan |
+| --- | --- | --- |
+| `TECH_LEAD` | Akses penuh baca seluruh modul, mengelola registri layanan (`POST`/`PATCH /api/services`), menyetujui/menolak `approval_requests`, serta menjalankan `POST /api/demo/reset`. | Semua aksi kritis dicatat ke `audit_logs`. |
+| `DEVELOPER` | Akses baca insiden, layanan, runbook, audit log, serta dapat memicu simulasi insiden dan mengirim laporan insiden. | Dilarang melakukan *Approve/Reject* aksi eksternal, mengubah registri layanan, atau mereset data demo (`403 Forbidden`). |
+| Publik (Tanpa Login) | Mengakses landing page (`/`), halaman status publik (`/status` via `GET /api/status`), dan endpoint kesehatan (`GET /api/health`). | Tidak dapat mengakses data internal insiden atau aksi mutasi. |
+
+---
+
+## 5. Skema Database & Relasi
+
+Seluruh tabel menggunakan PostgreSQL (`drizzle-orm/pg-core`) dengan primary key `uuid` (`defaultRandom()`).
+
+| Tabel | Kolom Utama | Relasi |
+| --- | --- | --- |
+| `health_checks` | `id`, `checked_at` | Mandiri (verifikasi koneksi DB). |
+| `users` | `id`, `email` (unique), `name`, `role` (`TECH_LEAD` \| `DEVELOPER`), `password_hash`, `created_at` | Direferensikan oleh `sessions`, `approval_requests.decided_by`, `audit_logs.actor_id`. |
+| `sessions` | `id`, `user_id`, `token_hash` (unique), `expires_at`, `created_at` | `user_id` → `users.id` (`onDelete: cascade`). |
+| `services` | `id`, `slug` (unique), `name`, `endpoint_path`, `criticality` (`P0`–`P3`), `health_status` (`OPERATIONAL` \| `DEGRADED` \| `OUTAGE`), `description`, `updated_at` | Direferensikan oleh `incidents`, `status_updates`, `runbooks`. |
+| `incidents` | `id`, `code` (unique, mis. `TR-0814-CHK`), `source` (`WEBHOOK` \| `CLIENT_REPORT` \| `SIMULATION`), `title`, `description`, `service_id`, `status`, `severity`, `stack_trace`, `commit_sha`, `root_cause`, `confidence` (0–100), `proposed_patch`, `affected_requests`, `created_at`, `updated_at` | `service_id` → `services.id` (`onDelete: set null`). |
+| `agent_steps` | `id`, `incident_id`, `step_order`, `tool_name`, `access` (`read` \| `write`), `input_args` (jsonb), `output_summary`, `duration_ms`, `status` (`RUNNING` \| `COMPLETE` \| `FAILED` \| `REVIEW`), `created_at` | `incident_id` → `incidents.id` (`onDelete: cascade`). |
+| `approval_requests` | `id`, `incident_id`, `status` (`PENDING` \| `APPROVED` \| `EXECUTING` \| `EXECUTED` \| `REJECTED`), `actions_config` (jsonb), `github_issue_title`, `github_issue_body`, `status_page_draft`, `client_email_draft`, `decided_by`, `decided_at`, `rejection_reason`, `external_refs` (jsonb), `created_at`, `updated_at` | `incident_id` → `incidents.id` (`onDelete: cascade`), `decided_by` → `users.id` (`onDelete: set null`). |
+| `status_updates` | `id`, `incident_id`, `service_id`, `title`, `message`, `state` (`INVESTIGATING` \| `IDENTIFIED` \| `MONITORING` \| `RESOLVED`), `is_public`, `published_at` | `incident_id` → `incidents.id` (`onDelete: set null`), `service_id` → `services.id` (`onDelete: set null`). |
+| `runbooks` | `id`, `title`, `service_id`, `symptom_pattern`, `root_cause_summary`, `resolution_steps`, `source_incident_id`, `created_at` | `service_id` → `services.id` (`onDelete: set null`), `source_incident_id` → `incidents.id` (`onDelete: set null`). |
+| `audit_logs` | `id`, `actor_id`, `actor_role`, `incident_id`, `action`, `metadata` (jsonb), `created_at` | `actor_id` → `users.id` (`onDelete: set null`), `incident_id` → `incidents.id` (`onDelete: set null`). |
+
+---
+
+## 6. Kontrak Endpoint API
+
+Base path: `/api`. Autentikasi menggunakan header `Authorization: Bearer <token>`.
+
+### Autentikasi (`/api/auth/*`)
+- `POST /api/auth/login` — Body `{ email, password }`. Mengembalikan `{ token, user }`.
+- `POST /api/auth/demo-login` — Body `{ role: "TECH_LEAD" | "DEVELOPER" }`. Login 1-klik akun demo sintetis; mengembalikan `{ token, user }`.
+- `GET /api/auth/me` — Memvalidasi Bearer token; mengembalikan `{ user }`.
+- `POST /api/auth/logout` — Menghapus sesi aktif dari tabel `sessions`.
+
+### Insiden (`/api/incidents/*`)
+- `GET /api/incidents` — Auth wajib. Query opsional `?status=&severity=`. Mengembalikan daftar insiden beserta ringkasan layanan terkait.
+- `GET /api/incidents/:id` — Auth wajib. Mengembalikan detail insiden beserta `service`, `agentSteps`, dan `approvalRequests`.
+- `POST /api/incidents/simulate` *(Tahap berikutnya)* — Auth wajib. **Dilindungi rate limiter** berbasis `RATE_LIMIT_MAX_PER_MIN`. Memicu insiden simulasi dan memulai investigasi AI via SSE.
+- `POST /api/incidents/report` *(Tahap berikutnya)* — Auth wajib (`DEVELOPER`/`TECH_LEAD`) atau webhook dengan API key internal untuk memasukkan error/stack trace atau laporan CS internal, lalu memulai pipeline investigasi.
+- `POST /api/incidents/:id/investigate` *(Tahap berikutnya)* — Auth wajib (`TECH_LEAD` atau `DEVELOPER`). Mengalirkan progres investigasi AI secara real-time via Server-Sent Events (SSE menggunakan `fetch` + `ReadableStream` dengan header `Authorization: Bearer`). Endpoint ini juga digunakan untuk *re-investigate* (dari status `REJECTED`) maupun *retry* jika langkah sebelumnya gagal.
+- `POST /api/incidents/:id/resolve` *(Tahap berikutnya)* — Khusus `TECH_LEAD`. Mengubah status insiden dari `MITIGATED` ke `RESOLVED`, mengembalikan `services.health_status` terkait menjadi `OPERATIONAL`, mencatat ke `audit_logs`, dan menerima opsi `{ saveAsRunbook?: boolean, runbookTitle?: string }` untuk mengarsipkan resolusi ke tabel `runbooks`.
+
+### Persetujuan (`/api/approvals/*`) *(Tahap berikutnya)*
+- `GET /api/approvals` — Auth wajib. Daftar permintaan persetujuan.
+- `POST /api/approvals/:id/approve` — Khusus `TECH_LEAD`. Menerima body opsional agar Tech Lead dapat memilih aksi serta menyunting draf sebelum eksekusi:
+  `{ actionsConfig?: { createGithubIssue: boolean, updateStatusPage: boolean, sendClientEmail: boolean }, githubIssueTitle?: string, githubIssueBody?: string, statusPageDraft?: string, clientEmailDraft?: string, clientEmailRecipient?: string }`.
+  Eksekusi wajib bersifat **idempoten** di dalam transaksi database (mengunci transisi status `PENDING -> EXECUTING -> EXECUTED`), sehingga klik ganda tidak membuat GitHub Issue, pembaruan status, atau email terkirim dua kali.
+- `POST /api/approvals/:id/reject` — Khusus `TECH_LEAD`. Body wajib `{ rejectionReason: string }`. Mengubah status `approval_requests` menjadi `REJECTED` dan status insiden menjadi `REJECTED`.
+
+### Registri Layanan (`/api/services/*`)
+- `GET /api/services` — Auth wajib. Daftar seluruh layanan beserta status kesehatan & kritikalitas.
+- `POST /api/services` — Khusus `TECH_LEAD`. Menambahkan layanan baru ke registri.
+- `PATCH /api/services/:id` — Khusus `TECH_LEAD`. Memperbarui kritikalitas, status kesehatan, endpoint, atau deskripsi layanan.
+
+### Status Publik (`/api/status/*`)
+- `GET /api/status` — **Publik (tanpa login)**. Mengembalikan ringkasan status layanan (`overallStatus`, `services`) dan daftar `statusUpdates` publik terbaru.
+- `POST /api/status/report` *(Tahap berikutnya)* — **Publik (tanpa login, dilindungi rate limiter berbasis `RATE_LIMIT_MAX_PER_MIN`)**. Memungkinkan pelanggan di halaman `/status` mengirim laporan gangguan non-teknis (`source: "CLIENT_REPORT"`, status `OPEN`) tanpa membuka data internal insiden.
+
+### Runbooks (`/api/runbooks/*`)
+- `GET /api/runbooks` — Auth wajib. Mendukung pencarian `?q=` pada judul, pola gejala, ringkasan akar masalah, dan langkah resolusi.
+
+### Audit Logs (`/api/audit-logs/*`)
+- `GET /api/audit-logs` — Auth wajib. Daftar jejak audit terurut terbaru; mendukung filter `?incidentId=`.
+
+### Reset Demo (`/api/demo/reset`)
+- `POST /api/demo/reset` — Khusus `TECH_LEAD` **atau** header `x-demo-reset-secret` yang cocok dengan `process.env.DEMO_RESET_SECRET`. Mereset dan mengisi ulang seluruh data demo sintetis ke kondisi awal.
+
+---
+
+## 7. Daftar Tool Calling: Read vs Write
+
+### Read Tools (Otonom — berjalan pada tahap `INVESTIGATING`)
+1. `parse_stack_trace` — Mengekstrak file, baris error, tipe exception, dan layanan asal dari stack trace.
+2. `fetch_github_diff` — Mengambil diff commit terbaru yang relevan (~30–50 baris sekitar lokasi error) dari repositori sandbox.
+3. `query_service_registry` — Membaca kritikalitas (`P0`–`P3`) dan dependensi layanan dari tabel `services`.
+4. `search_runbooks` — Mencari pola insiden historis di tabel `runbooks` untuk mempercepat diagnosis.
+
+### Write / External Tools (Terkunci `WAITING_APPROVAL` — wajib disetujui `TECH_LEAD`)
+1. `create_github_issue` — Membuat GitHub Issue/Draft PR pada repositori sandbox menggunakan `@octokit/rest`.
+2. `publish_status_update` — Menulis entri baru ke `status_updates` dan memperbarui `services.health_status` untuk halaman publik `/status`.
+3. `send_client_email` — Mengirim notifikasi insiden ke alamat klien sintetis melalui Resend.
+
+### Guardrail & Ketahanan Eksekusi
+- **Batas Iterasi:** Maksimal **5 langkah** (*iterations*) per sesi investigasi agen.
+- **Eksekusi Paralel:** *Read tools* independen (misalnya `query_service_registry`, `search_runbooks`, dan `fetch_github_diff`) dijalankan secara paralel menggunakan `Promise.all()`.
+- **Pemangkasan Konteks:** Diff kode dari GitHub dipangkas hanya ~30–50 baris di sekitar lokasi error agar hemat token dan fokus.
+- **Resilience Output LLM:** Validasi skema output JSON dari LLM dengan maksimal **2× auto-retry** jika format rusak, disertai fallback otomatis ke `AI_FALLBACK_MODEL` apabila model utama gagal atau terkena *rate limit*.
+- **Timeout & Keamanan Prompt:** Timeout tegas diterapkan pada seluruh panggilan eksternal (LLM, GitHub API, Resend), serta pemisahan tegas antara *system instruction* dan *user input* untuk mencegah *prompt injection*.
+
+---
+
+## 8. Skenario Demo Utama (`TR-0814-CHK`)
+
+Skenario utama menyelaraskan backend dengan narasi di landing page TRIASE:
+1. **Pemicu:** Insiden `TR-0814-CHK` muncul sebagai lonjakan **HTTP 500** dengan **42 request gagal** pada `checkout-api` (`/api/checkout`, kritikalitas `P0` dari *Service Impact Registry*), mengarah ke `Pool.acquire()` timeout di `checkout.ts:184`.
+2. **Propagasi & Korelasi Deploy:** Deploy/commit terbaru (`dpl_771`) menaikkan worker concurrency **3×** pada `payments-worker` (`/workers/payments`), sementara `poolLimit` pada `db-primary` (`P0`, `pg://primary`) masih `12`, sehingga koneksi database habis dan antrean transaksi di `checkout-api` gagal.
+3. **Investigasi Otonom:** Agen AI menjalankan *read tools* (termasuk menemukan runbook historis tentang *connection pool exhaustion* pasca kenaikan concurrency worker), lalu menghasilkan `rootCause`, `confidence`, serta usulan perbaikan (`proposedPatch`: `poolLimit: 12 -> 24`).
+4. **Gerbang HITL:** Insiden berhenti pada `WAITING_APPROVAL` dengan draf GitHub Issue, draf *Status Page*, dan draf email klien.
+5. **Eksekusi Terkendali & Resolusi:** `TECH_LEAD` meninjau bukti, memilih aksi, serta dapat menyunting draf *Status Page* dan email klien sebelum menekan **Approve & Execute** (dieksekusi secara idempoten dengan seluruh jejak tercatat di `audit_logs`). Setelah kondisi pulih, `TECH_LEAD` menuntaskan insiden ke `RESOLVED` dan mengarsipkannya ke `runbooks`.

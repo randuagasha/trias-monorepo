@@ -2,13 +2,38 @@ import { cors } from "@elysiajs/cors";
 import { sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { getDatabase } from "./db";
+import { resetAndSeedDemoData } from "./db/reset-demo";
+import { approvalsRoutes } from "./modules/approvals/routes";
+import { auditLogsRoutes } from "./modules/audit-logs/routes";
+import { hasValidDemoResetSecret, requireTechLead } from "./modules/auth/guard";
+import { authRoutes } from "./modules/auth/routes";
+import { incidentsRoutes } from "./modules/incidents/routes";
+import { runbooksRoutes } from "./modules/runbooks/routes";
+import { servicesRoutes } from "./modules/services/routes";
+import { statusRoutes } from "./modules/status/routes";
 
-const allowedOrigins = new Set(["http://localhost:3000", process.env.FRONTEND_URL]);
+function normalizeOrigin(origin: string | undefined): string | null {
+  const trimmed = origin?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  return trimmed.replace(/\/+$/, "");
+}
+
+const allowedOrigins = new Set(
+  ["http://localhost:3000", process.env.FRONTEND_URL]
+    .map(normalizeOrigin)
+    .filter((origin): origin is string => origin !== null),
+);
 
 const app = new Elysia({ prefix: "/api" })
   .use(
     cors({
-      origin: (request) => allowedOrigins.has(request.headers.get("origin") ?? ""),
+      origin: (request) => {
+        const origin = normalizeOrigin(request.headers.get("origin") ?? undefined);
+        return origin !== null && allowedOrigins.has(origin);
+      },
+      allowedHeaders: ["Authorization", "Content-Type"],
       credentials: false,
     }),
   )
@@ -19,6 +44,28 @@ const app = new Elysia({ prefix: "/api" })
     } catch {
       return status(503, { status: "unavailable" } as const);
     }
+  })
+  .use(authRoutes)
+  .use(incidentsRoutes)
+  .use(approvalsRoutes)
+  .use(servicesRoutes)
+  .use(statusRoutes)
+  .use(runbooksRoutes)
+  .use(auditLogsRoutes)
+  .post("/demo/reset", async ({ request, status }) => {
+    if (!hasValidDemoResetSecret(request)) {
+      const auth = await requireTechLead(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+    }
+
+    const summary = await resetAndSeedDemoData();
+    return {
+      status: "ok" as const,
+      message: "Data demo sintetis berhasil direset ke kondisi awal.",
+      summary,
+    };
   });
 
 export type App = typeof app;

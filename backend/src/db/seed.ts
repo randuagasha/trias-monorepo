@@ -1,13 +1,10 @@
 import { getDatabase } from "./index";
-import { healthChecks } from "./schema";
+import { resetAndSeedDemoData } from "./reset-demo";
 
-const { client, db } = getDatabase();
+const { client } = getDatabase();
 
 try {
-  await db
-    .insert(healthChecks)
-    .values({ id: "00000000-0000-4000-8000-000000000001" })
-    .onConflictDoNothing({ target: healthChecks.id });
+  await resetAndSeedDemoData();
 } finally {
   await client.end();
 }

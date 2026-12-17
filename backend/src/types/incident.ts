@@ -1,10 +1,76 @@
-export type IncidentStatus =
-  | "OPEN"
-  | "INVESTIGATING"
-  | "WAITING_APPROVAL"
-  | "EXECUTING"
-  | "MITIGATED"
-  | "RESOLVED"
-  | "REJECTED";
+export const INCIDENT_STATUSES = [
+  "OPEN",
+  "INVESTIGATING",
+  "WAITING_APPROVAL",
+  "EXECUTING",
+  "MITIGATED",
+  "RESOLVED",
+  "REJECTED",
+] as const;
 
-export type IncidentSeverity = "P0" | "P1" | "P2" | "P3";
+export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
+
+export const INCIDENT_SEVERITIES = ["P0", "P1", "P2", "P3"] as const;
+
+export type IncidentSeverity = (typeof INCIDENT_SEVERITIES)[number];
+
+export const INCIDENT_SOURCES = ["WEBHOOK", "CLIENT_REPORT", "SIMULATION"] as const;
+
+export type IncidentSource = (typeof INCIDENT_SOURCES)[number];
+
+export const USER_ROLES = ["TECH_LEAD", "DEVELOPER"] as const;
+
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const SERVICE_HEALTH_STATUSES = [
+  "OPERATIONAL",
+  "DEGRADED",
+  "OUTAGE",
+] as const;
+
+export type ServiceHealthStatus = (typeof SERVICE_HEALTH_STATUSES)[number];
+
+export const AGENT_STEP_ACCESSES = ["read", "write"] as const;
+
+export type AgentStepAccess = (typeof AGENT_STEP_ACCESSES)[number];
+
+export const AGENT_STEP_STATUSES = [
+  "RUNNING",
+  "COMPLETE",
+  "FAILED",
+  "REVIEW",
+] as const;
+
+export type AgentStepStatus = (typeof AGENT_STEP_STATUSES)[number];
+
+export const APPROVAL_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "EXECUTING",
+  "EXECUTED",
+  "REJECTED",
+] as const;
+
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+
+export const STATUS_UPDATE_STATES = [
+  "INVESTIGATING",
+  "IDENTIFIED",
+  "MONITORING",
+  "RESOLVED",
+] as const;
+
+export type StatusUpdateState = (typeof STATUS_UPDATE_STATES)[number];
+
+export interface ApprovalActionsConfig {
+  createGithubIssue: boolean;
+  updateStatusPage: boolean;
+  sendClientEmail: boolean;
+}
+
+export interface ApprovalExternalRefs {
+  githubIssueUrl?: string;
+  githubIssueNumber?: number;
+  statusUpdateId?: string;
+  clientEmailId?: string;
+}

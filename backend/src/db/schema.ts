@@ -1,6 +1,156 @@
-import { pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import {
+  AGENT_STEP_ACCESSES,
+  AGENT_STEP_STATUSES,
+  APPROVAL_STATUSES,
+  INCIDENT_SEVERITIES,
+  INCIDENT_SOURCES,
+  INCIDENT_STATUSES,
+  SERVICE_HEALTH_STATUSES,
+  STATUS_UPDATE_STATES,
+  USER_ROLES,
+  type ApprovalActionsConfig,
+  type ApprovalExternalRefs,
+} from "../types/incident";
+
+export const userRoleEnum = pgEnum("user_role", USER_ROLES);
+export const serviceCriticalityEnum = pgEnum("service_criticality", INCIDENT_SEVERITIES);
+export const serviceHealthStatusEnum = pgEnum("service_health_status", SERVICE_HEALTH_STATUSES);
+export const incidentSourceEnum = pgEnum("incident_source", INCIDENT_SOURCES);
+export const incidentStatusEnum = pgEnum("incident_status", INCIDENT_STATUSES);
+export const incidentSeverityEnum = pgEnum("incident_severity", INCIDENT_SEVERITIES);
+export const agentStepAccessEnum = pgEnum("agent_step_access", AGENT_STEP_ACCESSES);
+export const agentStepStatusEnum = pgEnum("agent_step_status", AGENT_STEP_STATUSES);
+export const approvalStatusEnum = pgEnum("approval_status", APPROVAL_STATUSES);
+export const statusUpdateStateEnum = pgEnum("status_update_state", STATUS_UPDATE_STATES);
 
 export const healthChecks = pgTable("health_checks", {
   id: uuid("id").defaultRandom().primaryKey(),
   checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  role: userRoleEnum("role").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const sessions = pgTable("sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const services = pgTable("services", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  endpointPath: text("endpoint_path").notNull(),
+  criticality: serviceCriticalityEnum("criticality").notNull(),
+  healthStatus: serviceHealthStatusEnum("health_status").default("OPERATIONAL").notNull(),
+  description: text("description").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const incidents = pgTable("incidents", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: text("code").notNull().unique(),
+  source: incidentSourceEnum("source").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
+  status: incidentStatusEnum("status").default("OPEN").notNull(),
+  severity: incidentSeverityEnum("severity").notNull(),
+  stackTrace: text("stack_trace"),
+  commitSha: text("commit_sha"),
+  rootCause: text("root_cause"),
+  confidence: integer("confidence"),
+  proposedPatch: text("proposed_patch"),
+  affectedRequests: integer("affected_requests").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const agentSteps = pgTable("agent_steps", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  incidentId: uuid("incident_id")
+    .notNull()
+    .references(() => incidents.id, { onDelete: "cascade" }),
+  stepOrder: integer("step_order").notNull(),
+  toolName: text("tool_name").notNull(),
+  access: agentStepAccessEnum("access").notNull(),
+  inputArgs: jsonb("input_args").$type<Record<string, unknown>>().notNull(),
+  outputSummary: text("output_summary").notNull(),
+  durationMs: integer("duration_ms").notNull(),
+  status: agentStepStatusEnum("status").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const approvalRequests = pgTable("approval_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  incidentId: uuid("incident_id")
+    .notNull()
+    .references(() => incidents.id, { onDelete: "cascade" }),
+  status: approvalStatusEnum("status").default("PENDING").notNull(),
+  actionsConfig: jsonb("actions_config").$type<ApprovalActionsConfig>().notNull(),
+  githubIssueTitle: text("github_issue_title").notNull(),
+  githubIssueBody: text("github_issue_body").notNull(),
+  statusPageDraft: text("status_page_draft").notNull(),
+  clientEmailDraft: text("client_email_draft").notNull(),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  rejectionReason: text("rejection_reason"),
+  externalRefs: jsonb("external_refs").$type<ApprovalExternalRefs>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const statusUpdates = pgTable("status_updates", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  incidentId: uuid("incident_id").references(() => incidents.id, { onDelete: "set null" }),
+  serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  state: statusUpdateStateEnum("state").notNull(),
+  isPublic: boolean("is_public").default(true).notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const runbooks = pgTable("runbooks", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: text("title").notNull(),
+  serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
+  symptomPattern: text("symptom_pattern").notNull(),
+  rootCauseSummary: text("root_cause_summary").notNull(),
+  resolutionSteps: text("resolution_steps").notNull(),
+  sourceIncidentId: uuid("source_incident_id").references(() => incidents.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  actorRole: text("actor_role").notNull(),
+  incidentId: uuid("incident_id").references(() => incidents.id, { onDelete: "set null" }),
+  action: text("action").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
