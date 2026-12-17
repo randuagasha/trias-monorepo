@@ -46,7 +46,7 @@ export function ProblemSection() {
 
   return (
     <section className="failure-section" id="failure" ref={sectionRef}>
-      <div className="section-index"><span>01</span><i /><span>FAILURE PROPAGATION / 14:32:11 UTC</span></div>
+
       <div className="failure-heading"><p className="eyebrow">THE FIRST ERROR IS NEVER THE WHOLE STORY.</p><h2>ONE FAILURE.<br /><em>A THOUSAND<br />QUESTIONS.</em></h2><div className="failure-callout"><AlertTriangle size={17} /><strong>42 REQUESTS FAILED</strong><span>IN 4.8 SECONDS</span></div></div>
       <div className="system-map">
         <div className="map-header"><span>PAYMENTS / DEPENDENCY GRAPH</span><span>5 NODES <i>·</i> 3 IMPACTED</span></div>

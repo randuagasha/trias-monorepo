@@ -27,7 +27,7 @@ export function ApprovalSection() {
   const chooseAction = (id: string) => { setSelected(id); setStatus("waiting"); };
 
   return (
-    <section className="approval-section" id="approval"><div className="section-index"><span>04</span><i /><span>HUMAN AUTHORITY / NON-NEGOTIABLE</span></div>
+    <section className="approval-section" id="approval"><div className="section-index"></div>
       <div className="approval-heading"><p className="eyebrow">RECOMMENDATIONS ARE NOT PERMISSIONS.</p><h2>AI INVESTIGATES.<br /><span>HUMANS DECIDE.</span></h2><div className="approval-warning"><ShieldCheck size={17} /><span>EXTERNAL ACTIONS STAY LOCKED<br /><strong>UNTIL A TECH LEAD APPROVES.</strong></span></div></div>
       <div className="approval-workspace"><div className="approval-topline"><span><i className="live-dot" /> DECISION REQUIRED</span><span className="mono">TR-0814-CHK / ACTION GATE</span></div><div className="approval-connectors" aria-hidden="true"><span /><span /></div><div className="approval-columns">
         <section className="evidence-pane"><div className="pane-title"><span>01 / EVIDENCE</span><span>VERIFIED / 4 SOURCES</span></div><div className="approval-evidence"><article><span>STACK TRACE</span><strong>Pool.acquire()</strong><code>checkout.ts:184</code></article><article><span>DEPLOYMENT</span><strong>Concurrency ×3</strong><code>dpl_771 · 14:29:52 UTC</code></article><article><span>SERVICE LOGS</span><strong>18 events correlated</strong><code>pool_wait_timeout</code></article><article><span>IMPACT</span><strong>42 failed requests</strong><code>P1 · checkout_api</code></article></div><a href="#trace">INSPECT AGENT TRACE <ArrowRight size={12} /></a></section>

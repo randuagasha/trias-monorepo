@@ -93,7 +93,6 @@ export function InvestigationSection() {
 
   return (
     <section className="sequence-section" id="sequence" ref={sectionRef}>
-      <div className="section-index"><span>02</span><i /><span>THE INVESTIGATION SEQUENCE</span></div>
       <div className="sequence-story" ref={storyRef}>
         <div className="sequence-heading"><div><p className="eyebrow">EVIDENCE, IN ORDER.</p><h2>FROM SIGNAL<br /><span>TO ROOT CAUSE.</span></h2></div><p>Five movements. One accountable investigation. Scroll through the sequence or select a stage to inspect its output.</p></div>
         <div className="sequence-layout">
