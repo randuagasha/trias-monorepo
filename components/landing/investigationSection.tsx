@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,41 +18,104 @@ const stages = [
 ];
 
 export function InvestigationSection() {
-  const sequenceRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const [active, setActive] = useState(0);
   const reduceMotion = useReducedMotion();
   const current = stages[active];
 
   useGSAP(() => {
     if (reduceMotion) return;
+
     const media = gsap.matchMedia();
-    media.add("(min-width: 900px)", () => {
-      const trigger = ScrollTrigger.create({
-        trigger: sequenceRef.current,
-        start: "top top+=76",
-        end: "+=1200",
-        pin: sequenceRef.current,
-        scrub: .55,
-        onUpdate: (self) => {
-          const index = Math.min(stages.length - 1, Math.floor(self.progress * stages.length));
-          setActive((previous) => previous === index ? previous : index);
+    let disposed = false;
+
+    media.add("(min-width: 900px) and (min-height: 720px)", () => {
+      const playhead = { progress: 0 };
+      const syncStage = () => {
+        const next = Math.min(stages.length - 1, Math.floor(playhead.progress * stages.length));
+        setActive((previous) => previous === next ? previous : next);
+      };
+
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: storyRef.current,
+          start: "top top+=76",
+          end: () => `+=${Math.max(560, Math.min(1040, Math.round(window.innerHeight * .92)))}`,
+          pin: storyRef.current,
+          pinSpacing: true,
+          scrub: .55,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onRefresh: (self) => {
+            playhead.progress = self.progress;
+            syncStage();
+          },
         },
       });
-      gsap.to(".sequence-progress", { scaleY: 1, ease: "none", scrollTrigger: trigger });
-      return () => trigger.kill();
-    });
-    return () => media.revert();
-  }, { scope: sequenceRef, dependencies: [reduceMotion] });
 
-  const nextStage = () => setActive((index) => (index + 1) % stages.length);
+      timeline.to(playhead, { progress: 1, duration: 1, ease: "none", onUpdate: syncStage });
+      scrollTriggerRef.current = timeline.scrollTrigger ?? null;
+
+      return () => {
+        if (scrollTriggerRef.current === timeline.scrollTrigger) scrollTriggerRef.current = null;
+        timeline.scrollTrigger?.kill();
+        timeline.kill();
+      };
+    });
+
+    document.fonts?.ready.then(() => {
+      if (!disposed) ScrollTrigger.refresh(true);
+    });
+
+    return () => {
+      disposed = true;
+      media.revert();
+    };
+  }, { scope: sectionRef, dependencies: [reduceMotion] });
+
+  const selectStage = (index: number) => {
+    const trigger = scrollTriggerRef.current;
+    if (trigger) {
+      const progress = (index + .5) / stages.length;
+      window.scrollTo({
+        top: trigger.start + (trigger.end - trigger.start) * progress,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+      return;
+    }
+    setActive(index);
+  };
+
+  const nextStage = () => selectStage((active + 1) % stages.length);
 
   return (
-    <section className="sequence-section" id="sequence">
+    <section className="sequence-section" id="sequence" ref={sectionRef}>
       <div className="section-index"><span>02</span><i /><span>THE INVESTIGATION SEQUENCE</span></div>
-      <div className="sequence-heading"><div><p className="eyebrow">EVIDENCE, IN ORDER.</p><h2>FROM SIGNAL<br /><span>TO ROOT CAUSE.</span></h2></div><p>Five movements. One accountable investigation. Scroll through the sequence or select a stage to inspect its output.</p></div>
-      <div className="sequence-layout" ref={sequenceRef}>
-        <div className="sequence-rail"><div className="sequence-rail-label"><span>INVESTIGATION PATH</span><span>TR.001</span></div><div className="sequence-track"><div className="sequence-progress" style={{ "--sequence-progress": active / (stages.length - 1) } as CSSProperties} />{stages.map((stage, index) => { const Icon = stage.icon; return <button className={`sequence-stop ${active === index ? "active" : ""} ${index < active ? "passed" : ""}`} key={stage.key} onClick={() => setActive(index)} aria-current={active === index ? "step" : undefined}><span className="sequence-stop-number">{stage.key}</span><span className="sequence-stop-icon"><Icon size={17} strokeWidth={1.5} /></span><span className="sequence-stop-name">{stage.name}</span>{index < active && <Check className="sequence-stop-check" size={13} />}</button>; })}</div><div className="sequence-rail-foot"><span>DETECTION</span><span>HUMAN AUTHORITY</span></div></div>
-        <div className="sequence-readout" aria-live="polite"><AnimatePresence mode="wait"><motion.div className="sequence-stage-content" key={current.key} initial={reduceMotion ? false : { clipPath: "inset(0 0 0 18%)", opacity: .5 }} animate={{ clipPath: "inset(0 0 0 0)", opacity: 1 }} exit={reduceMotion ? undefined : { clipPath: "inset(0 18% 0 0)", opacity: .5 }} transition={{ duration: .32, ease: [.22,.7,.2,1] }}><div className="sequence-readout-top"><span>STAGE / {current.key}</span><span>TRIASE INVESTIGATION CORE</span></div><div className="sequence-readout-body"><div className="sequence-watermark">{current.key}</div><span className="sequence-marker"><current.icon size={20} strokeWidth={1.4} /></span><h3>{current.title}</h3><p>{current.text}</p><div className="sequence-output"><span className="eyebrow">SIMULATED OUTPUT</span><strong>{current.output}</strong><span>{current.detail}</span></div></div><div className="sequence-readout-bottom"><span><i className="live-dot" /> LOCAL DEMO STATE</span><button onClick={nextStage}>NEXT STAGE <ArrowRight size={14} /></button></div></motion.div></AnimatePresence></div>
+      <div className="sequence-story" ref={storyRef}>
+        <div className="sequence-heading"><div><p className="eyebrow">EVIDENCE, IN ORDER.</p><h2>FROM SIGNAL<br /><span>TO ROOT CAUSE.</span></h2></div><p>Five movements. One accountable investigation. Scroll through the sequence or select a stage to inspect its output.</p></div>
+        <div className="sequence-layout">
+          <div className="sequence-rail">
+            <div className="sequence-rail-label"><span>INVESTIGATION PATH</span><span>TR.001</span></div>
+            <div className="sequence-track">
+              <div className="sequence-progress" ref={progressRef} style={{ "--sequence-progress": active / (stages.length - 1) } as CSSProperties} />
+              {stages.map((stage, index) => {
+                const Icon = stage.icon;
+                return <button className={`sequence-stop ${active === index ? "active" : ""} ${index < active ? "passed" : ""}`} key={stage.key} onClick={() => selectStage(index)} aria-current={active === index ? "step" : undefined}><span className="sequence-stop-number">{stage.key}</span><span className="sequence-stop-icon"><Icon size={17} strokeWidth={1.5} /></span><span className="sequence-stop-name">{stage.name}</span>{index < active && <Check className="sequence-stop-check" size={13} />}</button>;
+              })}
+            </div>
+            <div className="sequence-rail-foot"><span>DETECTION</span><span>HUMAN AUTHORITY</span></div>
+          </div>
+          <div className="sequence-readout" aria-live="polite">
+            <motion.div className="sequence-stage-content" key={current.key} initial={reduceMotion ? false : { clipPath: "inset(0 0 0 18%)", opacity: .65 }} animate={{ clipPath: "inset(0 0 0 0)", opacity: 1 }} transition={{ duration: .24, ease: [.22,.7,.2,1] }}>
+              <div className="sequence-readout-top"><span>STAGE / {current.key}</span><span>TRIASE INVESTIGATION CORE</span></div>
+              <div className="sequence-readout-body"><div className="sequence-watermark">{current.key}</div><span className="sequence-marker"><current.icon size={20} strokeWidth={1.4} /></span><h3>{current.title}</h3><p>{current.text}</p><div className="sequence-output"><span className="eyebrow">SIMULATED OUTPUT</span><strong>{current.output}</strong><span>{current.detail}</span></div></div>
+              <div className="sequence-readout-bottom"><span><i className="live-dot" /> LOCAL DEMO STATE</span><button onClick={nextStage}>NEXT STAGE <ArrowRight size={14} /></button></div>
+            </motion.div>
+          </div>
+        </div>
       </div>
       <div className="sequence-foot"><GitBranch size={14} /><span>Every conclusion carries its evidence. Every external action waits for a human.</span><span className="mono">5 / 5 STAGES</span></div>
     </section>
