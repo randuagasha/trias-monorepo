@@ -1,0 +1,26 @@
+{
+  "name": "@triase/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/dev.ts",
+    "typecheck": "tsc --noEmit",
+    "db:push": "drizzle-kit push",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "bun src/db/seed.ts"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "^1.4.3",
+    "drizzle-orm": "^0.45.4",
+    "elysia": "^1.4.32",
+    "postgres": "^3.4.11"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5"
+  }
+}

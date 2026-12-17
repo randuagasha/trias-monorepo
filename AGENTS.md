@@ -1,38 +1,65 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# AGENTS.md — Panduan Kerja Engineering & AI Coding Agent (Triase)
 
-## This is NOT the Next.js you know
+Dokumen ini adalah aturan wajib bagi seluruh kontributor dan AI coding agent di monorepo `triase-mono` (`frontend/` + `backend/`). Baca seluruh aturan sebelum menambah atau mengubah kode.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+## 1. Standar Clean Code & Gaya Penulisan Natural (Human-Like)
+- Tulis kode seperti engineer manusia sungguhan, bukan template robotik:
+  - Hindari komentar yang menjelaskan hal sudah jelas (misal `// return data` atau `// loop items`). Komentar hanya dipakai untuk menjelaskan *mengapa* (aturan bisnis, trade-off, atau batas teknis).
+  - Gunakan penamaan variabel, fungsi, dan file yang deskriptif, konsisten, dan idiomatis TypeScript (`camelCase` untuk variabel/fungsi, `PascalCase` untuk komponen/tipe, `kebab-case` untuk nama file).
+  - Hindari *over-engineering* atau abstraksi berlapis untuk logika sederhana. Utamakan fungsi modular pendek dengan satu tanggung jawab jelas (*Single Responsibility*).
+  - Gunakan *early return* untuk menghindari percabangan `if/else` bersarang terlalu dalam.
+  - Dilarang memakai `any` secara sembarangan; gunakan tipe eksplisit, validasi skema Elysia (`t.*`), dan inferred types dari Drizzle ORM.
+  - Hapus *dead code*, `console.log` sisa debugging, dan import tidak terpakai sebelum menyelesaikan tugas.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## 2. Protokol Pelaporan Wajib (Report-First Policy)
+- Wajib melapor terlebih dahulu sebelum bertindak sepihak apabila menemukan:
+  1. Bug, runtime error, kegagalan build/typecheck, atau perilaku tidak terduga pada kode existing.
+  2. Konflik versi dependensi atau inkompatibilitas antara Bun, Next.js, ElysiaJS, Eden Treaty, Drizzle ORM, dan Vercel serverless.
+  3. Ketidaksesuaian antara instruksi tugas dengan `SPEC.md`, skema database, atau kontrak API.
+  4. Kebutuhan mengubah struktur folder, menambah dependensi baru, atau mengubah skema database secara destruktif.
+- Format laporan singkat wajib:
+  - **Masalah:** Penjelasan singkat + lokasi file & baris kode.
+  - **Akar Penyebab:** Analisis teknis penyebab utamanya.
+  - **Opsi Solusi:** 1–2 opsi perbaikan beserta risikonya, lalu tunggu konfirmasi pengguna.
+- Dilarang menyembunyikan error dengan `try/catch` kosong, `@ts-ignore`, `@ts-nocheck`, atau memalsukan hasil agar terlihat berjalan.
 
-<!-- END:nextjs-agent-rules -->
+## 3. Aturan Arsitektur Monorepo, Performa & Portabilitas
+- **Batas Tegas `frontend/` vs `backend/`:**
+  - Seluruh logika bisnis, query database, orkestrasi agen AI, dan panggilan API eksternal WAJIB berada di `backend/src/`.
+  - `frontend/` berkomunikasi ke `backend/` melalui Eden Treaty (`api-client.ts`) menggunakan `import type { App }` agar kode server tidak bocor ke bundle browser.
+  - Jangan mengubah atau menimpa komponen UI existing di `frontend/` tanpa diminta secara eksplisit.
+- **Portabilitas Windows Lokal -> Vercel Linux + Aiven PostgreSQL:**
+  - Di dalam `backend/src/` (kecuali `dev.ts`), DILARANG memakai API eksklusif runtime Bun (`Bun.file`, `Bun.sql`, `Bun.serve`, dll.) agar aman saat di-deploy ke Vercel.
+  - Pastikan huruf besar/kecil (*case-sensitivity*) seluruh path import cocok 100% dengan nama file asli agar tidak gagal build di server Linux Vercel.
+  - Gunakan singleton koneksi database di `backend/src/db/index.ts` dengan pool kecil (`max: 1`), `ssl: "require"`, dan `prepare: false`.
+  - Jaga konfigurasi CORS di `backend/src/index.ts` agar hanya mengizinkan origin `FRONTEND_URL` dan lokal.
+- **Minim Loading & Responsif:**
+  - Alur kerja agen AI wajib mengalirkan progres per langkah dengan Server-Sent Events (SSE), bukan request blocking yang lama.
+  - Jalankan *tool call* independen secara paralel memakai `Promise.all()`.
+  - Pangkas konteks kode/diff yang dikirim ke LLM hanya pada bagian relevan (~30–50 baris sekitar lokasi error).
 
-<!-- BEGIN:nextjs-agent-upgrade -->
+## 4. Integritas Sistem AI Agent & Human-in-the-Loop
+- **Dilarang Memalsukan (*Mock*) Integrasi Inti:** Query database, pemanggilan GitHub API (`@octokit/rest`), LLM tool calling, dan layanan email wajib berjalan nyata, bukan JSON statis pura-pura.
+- **Kunci Ketat Human-in-the-Loop (HITL):**
+  - *Read tools* (parse stack trace, baca commit/diff GitHub, query Service Impact Registry & Runbook) berjalan otonom.
+  - *Write/External tools* (buat GitHub Issue/Draft PR, update `/status`, kirim email klien, trigger rollback) WAJIB terkunci pada status persisten `WAITING_APPROVAL` di database.
+  - Status persetujuan dan role (`TECH_LEAD`) WAJIB diverifikasi di backend sebelum eksekusi aksi kritis.
+- **Batas Iterasi:** Batasi *agent loop* maksimal 5 langkah terarah dan pasang timeout tegas pada panggilan API eksternal.
 
-## Next.js upgrade reminders
+## 5. Keamanan, Privasi Data & Kebersihan Repositori
+- **Hanya Data Sintetis/Dummy:** Seluruh contoh insiden, nama pengguna, email klien, dan repo sandbox wajib fiktif/sintetis. Dilarang memasukkan data pribadi asli atau kredensial sungguhan.
+- **Proteksi Rahasia:** Jangan hardcode API key, password DB, atau GitHub token di kode sumber. Selalu baca dari `process.env` dan perbarui `.env.example` tiap kali menambah variabel baru.
+- **Keamanan Web & Agen:** Pisahkan input pengguna dari system instruction LLM untuk mencegah *prompt injection* melewati gerbang HITL, pasang rate limiter pada endpoint simulasi, dan jangan bocorkan stack trace internal server ke respons API publik.
 
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+## 6. Verifikasi & Dokumentasi Kepemilikan Kode (Code Ownership)
+- Jalankan typecheck pada workspace terkait setiap selesai mengubah fitur (dan build check pada perubahan besar).
+- Setiap menambah atau mengubah modul inti, perbarui `docs/FLOW.md` (Input -> Endpoint/Fungsi -> Tabel DB -> Output) agar seluruh anggota tim menguasai alur kode.
+- Dilarang menjalankan `git push --force`, mengubah riwayat commit publik, atau melakukan commit/push tanpa persetujuan pengguna.
 
-<!-- END:nextjs-agent-upgrade -->
-
-<!-- BEGIN:nextjs-agent-feedback -->
-
-## Report Next.js feedback
-
-The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
-
-During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
-
-- Crashes, hangs, OOMs, or unexpected slowness
-- Incorrect behavior, output, errors, or diagnostics
-- Missing, unclear, or conflicting documentation
-- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
-
-Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
-
-Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
-
-Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
-
-<!-- END:nextjs-agent-feedback -->
+## 7. Kesiapan Penjurian, Code Freeze & Kepatuhan Lomba
+- **Config-Driven (Siap Code Freeze):** Seluruh API key, base URL, model utama, model fallback, target repo sandbox, dan batas rate limit WAJIB dikendalikan lewat environment variable. Sediakan fitur/endpoint "Reset Demo Data" untuk mereset data sintetis ke kondisi awal.
+- **Transparansi Tool Calling di UI:** Setiap eksekusi tool agen wajib dicatat ke database (`step_order`, `tool_name`, `input_args`, `output_summary`, `duration_ms`, `status`) agar dapat diinspeksi di UI Live Agent Trace.
+- **Akses Demo Tanpa Hambatan:** Halaman publik (landing/overview & `/status`) wajib bisa diakses tanpa login; halaman login wajib menyediakan tombol 1-klik Demo Credentials (Tech Lead & Developer).
+- **Resilience & Idempotency:** Pasang validasi skema + maksimal 2x auto-retry untuk respons JSON LLM, UI fallback dengan tombol "Coba Lagi (Retry)", serta proteksi idempotency di transaksi DB pada aksi `Approve & Execute` agar double-click tidak membuat Issue/Email ganda.
+- **Pelacakan Lisensi & Dependency:** Catat setiap penambahan paket utama (nama, versi, workspace, fungsi, lisensi MIT/Apache-2.0/ISC/BSD) di `docs/DEPENDENCIES.md`.
+- **Konsistensi Bahasa:** Gunakan Bahasa Indonesia yang baik untuk teks UI, pesan error, dan draf komunikasi klien (istilah teknis asing yang lazim diperbolehkan).
