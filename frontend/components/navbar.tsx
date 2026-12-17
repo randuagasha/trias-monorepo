@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const links = [
-  { label: "The system", href: "#failure" },
+  { label: "The system", href: "#system" },
   { label: "Investigation", href: "#sequence" },
   { label: "Agent trace", href: "#trace" },
   { label: "Human approval", href: "#approval" },

@@ -71,23 +71,24 @@ Karakter yang diharapkan:
 
 ### 2.1 Color Palette
 
-Gunakan **Acid Editorial — Experimental Brutalist Engineering** sebagai identitas warna. Seluruh nilai inti didefinisikan sebagai CSS custom properties di `app/globals.css`.
+Gunakan **Pastel Industrial Neo-Brutalism** sebagai identitas warna. Seluruh nilai inti didefinisikan sebagai CSS custom properties di `app/globals.css`.
 
 | Token | Hex | Usage |
 |---|---|---|
-| Acid Lime | `#E8F078` | Permukaan brand, status sehat, dan approval |
-| Warm Ivory | `#F4F0E5` | Latar utama untuk membaca dan bekerja |
-| Electric Cobalt | `#2639D9` | Aksi utama, tahap aktif, dan bidang kontras |
-| Signal Red | `#F04B32` | Insiden kritis, kegagalan, dan sinyal error |
-| Ink | `#20211D` | Tipografi utama, garis, dan detail teknis |
-| Muted Steel | `#77796F` | Metadata sekunder pada permukaan terang |
+| Sage | `#C9D8C0` | Permukaan brand dan status sehat |
+| Paper | `#F3EDE2` | Latar utama untuk membaca dan bekerja |
+| Powder Blue | `#A8B8C8` | Informasi teknis sekunder dan status degraded |
+| Dusty Rose | `#D9A99B` | Insiden kritis dan penekanan kegagalan |
+| Charcoal | `#343A36` | Tipografi utama, garis, dan detail teknis |
+| White | `#FFFFFF` | Permukaan inspector dan panel terangkat |
+| Soft Gray | `#E2E0D8` | Divider dan bidang sekunder yang lembut |
 
 ### 2.2 Color Rules
 
-- Warm Ivory dan Acid Lime menjadi bidang terang utama dengan pergantian permukaan yang disengaja.
-- Electric Cobalt memberi interupsi visual dan menandai aksi atau tahap investigasi aktif.
-- Signal Red hanya untuk propagasi insiden, kegagalan, dan keadaan kritis.
-- Ink digunakan untuk teks utama, batas tebal, serta detail gelap berukuran kecil.
+- Paper dan Sage menjadi bidang terang utama dengan pergantian permukaan yang disengaja.
+- Powder Blue menandai informasi teknis sekunder dan service yang degraded.
+- Dusty Rose hanya untuk propagasi insiden, kegagalan, dan keadaan kritis.
+- Charcoal digunakan untuk teks utama, batas tebal, serta detail gelap berukuran kecil.
 - Muted Steel digunakan untuk metadata pada latar terang; jangan menggunakannya untuk teks penting pada latar gelap.
 - Status tetap memiliki label atau ikon agar warna bukan satu-satunya pembeda.
 - Gunakan bidang warna datar dan batas tegas. Hindari gradient lembut, glassmorphism massal, dan shadow dekoratif berlebihan.
@@ -418,6 +419,6 @@ Apabila sebuah keputusan desain berubah, perbarui dokumen ini pada pekerjaan yan
 
 ## TRIASE Landing Page
 
-TRIASE uses the Acid Editorial identity: experimental brutalist composition, hard Ink borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Warm Ivory, Acid Lime, and Electric Cobalt surfaces. Signal Red marks incidents and failures; Cobalt marks primary actions and active investigation; Acid Lime marks healthy and approved states. The hero uses Acid Lime, the failure map and trace reading surface use Warm Ivory, the investigation stage panel uses Cobalt, human approval uses a Cobalt field with an Ivory workspace, and the final CTA returns to Acid Lime.
+TRIASE uses Pastel Industrial Neo-Brutalism: experimental engineering composition, hard Charcoal borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Paper, Sage, and Powder Blue surfaces. Dusty Rose marks incidents and critical failures; Powder Blue marks secondary technical information and degraded services; Sage marks healthy services and approval states. The hero uses Sage, the system topology uses Sage with a Paper graph field, the investigation stage panel uses Powder Blue, the trace console uses Charcoal, human approval uses a Powder Blue field with a Paper workspace, and the final CTA returns to Sage.
 
-The hero is a procedural five-stage Incident Core with source nodes for GitHub, logs, monitoring, deployment, and client communication. Pointer tilt and depth parallax use spring values; segment selection updates one contextual stage annotation measured from the selected SVG segment and clamped inside the core area. Touch and click select a stage persistently, while pointer hover only previews it. Segment geometry is rounded to a fixed precision before rendering so server and browser SVG attributes match. GSAP assembles the hero and drives the scroll-drawn failure graph and a single pinned desktop investigation story containing both its headline and stage panel. Timeline progress is the source for the active scroll stage; stage controls seek to their corresponding scroll position on desktop and select directly in the unpinned responsive layout. The headline entrance uses a line reveal without a clipping parent, so its animation cannot leave the headline clipped during scroll. Motion handles the measured tooltip transition, trace disclosure, action choice, and local approval feedback. The approval prototype never contacts external services. Small screens retain tap stage selection and the core visualization while disabling desktop pinning. `prefers-reduced-motion` disables nonessential motion.
+The hero is a procedural five-stage Incident Core with source nodes for GitHub, logs, monitoring, deployment, and client communication. Pointer tilt and depth parallax use spring values; segment selection updates one contextual stage annotation measured from the selected SVG segment and clamped inside the core area. Touch and click select a stage persistently, while pointer hover only previews it. Segment geometry is rounded to a fixed precision before rendering so server and browser SVG attributes match. The System section uses a deterministic SVG service graph on larger screens and a dependency-labeled service list on small screens. Selecting a service highlights its upstream and downstream paths and updates its inspector. A local incident simulation advances from DB PRIMARY to PAYMENTS WORKER, CHECKOUT API, and CLIENT APPLICATION. It can be paused, resumed, and replayed; the topology view can be reset without contacting external services. GSAP drives one pinned desktop investigation story containing its headline and stage panel. Timeline progress is the source for the active scroll stage; stage controls seek to their corresponding scroll position on desktop and select directly in the unpinned responsive layout. The headline entrance uses a line reveal without a clipping parent, so its animation cannot leave the headline clipped during scroll. Motion handles the measured tooltip transition, trace disclosure, action choice, and local approval feedback. Small screens retain tap selection and the core visualization while disabling desktop pinning. `prefers-reduced-motion` disables nonessential motion.

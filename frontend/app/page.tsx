@@ -6,6 +6,7 @@ import { FinalCtaSection } from "@/components/landing/finalCtaSection";
 import { InvestigationSection } from "@/components/landing/investigationSection";
 import { ProblemSection } from "@/components/landing/problemSection";
 import { AgentTraceSection } from "@/components/landing/agentTraceSection";
+import { InteractiveTopology } from "@/components/landing/interactiveTopology";
 
 export default function Home() {
   return (
@@ -13,6 +14,7 @@ export default function Home() {
       <Navbar />
       <main>
         <HeroSection />
+        <InteractiveTopology />
         <ProblemSection />
         <InvestigationSection />
         <AgentTraceSection />
