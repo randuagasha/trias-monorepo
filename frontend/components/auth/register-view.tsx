@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -68,6 +69,7 @@ const NOTICE_BG: Record<StatusNotice["tone"], string> = {
 };
 
 export function RegisterView() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -165,8 +167,9 @@ export function RegisterView() {
       setConfirmPassword("");
       setSubmitNotice({
         tone: "success",
-        message: "Account created and signed in.",
+        message: "Account created and signed in. Redirecting to workspace...",
       });
+      router.push("/incidents");
     } catch {
       setSubmitNotice({
         tone: "error",
@@ -227,6 +230,15 @@ export function RegisterView() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/incidents"
+                    className="inline-flex min-h-8 items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[11px] text-[var(--color-paper)] no-underline shadow-[2px_2px_0_var(--color-paper)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+                  >
+                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
+                      Open Incidents
+                    </span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </Link>
                   <Link
                     href="/"
                     className="inline-flex min-h-8 items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] text-[var(--color-charcoal)] no-underline shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
