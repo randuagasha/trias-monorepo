@@ -16,11 +16,10 @@ export function HeroSection() {
     if (reduceMotion) return;
     const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
     entrance
-      .fromTo(".hero-grid", { opacity: 0 }, { opacity: .45, duration: .55 })
-      .fromTo(".hero-kicker, .hero-index", { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: .38, stagger: .1 }, "-=.25")
-      .fromTo(".hero-title-line", { clipPath: "inset(0 0 100% 0)", y: 14 }, { clipPath: "inset(0 0 0% 0)", y: 0, duration: .68, stagger: .1 }, "-=.12")
-      .fromTo(".hero-copy, .hero-actions", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .35, stagger: .09 }, "-=.27")
-      .fromTo(".hero-telemetry", { scaleX: 0 }, { scaleX: 1, transformOrigin: "left", duration: .35 }, "-=.1");
+      .fromTo(".hero-grid", { opacity: 0 }, { opacity: .12, duration: .5 })
+      .fromTo(".hero-title-line", { clipPath: "inset(0 0 100% 0)", y: 12 }, { clipPath: "inset(0 0 0% 0)", y: 0, duration: .62, stagger: .09 }, "-=.18")
+      .fromTo(".hero-copy, .hero-actions", { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: .34, stagger: .08 }, "-=.24")
+      .fromTo(".hero-telemetry", { scaleX: .96, opacity: 0 }, { scaleX: 1, opacity: 1, transformOrigin: "left", duration: .34 }, "-=.12");
   }, { scope: heroRef });
 
   return (

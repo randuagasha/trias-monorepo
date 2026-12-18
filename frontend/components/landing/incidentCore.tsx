@@ -47,7 +47,7 @@ type IncidentCoreProps = {
 
 type TooltipPosition = { left: number; top: number };
 
-function placeTooltip(wrapper: DOMRect, segment: DOMRect, panel: DOMRect): TooltipPosition {
+function placeTooltip(wrapper: DOMRect, segment: DOMRect, panel: DOMRect, stageIndex: number): TooltipPosition {
   const padding = 8;
   const bottomReserve = 48;
   const gap = 14;
@@ -59,7 +59,9 @@ function placeTooltip(wrapper: DOMRect, segment: DOMRect, panel: DOMRect): Toolt
   const centerY = wrapper.height / 2;
   const dx = anchorX - centerX;
   const dy = anchorY - centerY;
+  const cornerSide = stageIndex === 0 || stageIndex >= 3 ? "right" : "left";
   const candidates = [
+    { side: cornerSide, left: cornerSide === "right" ? wrapper.width - width - padding : padding, top: padding, corner: true },
     { side: "right", left: segment.right - wrapper.left + gap - 1, top: anchorY - height / 2 },
     { side: "left", left: segment.left - wrapper.left - width - gap + 1, top: anchorY - height / 2 },
     { side: "bottom", left: anchorX - width / 2, top: segment.bottom - wrapper.top + gap - 1 },
@@ -79,7 +81,7 @@ function placeTooltip(wrapper: DOMRect, segment: DOMRect, panel: DOMRect): Toolt
     const unclampedDistance = Math.hypot(left - candidate.left, top - candidate.top);
     const outwardScore = -(dx * (candidate.side === "right" ? 1 : candidate.side === "left" ? -1 : 0) + dy * (candidate.side === "bottom" ? 1 : candidate.side === "top" ? -1 : 0));
     const overlapsSegment = left < segment.right - wrapper.left && left + width > segment.left - wrapper.left && top < segment.bottom - wrapper.top && top + height > segment.top - wrapper.top;
-    return { left, top, score: (intersectsCore ? 10000 : 0) + (overlapsSegment ? 10000 : 0) + unclampedDistance * 5 + outwardScore };
+    return { left, top, score: (intersectsCore ? 10000 : 0) + (overlapsSegment ? 10000 : 0) + unclampedDistance * 5 + outwardScore - (candidate.corner ? Math.min(wrapper.width, 400) * 40 : 0) };
   });
 
   const best = ranked.reduce((winner, candidate) => candidate.score < winner.score ? candidate : winner);
@@ -95,10 +97,10 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
   const [motionPreferenceReady, setMotionPreferenceReady] = useState(false);
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const tiltX = useSpring(useTransform(pointerY, [-1, 1], [7, -7]), { stiffness: 75, damping: 18, mass: .5 });
-  const tiltY = useSpring(useTransform(pointerX, [-1, 1], [-8, 8]), { stiffness: 75, damping: 18, mass: .5 });
-  const shiftX = useSpring(useTransform(pointerX, [-1, 1], [-10, 10]), { stiffness: 65, damping: 20 });
-  const shiftY = useSpring(useTransform(pointerY, [-1, 1], [-10, 10]), { stiffness: 65, damping: 20 });
+  const tiltX = useSpring(useTransform(pointerY, [-1, 1], [2.5, -2.5]), { stiffness: 90, damping: 22, mass: .5 });
+  const tiltY = useSpring(useTransform(pointerX, [-1, 1], [-2.5, 2.5]), { stiffness: 90, damping: 22, mass: .5 });
+  const shiftX = useSpring(useTransform(pointerX, [-1, 1], [-3, 3]), { stiffness: 75, damping: 22 });
+  const shiftY = useSpring(useTransform(pointerY, [-1, 1], [-3, 3]), { stiffness: 75, damping: 22 });
   const [hoveredStage, setHoveredStage] = useState<number | null>(null);
   const [nearSource, setNearSource] = useState<number | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null);
@@ -118,11 +120,11 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
     if (!motionPreferenceReady || reduceMotion) return;
     const sequence = gsap.timeline({ defaults: { ease: "power3.out" } });
     sequence
-      .fromTo(".core-shell", { opacity: 0, scale: .84, rotateZ: -10 }, { opacity: 1, scale: 1, rotateZ: 0, duration: .65 })
-      .fromTo(".core-segment", { opacity: 0, scale: .8, rotate: -18 }, { opacity: 1, scale: 1, rotate: 0, duration: .5, stagger: .085 }, "-=.3")
-      .fromTo(".core-source", { opacity: 0, scale: .65 }, { opacity: 1, scale: 1, duration: .34, stagger: .075 }, "-=.27")
-      .fromTo(".core-annotation", { opacity: 0, x: 8 }, { opacity: 1, x: 0, duration: .35, stagger: .06 }, "-=.25");
-    gsap.fromTo(".signal-particle", { attr: { cy: 220 } }, { attr: { cy: 28 }, duration: 2.1, repeat: -1, yoyo: true, ease: "none" });
+      .fromTo(".core-svg", { opacity: 0 }, { opacity: 1, duration: .55 })
+      .fromTo(".core-segment", { opacity: 0, scale: .96 }, { opacity: 1, scale: 1, duration: .38, stagger: .07 }, "-=.22")
+      .fromTo(".core-source", { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .28, stagger: .06 }, "-=.18")
+      .fromTo(".core-annotation", { opacity: 0, y: 5 }, { opacity: 1, y: 0, duration: .26, stagger: .05 }, "-=.16")
+      .fromTo(".signal-particle", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .2 }, "-=.12");
   }, { scope: shellRef, dependencies: [motionPreferenceReady, reduceMotion] });
 
   useEffect(() => () => { replayRef.current?.kill(); }, []);
@@ -136,7 +138,7 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
     const segmentRect = segment.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
     if (!wrapperRect.width || !wrapperRect.height || !panelRect.width || !panelRect.height) return;
-    setTooltipPosition(placeTooltip(wrapperRect, segmentRect, panelRect));
+    setTooltipPosition(placeTooltip(wrapperRect, segmentRect, panelRect, hoveredStage ?? activeStage));
   }, [activeStage, hoveredStage]);
 
   useEffect(() => {
@@ -186,10 +188,13 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
     replayRef.current?.kill();
     const sequence = gsap.timeline();
     replayRef.current = sequence;
-    stages.forEach((stage, index) => {
-      sequence.call(() => onStageChange(index), [], index === 0 ? 0 : "+=.43");
-      sequence.to(`.core-segment-${index}`, { opacity: .4, duration: .12 }, "<");
-      sequence.to(`.core-segment-${index}`, { opacity: 1, duration: .18 });
+    stages.forEach((_, index) => {
+      const segment = segmentRefs.current[index];
+      if (!segment) return;
+      const position = index * .48;
+      sequence.call(() => onStageChange(index), [], position);
+      sequence.to(segment, { opacity: .72, duration: .12 }, position);
+      sequence.to(segment, { opacity: 1, duration: .2 }, position + .12);
     });
   };
 
@@ -233,7 +238,7 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
         aria-live="polite"
         initial={false}
         animate={{ left: tooltipPosition?.left ?? "50%", top: tooltipPosition?.top ?? "50%", x: tooltipPosition ? 0 : "-50%", y: tooltipPosition ? 0 : "-50%" }}
-        transition={{ type: "spring", stiffness: 250, damping: 28, mass: .72 }}
+        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 250, damping: 28, mass: .72 }}
       >
         <span className="core-tooltip-index">{stages[selectedStage].code}<i> / STAGE {String(selectedStage + 1).padStart(2, "0")}</i></span>
         <AnimatePresence mode="wait" initial={false}>
@@ -245,7 +250,7 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
         </AnimatePresence>
       </motion.div>
       <div className="core-controls"><span className="core-control-note"><CircleDot size={12} /> SELECT A SEGMENT</span><button type="button" onClick={replaySequence} aria-label="Replay incident sequence"><RotateCcw size={13} /> REPLAY SEQUENCE</button></div>
-      <AnimatePresence>{nearSource !== null && <motion.div className="source-proximity" initial={{ opacity: 0, x: 7 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 5 }} transition={{ duration: .16 }}><span>CONNECTED SIGNAL</span><strong>{sources[nearSource].name}</strong></motion.div>}</AnimatePresence>
+      <AnimatePresence>{nearSource !== null && <motion.div className="source-proximity" initial={reduceMotion ? false : { opacity: 0, x: 5 }} animate={{ opacity: 1, x: 0 }} exit={reduceMotion ? undefined : { opacity: 0, x: 3 }} transition={{ duration: reduceMotion ? 0 : .14 }}><span>CONNECTED SIGNAL</span><strong>{sources[nearSource].name}</strong></motion.div>}</AnimatePresence>
       <span className="core-side-label">INCIDENT CORE // INTERACTIVE SYSTEM MAP</span>
       <ShieldCheck className="core-mark" size={15} aria-hidden="true" />
     </div>
