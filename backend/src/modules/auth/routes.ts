@@ -1,8 +1,38 @@
 import { Elysia, t } from "elysia";
+import { checkRateLimit } from "../../lib/rate-limit";
 import { requireSession } from "./guard";
-import { loginWithDemoRole, loginWithPassword, revokeSessionByToken } from "./service";
+import {
+  loginWithDemoRole,
+  loginWithPassword,
+  registerWithPassword,
+  revokeSessionByToken,
+} from "./service";
 
 export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
+  .post(
+    "/register",
+    async ({ body, request, set, status }) => {
+      const rateLimit = checkRateLimit("auth:register", request);
+      if (!rateLimit.allowed) {
+        set.headers["Retry-After"] = String(rateLimit.retryAfterSeconds);
+        return status(429, { error: rateLimit.error });
+      }
+
+      const result = await registerWithPassword(body);
+      if (!result.ok) {
+        return status(result.statusCode, { error: result.error });
+      }
+
+      return status(201, result.session);
+    },
+    {
+      body: t.Object({
+        name: t.String({ minLength: 2, maxLength: 100 }),
+        email: t.String({ format: "email" }),
+        password: t.String({ minLength: 8, maxLength: 128 }),
+      }),
+    },
+  )
   .post(
     "/login",
     async ({ body, status }) => {

@@ -6,6 +6,7 @@ Gunakan satu baris untuk setiap alur baru dan perbarui saat kontrak API atau ske
 | --- | --- | --- | --- | --- |
 | Health check | Permintaan HTTP GET | `GET /api/health` → `db.execute(...)` | Tanpa tabel, query `select 1` | `200` ok atau `503` unavailable |
 | Seed & Reset Demo | `DATABASE_URL` + `bun run db:seed` atau `POST /api/demo/reset` (`TECH_LEAD` / `x-demo-reset-secret`) | `backend/src/db/seed.ts` → `resetAndSeedDemoData()` | `health_checks`, `users`, `services`, `incidents`, `agent_steps`, `approval_requests`, `status_updates`, `runbooks`, `audit_logs` | Data sintetis awal (2 user demo, 5 layanan, 2 insiden `RESOLVED`, 2 runbook, 1 status update, 2 audit log) |
+| Auth Register | Body `{ name, email, password }` + rate limiter | `POST /api/auth/register` → `registerWithPassword()` (role default `DEVELOPER`) | `users`, `sessions` | `201` `{ token, user }` atau `400`/`409`/`429` |
 | Auth Login | Body `{ email, password }` | `POST /api/auth/login` → `loginWithPassword()` | `users`, `sessions` | `200` `{ token, user }` atau `401` |
 | Auth Demo Login | Body `{ role: "TECH_LEAD" \| "DEVELOPER" }` | `POST /api/auth/demo-login` → `loginWithDemoRole()` | `users`, `sessions` | `200` `{ token, user }` atau `404` |
 | Auth Me | Header `Authorization: Bearer <token>` | `GET /api/auth/me` → `requireSession()` | `sessions`, `users` | `200` `{ user }` atau `401` |

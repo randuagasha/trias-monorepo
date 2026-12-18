@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
@@ -11,12 +12,23 @@ import {
   EyeOff,
   Info,
   Lock,
+  LogOut,
+  Shield,
+  Terminal,
   User,
   X,
 } from "lucide-react";
 import { AuthBlueprintPanel } from "@/components/auth/auth-blueprint-panel";
 import { AuthTopBar } from "@/components/auth/auth-top-bar";
-import "@/components/auth/auth.css";
+import { api } from "@/lib/api-client";
+import {
+  extractApiError,
+  logoutActiveSession,
+  saveAuthSession,
+  verifyStoredSession,
+  type AuthUser,
+  type UserRole,
+} from "@/lib/auth";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,11 +37,28 @@ interface StatusNotice {
   message: string;
 }
 
+const INPUT_SHELL_BASE =
+  "relative flex items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] transition-[transform,box-shadow,background-color] duration-120 ease-out focus-within:-translate-x-px focus-within:-translate-y-px focus-within:shadow-[4px_4px_0_var(--color-charcoal)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-powder-blue)] motion-reduce:transition-none";
+
+const INPUT_SHELL_DEFAULT_SHADOW = "shadow-[3px_3px_0_var(--color-charcoal)]";
+
+const INPUT_SHELL_ERROR =
+  "shadow-[3px_3px_0_var(--color-dusty-rose),4px_4px_0_var(--color-charcoal)]";
+
+const NOTICE_BG: Record<StatusNotice["tone"], string> = {
+  info: "bg-[var(--color-powder-blue)]",
+  success: "bg-[var(--color-sage)]",
+  error: "bg-[var(--color-dusty-rose)]",
+};
+
 export function LoginView() {
   const prefersReducedMotion = useReducedMotion();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<UserRole | null>(null);
+  const [activeUser, setActiveUser] = useState<AuthUser | null>(null);
   const [loginNotice, setLoginNotice] = useState<StatusNotice | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     identifier?: string;
@@ -40,12 +69,29 @@ export function LoginView() {
   const [resetEmail, setResetEmail] = useState("");
   const [resetFeedback, setResetFeedback] = useState<StatusNotice | null>(null);
 
-  const handleLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    let active = true;
+    verifyStoredSession().then((user) => {
+      if (active && user) {
+        setActiveUser(user);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isBusy = isSubmitting || demoLoadingRole !== null;
+
+  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isBusy) return;
+
+    const trimmedEmail = identifier.trim().toLowerCase();
     const nextErrors: { identifier?: string; password?: string } = {};
 
-    if (!identifier.trim()) {
-      nextErrors.identifier = "Enter your username or email.";
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+      nextErrors.identifier = "Enter a valid email address.";
     }
     if (!password) {
       nextErrors.password = "Enter your password.";
@@ -58,10 +104,98 @@ export function LoginView() {
       return;
     }
 
-    setLoginNotice({
-      tone: "info",
-      message: "Credentials validated. Connect the auth endpoint to sign in.",
-    });
+    setIsSubmitting(true);
+    setLoginNotice(null);
+
+    try {
+      const response = await api.api.auth.login.post({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (response.error || !response.data?.token || !response.data?.user) {
+        setLoginNotice({
+          tone: "error",
+          message: extractApiError(
+            response.error,
+            "Invalid email or password. Please try again.",
+          ),
+        });
+        return;
+      }
+
+      saveAuthSession({
+        token: response.data.token,
+        user: response.data.user,
+      });
+      setActiveUser(response.data.user);
+      setPassword("");
+      setLoginNotice({
+        tone: "success",
+        message: "Signed in successfully.",
+      });
+    } catch {
+      setLoginNotice({
+        tone: "error",
+        message: "Unable to reach the authentication server. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: UserRole) => {
+    if (isBusy) return;
+
+    setDemoLoadingRole(role);
+    setFieldErrors({});
+    setLoginNotice(null);
+
+    try {
+      const response = await api.api.auth["demo-login"].post({ role });
+
+      if (response.error || !response.data?.token || !response.data?.user) {
+        setLoginNotice({
+          tone: "error",
+          message: extractApiError(
+            response.error,
+            "Demo login failed. Ensure demo accounts are seeded.",
+          ),
+        });
+        return;
+      }
+
+      saveAuthSession({
+        token: response.data.token,
+        user: response.data.user,
+      });
+      setActiveUser(response.data.user);
+      setLoginNotice({
+        tone: "success",
+        message: `Signed in as demo ${role === "TECH_LEAD" ? "Tech Lead" : "Developer"}.`,
+      });
+    } catch {
+      setLoginNotice({
+        tone: "error",
+        message: "Unable to reach the authentication server. Please try again.",
+      });
+    } finally {
+      setDemoLoadingRole(null);
+    }
+  };
+
+  const handleLogout = async () => {
+    setIsSubmitting(true);
+    try {
+      await logoutActiveSession();
+      setActiveUser(null);
+      setLoginNotice({
+        tone: "info",
+        message: "Signed out of your session.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -77,49 +211,98 @@ export function LoginView() {
     }
 
     setResetFeedback({
-      tone: "success",
-      message: `Reset request queued for ${trimmed}.`,
+      tone: "info",
+      message: "Password reset is not available yet.",
     });
   };
 
   return (
-    <div className="auth-shell auth-shell--login">
+    <div className="grid min-h-svh w-full grid-cols-2 bg-[var(--color-paper)] text-[var(--color-charcoal)] max-[960px]:grid-cols-1 max-[960px]:grid-rows-[84px_auto] max-[520px]:grid-rows-[64px_auto]">
       <AuthBlueprintPanel variant="login" />
 
-      <main className="auth-form-panel">
+      <main className="flex min-h-svh min-w-0 flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] max-[960px]:order-1 max-[960px]:min-h-[calc(100svh-84px)] max-[520px]:min-h-[calc(100svh-64px)]">
         <AuthTopBar actionLabel="Create An Account" actionHref="/register" />
 
-        <div className="auth-form-stage">
-          <div className="auth-heading-block">
-            <p className="auth-eyebrow">
-              <span className="auth-eyebrow-rule" aria-hidden="true" />
+        <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col justify-center px-[clamp(24px,4vw,32px)] py-[clamp(32px,5vh,56px)] max-[520px]:px-[18px] max-[520px]:pt-7 max-[520px]:pb-9">
+          <div className="mb-7">
+            <p className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.14em] text-[var(--color-muted-on-light)]">
+              <span className="h-px w-6 bg-[var(--color-charcoal)]" aria-hidden="true" />
               <span>OPERATOR ACCESS / 01</span>
             </p>
-            <h1 className="auth-heading">OH, HI!</h1>
-            <p className="auth-subheading">
+            <h1 className="m-0 font-sans text-[clamp(44px,4.6vw,62px)] font-[850] uppercase leading-[0.92] tracking-[-0.055em] text-[var(--color-charcoal)] max-[520px]:text-[40px]">
+              OH, HI!
+            </h1>
+            <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
               Sign in to resume incident investigation.
             </p>
           </div>
 
-          <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="login-identifier">
-                Username or Email
+          <form className="flex flex-col gap-[18px]" onSubmit={handleLoginSubmit} noValidate>
+            {activeUser && (
+              <div
+                className="flex flex-col gap-[10px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3 text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)]"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="flex items-start gap-[9px] font-mono text-[11px] font-medium leading-[1.45]">
+                  <Check size={14} strokeWidth={2.5} aria-hidden="true" className="mt-[2px] shrink-0" />
+                  <div>
+                    <strong className="block font-bold">
+                      {activeUser.name} ({activeUser.role})
+                    </strong>
+                    <span>{activeUser.email}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/"
+                    className="inline-flex min-h-8 items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] text-[var(--color-charcoal)] no-underline shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+                  >
+                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
+                      Back to Home
+                    </span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </Link>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-8 cursor-pointer items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:shadow-[3px_3px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+                    onClick={handleLogout}
+                    disabled={isBusy}
+                  >
+                    <LogOut size={12} aria-hidden="true" />
+                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
+                      Sign Out
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-[7px]">
+              <label
+                className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
+                htmlFor="login-identifier"
+              >
+                Email Address
               </label>
               <div
-                className={`auth-input-shell${fieldErrors.identifier ? " has-error" : ""}`}
+                className={`${INPUT_SHELL_BASE} ${fieldErrors.identifier ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
               >
-                <span className="auth-input-icon" aria-hidden="true">
+                <span
+                  className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                  aria-hidden="true"
+                >
                   <User size={16} strokeWidth={1.8} />
                 </span>
                 <input
                   id="login-identifier"
-                  name="identifier"
-                  type="text"
-                  autoComplete="username"
-                  placeholder="operator@triase.dev"
-                  className="auth-input"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="operator@triase.demo"
+                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   value={identifier}
+                  disabled={isBusy}
                   onChange={(event) => {
                     setIdentifier(event.target.value);
                     if (fieldErrors.identifier) {
@@ -135,15 +318,15 @@ export function LoginView() {
                     fieldErrors.identifier ? "login-identifier-error" : undefined
                   }
                 />
-                {identifier.length > 0 && (
+                {identifier.length > 0 && !isBusy && (
                   <button
                     type="button"
-                    className="auth-input-action"
+                    className="grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] bg-transparent p-0 text-[var(--color-muted-on-light)] transition-[background-color,color] duration-120 ease-out hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-charcoal)]"
                     onClick={() => {
                       setIdentifier("");
                       if (loginNotice) setLoginNotice(null);
                     }}
-                    aria-label="Clear username or email"
+                    aria-label="Clear email address"
                   >
                     <X size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -152,7 +335,7 @@ export function LoginView() {
               {fieldErrors.identifier && (
                 <p
                   id="login-identifier-error"
-                  className="auth-field-message auth-field-message--error"
+                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
@@ -161,14 +344,20 @@ export function LoginView() {
               )}
             </div>
 
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="login-password">
+            <div className="flex flex-col gap-[7px]">
+              <label
+                className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
+                htmlFor="login-password"
+              >
                 Password
               </label>
               <div
-                className={`auth-input-shell${fieldErrors.password ? " has-error" : ""}`}
+                className={`${INPUT_SHELL_BASE} ${fieldErrors.password ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
               >
-                <span className="auth-input-icon" aria-hidden="true">
+                <span
+                  className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                  aria-hidden="true"
+                >
                   <Lock size={16} strokeWidth={1.8} />
                 </span>
                 <input
@@ -177,8 +366,9 @@ export function LoginView() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="Enter password"
-                  className="auth-input"
+                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   value={password}
+                  disabled={isBusy}
                   onChange={(event) => {
                     setPassword(event.target.value);
                     if (fieldErrors.password) {
@@ -196,7 +386,7 @@ export function LoginView() {
                 />
                 <button
                   type="button"
-                  className="auth-input-action"
+                  className="grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] bg-transparent p-0 text-[var(--color-muted-on-light)] transition-[background-color,color] duration-120 ease-out hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-charcoal)]"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
@@ -211,7 +401,7 @@ export function LoginView() {
               {fieldErrors.password && (
                 <p
                   id="login-password-error"
-                  className="auth-field-message auth-field-message--error"
+                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
@@ -220,29 +410,71 @@ export function LoginView() {
               )}
             </div>
 
-            <button type="submit" className="auth-submit-btn">
-              <span>SIGN IN</span>
+            <button
+              type="submit"
+              className="mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] shadow-[4px_4px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] disabled:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+              disabled={isBusy}
+            >
+              <span className="font-mono text-[12px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
+                {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
+              </span>
               <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
             </button>
 
             {loginNotice && (
               <div
-                className={`auth-status-banner auth-status-banner--${loginNotice.tone}`}
-                role="status"
+                className={`flex items-start gap-[10px] rounded-none border border-[var(--color-charcoal)] px-3 py-[11px] font-mono text-[11px] font-medium leading-[1.45] text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)] ${NOTICE_BG[loginNotice.tone]}`}
+                role={loginNotice.tone === "error" ? "alert" : "status"}
                 aria-live="polite"
               >
-                <Info size={14} strokeWidth={2} aria-hidden="true" />
+                {loginNotice.tone === "error" ? (
+                  <AlertCircle size={14} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+                ) : loginNotice.tone === "success" ? (
+                  <Check size={14} strokeWidth={2.5} aria-hidden="true" className="mt-px shrink-0" />
+                ) : (
+                  <Info size={14} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+                )}
                 <span>{loginNotice.message}</span>
               </div>
             )}
           </form>
 
-          <div className="auth-forgot-wrap">
+          <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
+            <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.13em] text-[var(--color-muted-on-light)]">
+              1-Click Demo Access
+            </span>
+            <div className="grid grid-cols-2 gap-[10px]">
+              <button
+                type="button"
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-[7px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+                disabled={isBusy}
+                onClick={() => handleDemoLogin("TECH_LEAD")}
+              >
+                <Shield size={13} strokeWidth={2} aria-hidden="true" />
+                <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
+                  {demoLoadingRole === "TECH_LEAD" ? "Loading..." : "Tech Lead"}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-[7px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+                disabled={isBusy}
+                onClick={() => handleDemoLogin("DEVELOPER")}
+              >
+                <Terminal size={13} strokeWidth={2} aria-hidden="true" />
+                <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
+                  {demoLoadingRole === "DEVELOPER" ? "Loading..." : "Developer"}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-col items-stretch gap-[10px]">
             <AnimatePresence initial={false}>
               {forgotOpen && (
                 <motion.div
                   id="forgot-password-panel"
-                  className="auth-forgot-card"
+                  className="relative rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
                   initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={
@@ -250,19 +482,24 @@ export function LoginView() {
                   }
                   transition={{ duration: 0.16, ease: "easeOut" }}
                 >
-                  <div className="auth-forgot-head">
-                    <span className="auth-forgot-tag">PASSWORD RECOVERY</span>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-muted-on-light)]">
+                      PASSWORD RECOVERY
+                    </span>
                   </div>
-                  <p className="auth-forgot-copy">
+                  <p className="mt-0 mb-3 font-sans text-[11px] font-medium leading-[1.5] text-[var(--color-charcoal)]">
                     Enter your email and we&apos;ll send you the reset link.
                   </p>
                   <form
-                    className="auth-forgot-form"
+                    className="flex items-stretch gap-2 max-[520px]:flex-col"
                     onSubmit={handleResetSubmit}
                     noValidate
                   >
-                    <div className="auth-forgot-input-shell">
-                      <span className="auth-forgot-at" aria-hidden="true">
+                    <div className="flex min-w-0 flex-1 items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] focus-within:bg-[var(--color-white)] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[var(--color-powder-blue)]">
+                      <span
+                        className="pointer-events-none grid h-[38px] flex-[0_0_36px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                        aria-hidden="true"
+                      >
                         <AtSign size={14} strokeWidth={2} />
                       </span>
                       <input
@@ -270,7 +507,7 @@ export function LoginView() {
                         name="resetEmail"
                         aria-label="Recovery email address"
                         placeholder="you@domain.com"
-                        className="auth-forgot-input"
+                        className="h-[38px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-[10px] font-sans text-[12px] font-medium leading-none text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[10px] placeholder:font-normal placeholder:uppercase placeholder:text-[var(--color-muted)]"
                         value={resetEmail}
                         onChange={(event) => {
                           setResetEmail(event.target.value);
@@ -278,40 +515,55 @@ export function LoginView() {
                         }}
                       />
                     </div>
-                    <button type="submit" className="auth-reset-btn">
-                      RESET
+                    <button
+                      type="submit"
+                      className="group h-10 min-w-[82px] shrink-0 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[14px] shadow-[2px_2px_0_var(--color-powder-blue)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] max-[520px]:w-full motion-reduce:transition-none"
+                    >
+                      <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-paper)] group-hover:text-[var(--color-charcoal)]">
+                        RESET
+                      </span>
                     </button>
                   </form>
                   {resetFeedback && (
                     <p
-                      className={`auth-field-message auth-field-message--${resetFeedback.tone === "error" ? "error" : "ok"} auth-forgot-feedback`}
+                      className={`mt-[10px] mb-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.4] tracking-[0.04em] text-[var(--color-charcoal)] ${
+                        resetFeedback.tone === "error"
+                          ? "bg-[var(--color-dusty-rose)]"
+                          : "bg-[var(--color-sage)]"
+                      }`}
                       role={resetFeedback.tone === "error" ? "alert" : "status"}
                     >
                       {resetFeedback.tone === "error" ? (
                         <AlertCircle size={12} aria-hidden="true" />
                       ) : (
-                        <Check size={12} aria-hidden="true" />
+                        <Info size={12} aria-hidden="true" />
                       )}
                       <span>{resetFeedback.message}</span>
                     </p>
                   )}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-[6px] left-6 h-[10px] w-[10px] rotate-45 border-r border-b border-[var(--color-charcoal)] bg-[var(--color-white)]"
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
 
             <button
               type="button"
-              className="auth-forgot-toggle"
+              className="inline-flex cursor-pointer items-center gap-[6px] self-start rounded-none border-0 border-b border-[var(--color-charcoal)] bg-transparent px-0 py-1 text-[var(--color-charcoal)] transition-[background-color] duration-120 ease-out hover:bg-[var(--color-soft-gray)]"
               aria-expanded={forgotOpen}
               aria-controls="forgot-password-panel"
               onClick={() => setForgotOpen((prev) => !prev)}
             >
-              Forgot password?
+              <span className="font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.09em] text-[var(--color-charcoal)]">
+                Forgot password?
+              </span>
             </button>
           </div>
         </div>
 
-        <footer className="auth-panel-foot">
+        <footer className="flex min-h-11 items-center justify-between gap-3 border-t border-[rgba(52,58,54,0.16)] px-[clamp(24px,4vw,48px)] font-mono text-[9px] font-medium uppercase leading-none tracking-[0.1em] text-[var(--color-muted-on-light)] max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-1 max-[520px]:px-[18px] max-[520px]:py-3">
           <span>TRIASE // INCIDENT RESPONSE</span>
           <span>HUMAN AUTHORITY ALWAYS</span>
         </footer>

@@ -2,7 +2,12 @@ import { and, eq, gt } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { DEMO_ACCOUNTS } from "../../db/reset-demo";
 import { sessions, users } from "../../db/schema";
-import { generateSessionToken, hashSessionToken, verifyPassword } from "../../lib/crypto";
+import {
+  generateSessionToken,
+  hashPassword,
+  hashSessionToken,
+  verifyPassword,
+} from "../../lib/crypto";
 import type { UserRole } from "../../types/incident";
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -17,6 +22,43 @@ export interface AuthenticatedUser {
 export interface AuthSessionResult {
   token: string;
   user: AuthenticatedUser;
+}
+
+export type RegisterResult =
+  | { ok: true; session: AuthSessionResult }
+  | { ok: false; statusCode: 400 | 409; error: string };
+
+function isUniqueEmailViolation(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  const record = error as { code?: unknown; cause?: unknown };
+  if (record.code === "23505") {
+    return true;
+  }
+
+  if (record.cause && typeof record.cause === "object") {
+    return (record.cause as { code?: unknown }).code === "23505";
+  }
+
+  return false;
+}
+
+function validatePasswordPolicy(password: string): string | null {
+  if (password.length < 8) {
+    return "Kata sandi minimal harus 8 karakter.";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "Kata sandi harus mengandung minimal satu huruf kapital (A–Z).";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Kata sandi harus mengandung minimal satu angka (0–9).";
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "Kata sandi harus mengandung minimal satu karakter khusus.";
+  }
+  return null;
 }
 
 function toPublicUser(row: typeof users.$inferSelect): AuthenticatedUser {
@@ -61,6 +103,82 @@ export async function loginWithPassword(
   }
 
   return createSessionForUser(toPublicUser(userRow));
+}
+
+export async function registerWithPassword(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<RegisterResult> {
+  const name = input.name.trim();
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  if (name.length < 2) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: "Nama lengkap minimal harus 2 karakter.",
+    };
+  }
+
+  const passwordError = validatePasswordPolicy(input.password);
+  if (passwordError) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: passwordError,
+    };
+  }
+
+  const { db } = getDatabase();
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, normalizedEmail))
+    .limit(1);
+
+  if (existing) {
+    return {
+      ok: false,
+      statusCode: 409,
+      error: "Email sudah terdaftar. Silakan masuk atau gunakan email lain.",
+    };
+  }
+
+  const passwordHash = hashPassword(input.password);
+
+  try {
+    // Public registration always receives DEVELOPER so callers cannot self-elevate to TECH_LEAD.
+    const [created] = await db
+      .insert(users)
+      .values({
+        email: normalizedEmail,
+        name,
+        role: "DEVELOPER",
+        passwordHash,
+      })
+      .returning();
+
+    if (!created) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: "Gagal membuat akun. Silakan coba lagi.",
+      };
+    }
+
+    const session = await createSessionForUser(toPublicUser(created));
+    return { ok: true, session };
+  } catch (error) {
+    if (isUniqueEmailViolation(error)) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: "Email sudah terdaftar. Silakan masuk atau gunakan email lain.",
+      };
+    }
+    throw error;
+  }
 }
 
 export async function loginWithDemoRole(role: UserRole): Promise<AuthSessionResult | null> {

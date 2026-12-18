@@ -77,6 +77,7 @@ Seluruh tabel menggunakan PostgreSQL (`drizzle-orm/pg-core`) dengan primary key 
 Base path: `/api`. Autentikasi menggunakan header `Authorization: Bearer <token>`.
 
 ### Autentikasi (`/api/auth/*`)
+- `POST /api/auth/register` — Body `{ name, email, password }`. **Dilindungi rate limiter** berbasis `RATE_LIMIT_MAX_PER_MIN`. Mendaftarkan akun baru dengan role default `DEVELOPER`, memvalidasi kebijakan kata sandi, menolak email duplikat (`409`), dan mengembalikan `201` `{ token, user }`.
 - `POST /api/auth/login` — Body `{ email, password }`. Mengembalikan `{ token, user }`.
 - `POST /api/auth/demo-login` — Body `{ role: "TECH_LEAD" | "DEVELOPER" }`. Login 1-klik akun demo sintetis; mengembalikan `{ token, user }`.
 - `GET /api/auth/me` — Memvalidasi Bearer token; mengembalikan `{ user }`.
