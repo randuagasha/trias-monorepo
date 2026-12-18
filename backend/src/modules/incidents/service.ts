@@ -80,7 +80,7 @@ const SIMULATION_SCENARIOS: Record<
     severity: "P0",
     affectedRequests: 42,
     stackTrace:
-      "TimeoutError: Pool.acquire() timed out after 5000ms (active=12/12, waiting=42)\n    at Pool.acquire (src/checkout.ts:184:19)\n    at handleCheckoutRequest (src/checkout.ts:219:14)\n    at dispatchRoute (src/server.ts:74:11)",
+      "TimeoutError: Pool.acquire() timed out after 2500ms (active=12/12, waiting=42)\n    at Pool.acquire (src/db/pool.ts:47:15)\n    at handleCheckoutRequest (src/checkout.ts:37:18)",
     commitSha: "dpl_771",
   },
   notification_retry: {
@@ -92,7 +92,7 @@ const SIMULATION_SCENARIOS: Record<
     severity: "P2",
     affectedRequests: 128,
     stackTrace:
-      "TimeoutError: SMTP relay handshake timed out after 5000ms\n    at sendTransactionalMail (src/integrations/mailer.ts:64:11)\n    at processNotificationJob (src/workers/notify.ts:91:18)",
+      "TimeoutError: SMTP relay handshake timed out after 5000ms\n    at dispatchToRelay (src/services/notification.ts:21:9)\n    at sendReceiptEmail (src/services/notification.ts:29:13)",
     commitSha: "3b8e7d0",
   },
 };

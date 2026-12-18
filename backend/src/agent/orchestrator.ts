@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "../db";
 import { agentSteps, approvalRequests, incidents } from "../db/schema";
 import { sendEscalationAlertEmail } from "../integrations/email";
@@ -297,25 +297,47 @@ export async function runIncidentInvestigation(options: {
     return;
   }
 
-  if (incident.status === "EXECUTING" || incident.status === "RESOLVED") {
+  if (incident.status !== "OPEN" && incident.status !== "REJECTED") {
     emit({
       type: "error",
       incidentId: incident.id,
-      message: `Insiden dengan status ${incident.status} tidak dapat diinvestigasi ulang.`,
+      message: `Investigasi hanya dapat dimulai pada status OPEN atau REJECTED (status saat ini: ${incident.status}).`,
     });
     return;
   }
 
-  // Reset eskalasi lama, bersihkan agent_steps lama, dan batalkan approval PENDING lama sebelum siklus baru.
-  await db.transaction(async (tx) => {
+  // Kunci atomik OPEN/REJECTED -> INVESTIGATING sebelum menghapus agent_steps lama agar klik ganda tidak memicu 2 investigasi paralel.
+  const locked = await db.transaction(async (tx) => {
+    const now = new Date();
+    const [updated] = await tx
+      .update(incidents)
+      .set({
+        status: "INVESTIGATING",
+        escalatedAt: null,
+        escalationReason: null,
+        escalationSource: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(incidents.id, incident.id),
+          inArray(incidents.status, ["OPEN", "REJECTED"]),
+        ),
+      )
+      .returning({ id: incidents.id });
+
+    if (!updated) {
+      return false;
+    }
+
     await tx.delete(agentSteps).where(eq(agentSteps.incidentId, incident.id));
     await tx
       .update(approvalRequests)
       .set({
         status: "REJECTED",
         rejectionReason: "Dibatalkan otomatis karena investigasi dijalankan ulang.",
-        decidedAt: new Date(),
-        updatedAt: new Date(),
+        decidedAt: now,
+        updatedAt: now,
       })
       .where(
         and(
@@ -323,17 +345,18 @@ export async function runIncidentInvestigation(options: {
           eq(approvalRequests.status, "PENDING"),
         ),
       );
-    await tx
-      .update(incidents)
-      .set({
-        status: "INVESTIGATING",
-        escalatedAt: null,
-        escalationReason: null,
-        escalationSource: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(incidents.id, incident.id));
+
+    return true;
   });
+
+  if (!locked) {
+    emit({
+      type: "error",
+      incidentId: incident.id,
+      message: "Investigasi sedang berjalan atau status insiden sudah berubah.",
+    });
+    return;
+  }
 
   // --- STEP 1: parse_stack_trace ---
   emit({

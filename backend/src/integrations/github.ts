@@ -2,7 +2,9 @@ import { Octokit } from "@octokit/rest";
 
 const GITHUB_TIMEOUT_MS = 10_000;
 const DIFF_CACHE_TTL_MS = 60_000;
-const MAX_DIFF_LINES = 45;
+const MAX_TOTAL_DIFF_LINES = 50;
+const MAX_FILES_IN_DIFF = 3;
+const MAX_HINT_CONTEXT_LINES = 10;
 
 export interface GitHubConfig {
   token: string;
@@ -73,7 +75,16 @@ function matchesHintPath(filename: string, normalizedHint: string): boolean {
   return Boolean(basename && normalizedFile.endsWith(basename));
 }
 
-function trimPatchLines(patch: string, maxLines = MAX_DIFF_LINES): string {
+function isCoreServiceFile(filename: string): boolean {
+  const normalized = filename.replace(/\\/g, "/").toLowerCase();
+  return (
+    normalized.startsWith("src/workers/") ||
+    normalized.startsWith("src/services/") ||
+    normalized === "src/db/pool.ts"
+  );
+}
+
+function trimPatchLines(patch: string, maxLines = MAX_TOTAL_DIFF_LINES): string {
   const lines = patch.split("\n");
   if (lines.length <= maxLines) {
     return patch;
@@ -110,7 +121,7 @@ export async function fetchRecentCommitDiffs(hintPath?: string): Promise<CommitD
   const listResponse = await octokit.repos.listCommits({
     owner: config.sandboxOwner,
     repo: config.sandboxRepo,
-    per_page: 5,
+    per_page: 10,
     request: { signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) },
   });
 
@@ -132,24 +143,71 @@ export async function fetchRecentCommitDiffs(hintPath?: string): Promise<CommitD
     }),
   );
 
+  // Pilih commit terbaru yang menyentuh file layanan inti agar commit bug tidak tertutup commit lain.
   const selectedCommit =
-    (normalizedHint
-      ? commitDetails.find((commit) =>
-          (commit.files ?? []).some((file) => matchesHintPath(file.filename, normalizedHint)),
-        )
-      : undefined) ?? commitDetails[0];
+    commitDetails.find((commit) =>
+      (commit.files ?? []).some((file) => isCoreServiceFile(file.filename)),
+    ) ?? commitDetails[0];
 
   const files = selectedCommit.files ?? [];
+  const prioritizedFiles = [...files]
+    .filter((file) => Boolean(file.patch))
+    .sort((a, b) => {
+      const aHint = normalizedHint && matchesHintPath(a.filename, normalizedHint) ? 0 : 1;
+      const bHint = normalizedHint && matchesHintPath(b.filename, normalizedHint) ? 0 : 1;
+      if (aHint !== bHint) return aHint - bHint;
+
+      const aCore = isCoreServiceFile(a.filename) ? 0 : 1;
+      const bCore = isCoreServiceFile(b.filename) ? 0 : 1;
+      return aCore - bCore;
+    })
+    .slice(0, MAX_FILES_IN_DIFF);
+
   const matchedFile =
-    (normalizedHint
-      ? files.find((file) => matchesHintPath(file.filename, normalizedHint))
-      : undefined) ??
-    files.find((file) => Boolean(file.patch)) ??
+    prioritizedFiles[0] ??
+    files.find((file) => isCoreServiceFile(file.filename)) ??
     files[0];
 
-  const rawDiff = matchedFile?.patch
-    ? `--- ${matchedFile.filename}\n${trimPatchLines(matchedFile.patch)}`
-    : "Patch diff teks tidak tersedia pada commit ini.";
+  let combinedDiff: string;
+  if (prioritizedFiles.length === 0) {
+    combinedDiff = "Patch diff teks tidak tersedia pada commit ini.";
+  } else {
+    const perFileBudget = Math.max(12, Math.floor(MAX_TOTAL_DIFF_LINES / prioritizedFiles.length));
+    const sections = prioritizedFiles.map(
+      (file) => `--- ${file.filename}\n${trimPatchLines(file.patch ?? "", perFileBudget)}`,
+    );
+    const mergedLines = sections.join("\n\n").split("\n");
+    combinedDiff =
+      mergedLines.length > MAX_TOTAL_DIFF_LINES
+        ? `${mergedLines.slice(0, MAX_TOTAL_DIFF_LINES).join("\n")}\n... (total diff dipangkas menjadi ${MAX_TOTAL_DIFF_LINES} baris)`
+        : mergedLines.join("\n");
+  }
+
+  // Jika hintPath cocok dengan commit lebih lama, tambahkan konteks singkat tanpa mengganti commit utama.
+  if (normalizedHint) {
+    const olderHintCommit = commitDetails.find(
+      (commit) =>
+        commit.sha !== selectedCommit.sha &&
+        (commit.files ?? []).some((file) => matchesHintPath(file.filename, normalizedHint)),
+    );
+
+    if (olderHintCommit) {
+      const olderHintFile = (olderHintCommit.files ?? []).find((file) =>
+        matchesHintPath(file.filename, normalizedHint),
+      );
+      if (olderHintFile) {
+        const olderMsg = olderHintCommit.commit.message.split("\n")[0] ?? "(tanpa pesan commit)";
+        const olderPatchSummary = olderHintFile.patch
+          ? trimPatchLines(olderHintFile.patch, MAX_HINT_CONTEXT_LINES)
+          : "Patch teks tidak tersedia.";
+        combinedDiff = [
+          combinedDiff,
+          `\n--- Konteks tambahan (${olderHintFile.filename} pada commit ${olderHintCommit.sha.slice(0, 7)}: ${olderMsg}) ---`,
+          olderPatchSummary,
+        ].join("\n");
+      }
+    }
+  }
 
   const result: CommitDiffResult = {
     repository: `${config.sandboxOwner}/${config.sandboxRepo}`,
@@ -164,7 +222,7 @@ export async function fetchRecentCommitDiffs(hintPath?: string): Promise<CommitD
     commitUrl: selectedCommit.html_url,
     matchedFile: matchedFile?.filename ?? null,
     changedFiles: files.map((file) => file.filename).slice(0, 10),
-    diffSnippet: rawDiff,
+    diffSnippet: combinedDiff,
   };
 
   commitDiffCache.set(cacheKey, {

@@ -195,17 +195,30 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         return status(404, { error: "Insiden tidak ditemukan." });
       }
 
-      if (existing.status === "EXECUTING" || existing.status === "RESOLVED") {
+      if (existing.status !== "OPEN" && existing.status !== "REJECTED") {
         return status(409, {
-          error: `Insiden dengan status ${existing.status} tidak dapat diinvestigasi ulang.`,
+          error: `Investigasi hanya dapat dimulai pada status OPEN atau REJECTED (status saat ini: ${existing.status}).`,
         });
       }
 
       const encoder = new TextEncoder();
+      let isClosed = false;
+
       const stream = new ReadableStream<Uint8Array>({
+        cancel() {
+          isClosed = true;
+        },
         async start(controller) {
           const send = (event: InvestigationSseEvent) => {
-            controller.enqueue(encoder.encode(formatSseFrame(event)));
+            if (isClosed) {
+              return;
+            }
+            try {
+              controller.enqueue(encoder.encode(formatSseFrame(event)));
+            } catch {
+              // Klien memutus koneksi SSE; biarkan investigasi tetap tuntas menyimpan hasil ke DB.
+              isClosed = true;
+            }
           };
 
           try {
@@ -221,7 +234,14 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
                 : "Terjadi kesalahan tidak terduga saat investigasi.";
             send({ type: "error", incidentId: existing.id, message });
           } finally {
-            controller.close();
+            if (!isClosed) {
+              isClosed = true;
+              try {
+                controller.close();
+              } catch {
+                // Stream sudah tertutup oleh runtime saat disconnect.
+              }
+            }
           }
         },
       });
