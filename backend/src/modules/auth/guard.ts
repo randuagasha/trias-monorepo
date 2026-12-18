@@ -72,9 +72,13 @@ export async function requireTechLead(request: Request): Promise<AuthCheckResult
   return sessionResult;
 }
 
-export function hasValidDemoResetSecret(request: Request): boolean {
-  const expectedSecret = process.env.DEMO_RESET_SECRET?.trim();
-  const providedSecret = request.headers.get("x-demo-reset-secret")?.trim();
+function matchesSecretHeader(
+  request: Request,
+  headerName: string,
+  expectedEnvValue: string | undefined,
+): boolean {
+  const expectedSecret = expectedEnvValue?.trim();
+  const providedSecret = request.headers.get(headerName)?.trim();
 
   if (!expectedSecret || !providedSecret) {
     return false;
@@ -88,4 +92,12 @@ export function hasValidDemoResetSecret(request: Request): boolean {
   }
 
   return timingSafeEqual(expectedBuf, providedBuf);
+}
+
+export function hasValidDemoResetSecret(request: Request): boolean {
+  return matchesSecretHeader(request, "x-demo-reset-secret", process.env.DEMO_RESET_SECRET);
+}
+
+export function hasValidWebhookKey(request: Request): boolean {
+  return matchesSecretHeader(request, "x-webhook-key", process.env.WEBHOOK_API_KEY);
 }

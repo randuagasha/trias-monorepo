@@ -1,7 +1,21 @@
 import { Elysia, t } from "elysia";
+import {
+  runIncidentInvestigation,
+  type InvestigationSseEvent,
+} from "../../agent/orchestrator";
+import { checkRateLimit } from "../../lib/rate-limit";
 import { isValidUuid } from "../../lib/validation";
-import { requireSession } from "../auth/guard";
-import { getIncidentDetail, listIncidents } from "./service";
+import { createAuditLog } from "../audit-logs/service";
+import { hasValidWebhookKey, requireSession, requireTechLead } from "../auth/guard";
+import {
+  createReportedIncident,
+  createSimulatedIncident,
+  escalateIncident,
+  findIncidentSummaryById,
+  getIncidentDetail,
+  listIncidents,
+  resolveMitigatedIncident,
+} from "./service";
 
 const incidentStatusSchema = t.Union([
   t.Literal("OPEN"),
@@ -19,6 +33,10 @@ const incidentSeveritySchema = t.Union([
   t.Literal("P2"),
   t.Literal("P3"),
 ]);
+
+function formatSseFrame(event: InvestigationSseEvent): string {
+  return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+}
 
 export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/incidents" })
   .get(
@@ -40,6 +58,98 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       query: t.Object({
         status: t.Optional(incidentStatusSchema),
         severity: t.Optional(incidentSeveritySchema),
+      }),
+    },
+  )
+  .post(
+    "/simulate",
+    async ({ body, request, set, status }) => {
+      const auth = await requireSession(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+
+      const rateLimit = checkRateLimit("incidents:simulate", request);
+      if (!rateLimit.allowed) {
+        set.headers["Retry-After"] = String(rateLimit.retryAfterSeconds);
+        return status(429, { error: rateLimit.error });
+      }
+
+      const scenario = body?.scenario ?? "checkout_pool";
+      const created = await createSimulatedIncident(scenario);
+
+      await createAuditLog({
+        actorId: auth.user.id,
+        actorRole: auth.user.role,
+        incidentId: created.id,
+        action: "INCIDENT_SIMULATED",
+        metadata: {
+          incidentCode: created.code,
+          scenario,
+          severity: created.severity,
+        },
+      });
+
+      return status(201, { item: created });
+    },
+    {
+      body: t.Optional(
+        t.Object({
+          scenario: t.Optional(
+            t.Union([t.Literal("checkout_pool"), t.Literal("notification_retry")]),
+          ),
+        }),
+      ),
+    },
+  )
+  .post(
+    "/report",
+    async ({ body, request, status }) => {
+      const isWebhook = hasValidWebhookKey(request);
+      let actorId: string | null = null;
+      let actorRole = "WEBHOOK";
+
+      if (!isWebhook) {
+        const auth = await requireSession(request);
+        if (!auth.ok) {
+          return status(auth.statusCode, { error: auth.error });
+        }
+        actorId = auth.user.id;
+        actorRole = auth.user.role;
+      }
+
+      const source = body.source ?? (isWebhook ? "WEBHOOK" : "CLIENT_REPORT");
+      const created = await createReportedIncident({
+        source,
+        serviceSlug: body.serviceSlug,
+        title: body.title,
+        description: body.description,
+        stackTrace: body.stackTrace,
+        affectedRequests: body.affectedRequests,
+      });
+
+      await createAuditLog({
+        actorId,
+        actorRole,
+        incidentId: created.id,
+        action: "INCIDENT_REPORTED",
+        metadata: {
+          incidentCode: created.code,
+          source: created.source,
+          serviceSlug: body.serviceSlug ?? null,
+        },
+      });
+
+      return status(201, { item: created });
+    },
+    {
+      body: t.Object({
+        source: t.Optional(t.Union([t.Literal("WEBHOOK"), t.Literal("CLIENT_REPORT")])),
+        serviceSlug: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
+        title: t.String({ minLength: 3, maxLength: 200 }),
+        description: t.String({ minLength: 5, maxLength: 4000 }),
+        stackTrace: t.Optional(t.String({ maxLength: 12000 })),
+        affectedRequests: t.Optional(t.Number({ minimum: 0 })),
       }),
     },
   )
@@ -66,5 +176,159 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       params: t.Object({
         id: t.String(),
       }),
+    },
+  )
+  .post(
+    "/:id/investigate",
+    async ({ params, request, status }) => {
+      const auth = await requireSession(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+
+      if (!isValidUuid(params.id)) {
+        return status(400, { error: "ID insiden tidak valid." });
+      }
+
+      const existing = await findIncidentSummaryById(params.id);
+      if (!existing) {
+        return status(404, { error: "Insiden tidak ditemukan." });
+      }
+
+      if (existing.status === "EXECUTING" || existing.status === "RESOLVED") {
+        return status(409, {
+          error: `Insiden dengan status ${existing.status} tidak dapat diinvestigasi ulang.`,
+        });
+      }
+
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const send = (event: InvestigationSseEvent) => {
+            controller.enqueue(encoder.encode(formatSseFrame(event)));
+          };
+
+          try {
+            await runIncidentInvestigation({
+              incidentId: existing.id,
+              actor: { id: auth.user.id, role: auth.user.role },
+              onEvent: send,
+            });
+          } catch (err) {
+            const message =
+              err instanceof Error
+                ? err.message
+                : "Terjadi kesalahan tidak terduga saat investigasi.";
+            send({ type: "error", incidentId: existing.id, message });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+    },
+  )
+  .post(
+    "/:id/escalate",
+    async ({ params, body, request, status }) => {
+      const auth = await requireSession(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+
+      if (!isValidUuid(params.id)) {
+        return status(400, { error: "ID insiden tidak valid." });
+      }
+
+      const result = await escalateIncident({
+        incidentId: params.id,
+        reason: body.reason,
+        actor: {
+          id: auth.user.id,
+          role: auth.user.role,
+        },
+      });
+
+      if (!result.ok) {
+        return status(result.statusCode, { error: result.error });
+      }
+
+      return {
+        item: result.item,
+        alertEmail: result.alertEmail,
+      };
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      body: t.Object({
+        reason: t.String({ minLength: 3, maxLength: 500 }),
+      }),
+    },
+  )
+  .post(
+    "/:id/resolve",
+    async ({ params, body, request, status }) => {
+      const auth = await requireTechLead(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+
+      if (!isValidUuid(params.id)) {
+        return status(400, { error: "ID insiden tidak valid." });
+      }
+
+      const result = await resolveMitigatedIncident({
+        incidentId: params.id,
+        saveAsRunbook: body?.saveAsRunbook,
+        runbookTitle: body?.runbookTitle,
+      });
+
+      if (!result.ok) {
+        return status(result.statusCode, { error: result.error });
+      }
+
+      await createAuditLog({
+        actorId: auth.user.id,
+        actorRole: auth.user.role,
+        incidentId: result.incident.id,
+        action: "INCIDENT_RESOLVED",
+        metadata: {
+          incidentCode: result.incident.code,
+          statusUpdateId: result.statusUpdate.id,
+          runbookId: result.runbook?.id ?? null,
+        },
+      });
+
+      return {
+        item: result.incident,
+        statusUpdate: result.statusUpdate,
+        runbook: result.runbook,
+      };
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      body: t.Optional(
+        t.Object({
+          saveAsRunbook: t.Optional(t.Boolean()),
+          runbookTitle: t.Optional(t.String({ minLength: 3, maxLength: 180 })),
+        }),
+      ),
     },
   );

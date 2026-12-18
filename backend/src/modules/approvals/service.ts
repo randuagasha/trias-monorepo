@@ -1,2 +1,410 @@
-// Implementasi persetujuan tindakan mengikuti kontrak di SPEC.md.
-export {};
+import { and, desc, eq } from "drizzle-orm";
+import {
+  createGithubIssueTool,
+  publishStatusUpdateTool,
+  sendClientEmailTool,
+} from "../../agent/tools";
+import { getDatabase } from "../../db";
+import { approvalRequests, incidents, services, users } from "../../db/schema";
+import { getDefaultClientEmail } from "../../integrations/email";
+import { computeIncidentSla } from "../../lib/sla";
+import type {
+  ApprovalActionsConfig,
+  ApprovalExternalRefs,
+  UserRole,
+} from "../../types/incident";
+import { createAuditLog } from "../audit-logs/service";
+
+export interface ApprovalActor {
+  id: string;
+  role: UserRole;
+}
+
+export interface ApproveActionInput {
+  actionsConfig?: ApprovalActionsConfig;
+  githubIssueTitle?: string;
+  githubIssueBody?: string;
+  statusPageDraft?: string;
+  clientEmailDraft?: string;
+  clientEmailRecipient?: string;
+}
+
+export interface ApprovalActionError {
+  action: "create_github_issue" | "publish_status_update" | "send_client_email";
+  error: string;
+}
+
+export async function listApprovals() {
+  const { db } = getDatabase();
+
+  const rows = await db
+    .select({
+      approval: approvalRequests,
+      incident: {
+        id: incidents.id,
+        code: incidents.code,
+        title: incidents.title,
+        status: incidents.status,
+        severity: incidents.severity,
+        serviceId: incidents.serviceId,
+        rootCause: incidents.rootCause,
+        confidence: incidents.confidence,
+        escalatedAt: incidents.escalatedAt,
+        escalationReason: incidents.escalationReason,
+        escalationSource: incidents.escalationSource,
+        createdAt: incidents.createdAt,
+      },
+      service: {
+        id: services.id,
+        slug: services.slug,
+        name: services.name,
+        criticality: services.criticality,
+        healthStatus: services.healthStatus,
+      },
+      decidedByUser: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+      },
+    })
+    .from(approvalRequests)
+    .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
+    .leftJoin(services, eq(incidents.serviceId, services.id))
+    .leftJoin(users, eq(approvalRequests.decidedBy, users.id))
+    .orderBy(desc(approvalRequests.createdAt));
+
+  const now = new Date();
+  return rows.map((row) => ({
+    ...row.approval,
+    incident: {
+      ...row.incident,
+      sla: computeIncidentSla({
+        severity: row.incident.severity,
+        createdAt: row.incident.createdAt,
+        status: row.incident.status,
+        now,
+      }),
+    },
+    service: row.service?.id ? row.service : null,
+    decidedByUser: row.decidedByUser?.id ? row.decidedByUser : null,
+  }));
+}
+
+export async function approveAndExecuteRequest(
+  approvalId: string,
+  actor: ApprovalActor,
+  input: ApproveActionInput,
+) {
+  const { db } = getDatabase();
+
+  const [existingRow] = await db
+    .select({
+      approval: approvalRequests,
+      incident: incidents,
+    })
+    .from(approvalRequests)
+    .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
+    .where(eq(approvalRequests.id, approvalId))
+    .limit(1);
+
+  if (!existingRow) {
+    return {
+      ok: false as const,
+      statusCode: 404 as const,
+      error: "Permintaan persetujuan tidak ditemukan.",
+    };
+  }
+
+  const nextActionsConfig: ApprovalActionsConfig =
+    input.actionsConfig ?? existingRow.approval.actionsConfig;
+  const nextGithubTitle =
+    input.githubIssueTitle?.trim() || existingRow.approval.githubIssueTitle;
+  const nextGithubBody =
+    input.githubIssueBody?.trim() || existingRow.approval.githubIssueBody;
+  const nextStatusDraft =
+    input.statusPageDraft?.trim() || existingRow.approval.statusPageDraft;
+  const nextEmailDraft =
+    input.clientEmailDraft?.trim() || existingRow.approval.clientEmailDraft;
+
+  // Transaksi singkat: kunci status PENDING -> EXECUTING secara atomik untuk idempotency.
+  const lockedApproval = await db.transaction(async (tx) => {
+    const now = new Date();
+    const [locked] = await tx
+      .update(approvalRequests)
+      .set({
+        status: "EXECUTING",
+        actionsConfig: nextActionsConfig,
+        githubIssueTitle: nextGithubTitle,
+        githubIssueBody: nextGithubBody,
+        statusPageDraft: nextStatusDraft,
+        clientEmailDraft: nextEmailDraft,
+        updatedAt: now,
+      })
+      .where(
+        and(eq(approvalRequests.id, approvalId), eq(approvalRequests.status, "PENDING")),
+      )
+      .returning();
+
+    if (!locked) {
+      return null;
+    }
+
+    await tx
+      .update(incidents)
+      .set({
+        status: "EXECUTING",
+        updatedAt: now,
+      })
+      .where(eq(incidents.id, locked.incidentId));
+
+    return locked;
+  });
+
+  if (!lockedApproval) {
+    return {
+      ok: false as const,
+      statusCode: 409 as const,
+      error: "Permintaan persetujuan sudah diproses atau sedang dieksekusi.",
+    };
+  }
+
+  // Jalankan aksi eksternal DI LUAR transaksi DB agar pool max=1 tidak tertahan.
+  const externalRefs: ApprovalExternalRefs = {};
+  const actionErrors: ApprovalActionError[] = [];
+  let selectedCount = 0;
+  let succeededCount = 0;
+
+  if (nextActionsConfig.createGithubIssue) {
+    selectedCount += 1;
+    try {
+      const issue = await createGithubIssueTool({
+        title: nextGithubTitle,
+        body: nextGithubBody,
+        labels: ["triase-incident", existingRow.incident.severity.toLowerCase()],
+      });
+      externalRefs.githubIssueUrl = issue.issueUrl;
+      externalRefs.githubIssueNumber = issue.issueNumber;
+      succeededCount += 1;
+    } catch (err) {
+      actionErrors.push({
+        action: "create_github_issue",
+        error: err instanceof Error ? err.message : "Gagal membuat GitHub Issue.",
+      });
+    }
+  }
+
+  if (nextActionsConfig.updateStatusPage) {
+    selectedCount += 1;
+    try {
+      const published = await publishStatusUpdateTool({
+        incidentId: existingRow.incident.id,
+        serviceId: existingRow.incident.serviceId,
+        severity: existingRow.incident.severity,
+        title: `Penanganan Insiden ${existingRow.incident.code}`,
+        message: nextStatusDraft,
+        state: "IDENTIFIED",
+      });
+      externalRefs.statusUpdateId = published.statusUpdateId;
+      succeededCount += 1;
+    } catch (err) {
+      actionErrors.push({
+        action: "publish_status_update",
+        error: err instanceof Error ? err.message : "Gagal menerbitkan pembaruan halaman status.",
+      });
+    }
+  }
+
+  if (nextActionsConfig.sendClientEmail) {
+    selectedCount += 1;
+    try {
+      const recipient = input.clientEmailRecipient?.trim() || getDefaultClientEmail();
+      const sent = await sendClientEmailTool({
+        to: recipient,
+        subject: `[TRIASE ${existingRow.incident.code}] Pembaruan Penanganan Insiden`,
+        body: nextEmailDraft,
+      });
+      externalRefs.clientEmailId = sent.emailId;
+      succeededCount += 1;
+    } catch (err) {
+      actionErrors.push({
+        action: "send_client_email",
+        error: err instanceof Error ? err.message : "Gagal mengirim email notifikasi klien.",
+      });
+    }
+  }
+
+  const completedAt = new Date();
+
+  if (selectedCount > 0 && succeededCount === 0) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(approvalRequests)
+        .set({
+          status: "PENDING",
+          updatedAt: completedAt,
+        })
+        .where(eq(approvalRequests.id, approvalId));
+
+      await tx
+        .update(incidents)
+        .set({
+          status: "WAITING_APPROVAL",
+          updatedAt: completedAt,
+        })
+        .where(eq(incidents.id, existingRow.incident.id));
+    });
+
+    await createAuditLog({
+      actorId: actor.id,
+      actorRole: actor.role,
+      incidentId: existingRow.incident.id,
+      action: "APPROVAL_EXECUTION_FAILED",
+      metadata: {
+        approvalRequestId: approvalId,
+        incidentCode: existingRow.incident.code,
+        actionErrors,
+      },
+    });
+
+    return {
+      ok: false as const,
+      statusCode: 502 as const,
+      error: "Seluruh aksi eksternal yang dipilih gagal dijalankan. Status dikembalikan ke PENDING agar dapat dicoba ulang.",
+      actionErrors,
+    };
+  }
+
+  const finalizedApproval = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(approvalRequests)
+      .set({
+        status: "EXECUTED",
+        decidedBy: actor.id,
+        decidedAt: completedAt,
+        externalRefs,
+        updatedAt: completedAt,
+      })
+      .where(eq(approvalRequests.id, approvalId))
+      .returning();
+
+    await tx
+      .update(incidents)
+      .set({
+        status: "MITIGATED",
+        updatedAt: completedAt,
+      })
+      .where(eq(incidents.id, existingRow.incident.id));
+
+    return updated;
+  });
+
+  await createAuditLog({
+    actorId: actor.id,
+    actorRole: actor.role,
+    incidentId: existingRow.incident.id,
+    action: "APPROVAL_EXECUTED",
+    metadata: {
+      approvalRequestId: approvalId,
+      incidentCode: existingRow.incident.code,
+      actionsConfig: nextActionsConfig,
+      externalRefs,
+      actionErrors,
+      wasEscalated: Boolean(existingRow.incident.escalatedAt),
+      escalationSource: existingRow.incident.escalationSource ?? null,
+    },
+  });
+
+  return {
+    ok: true as const,
+    item: finalizedApproval,
+    incidentStatus: "MITIGATED" as const,
+    externalRefs,
+    actionErrors,
+  };
+}
+
+export async function rejectApprovalRequest(
+  approvalId: string,
+  actor: ApprovalActor,
+  rejectionReason: string,
+) {
+  const { db } = getDatabase();
+
+  const [existing] = await db
+    .select({
+      approval: approvalRequests,
+      incidentCode: incidents.code,
+    })
+    .from(approvalRequests)
+    .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
+    .where(eq(approvalRequests.id, approvalId))
+    .limit(1);
+
+  if (!existing) {
+    return {
+      ok: false as const,
+      statusCode: 404 as const,
+      error: "Permintaan persetujuan tidak ditemukan.",
+    };
+  }
+
+  const decidedAt = new Date();
+  const trimmedReason = rejectionReason.trim();
+
+  const rejected = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(approvalRequests)
+      .set({
+        status: "REJECTED",
+        rejectionReason: trimmedReason,
+        decidedBy: actor.id,
+        decidedAt,
+        updatedAt: decidedAt,
+      })
+      .where(
+        and(eq(approvalRequests.id, approvalId), eq(approvalRequests.status, "PENDING")),
+      )
+      .returning();
+
+    if (!updated) {
+      return null;
+    }
+
+    await tx
+      .update(incidents)
+      .set({
+        status: "REJECTED",
+        updatedAt: decidedAt,
+      })
+      .where(eq(incidents.id, updated.incidentId));
+
+    return updated;
+  });
+
+  if (!rejected) {
+    return {
+      ok: false as const,
+      statusCode: 409 as const,
+      error: "Permintaan persetujuan sudah diproses sebelumnya dan tidak dapat ditolak lagi.",
+    };
+  }
+
+  await createAuditLog({
+    actorId: actor.id,
+    actorRole: actor.role,
+    incidentId: rejected.incidentId,
+    action: "APPROVAL_REJECTED",
+    metadata: {
+      approvalRequestId: approvalId,
+      incidentCode: existing.incidentCode,
+      rejectionReason: trimmedReason,
+    },
+  });
+
+  return {
+    ok: true as const,
+    item: rejected,
+    incidentStatus: "REJECTED" as const,
+  };
+}

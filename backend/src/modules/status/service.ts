@@ -2,6 +2,8 @@ import { asc, desc, eq } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { services, statusUpdates } from "../../db/schema";
 import type { ServiceHealthStatus } from "../../types/incident";
+import { createAuditLog } from "../audit-logs/service";
+import { createReportedIncident } from "../incidents/service";
 
 function computeOverallStatus(
   serviceRows: Array<{ healthStatus: ServiceHealthStatus }>,
@@ -56,5 +58,36 @@ export async function getPublicStatusSummary() {
     updatedAt: new Date().toISOString(),
     services: serviceRows,
     updates: updateRows,
+  };
+}
+
+export async function submitPublicStatusReport(input: {
+  reporterName: string;
+  serviceSlug?: string;
+  title: string;
+  description: string;
+}) {
+  const created = await createReportedIncident({
+    source: "CLIENT_REPORT",
+    serviceSlug: input.serviceSlug,
+    title: input.title,
+    description: `Dilaporkan oleh ${input.reporterName.trim()}: ${input.description.trim()}`,
+  });
+
+  await createAuditLog({
+    actorId: null,
+    actorRole: "PUBLIC_CLIENT",
+    incidentId: created.id,
+    action: "PUBLIC_CLIENT_REPORT_SUBMITTED",
+    metadata: {
+      incidentCode: created.code,
+      reporterName: input.reporterName.trim(),
+      serviceSlug: input.serviceSlug?.trim() || null,
+    },
+  });
+
+  return {
+    status: "received" as const,
+    incidentCode: created.code,
   };
 }

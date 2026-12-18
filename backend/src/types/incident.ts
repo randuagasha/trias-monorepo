@@ -74,3 +74,22 @@ export interface ApprovalExternalRefs {
   statusUpdateId?: string;
   clientEmailId?: string;
 }
+
+export const ESCALATION_SOURCES = [
+  "AI_LOW_CONFIDENCE",
+  "TOOL_FAILURE",
+  "SLA_BREACH",
+  "MANUAL_ESCALATION",
+] as const;
+
+export type EscalationSource = (typeof ESCALATION_SOURCES)[number];
+
+export type SlaState = "ON_TRACK" | "AT_RISK" | "BREACHED" | "MET";
+
+export interface IncidentSlaInfo {
+  targetMinutes: number;
+  deadlineAt: string;
+  remainingSeconds: number;
+  isBreached: boolean;
+  state: SlaState;
+}

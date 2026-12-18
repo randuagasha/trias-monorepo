@@ -1,7 +1,831 @@
-import type { IncidentSeverity, IncidentStatus } from "../types/incident";
+import { and, eq } from "drizzle-orm";
+import { getDatabase } from "../db";
+import { agentSteps, approvalRequests, incidents } from "../db/schema";
+import { sendEscalationAlertEmail } from "../integrations/email";
+import { computeIncidentSla } from "../lib/sla";
+import { createAuditLog } from "../modules/audit-logs/service";
+import {
+  INCIDENT_SEVERITIES,
+  type AgentStepStatus,
+  type EscalationSource,
+  type IncidentSeverity,
+  type IncidentStatus,
+  type UserRole,
+} from "../types/incident";
+import { requestStructuredJson, type JsonValidationResult } from "./ai-client";
+import { buildInvestigationPrompt } from "./prompts";
+import {
+  fetchGithubDiffTool,
+  parseStackTraceTool,
+  queryServiceRegistryTool,
+  searchRunbooksTool,
+  type MatchedRunbook,
+  type ServiceRegistrySnapshot,
+} from "./tools";
 
 export interface InvestigationContext {
   incidentId: string;
   severity: IncidentSeverity;
   status: IncidentStatus;
+}
+
+export interface InvestigationActor {
+  id: string;
+  role: UserRole;
+}
+
+export type InvestigationSseEvent =
+  | {
+      type: "step_started";
+      stepOrder: number;
+      toolName: string;
+      message: string;
+    }
+  | {
+      type: "step_completed";
+      stepOrder: number;
+      toolName: string;
+      status: AgentStepStatus;
+      durationMs: number;
+      outputSummary: string;
+    }
+  | {
+      type: "step_failed";
+      stepOrder: number;
+      toolName: string;
+      durationMs: number;
+      error: string;
+    }
+  | {
+      type: "incident_escalated";
+      incidentId: string;
+      incidentCode: string;
+      escalationSource: EscalationSource;
+      escalationReason: string;
+      escalatedAt: string;
+      alertEmailSent: boolean;
+      alertEmailError?: string;
+    }
+  | {
+      type: "investigation_ready";
+      incidentId: string;
+      incidentCode: string;
+      approvalRequestId: string;
+      status: "WAITING_APPROVAL";
+      severity: IncidentSeverity;
+      confidence: number;
+      rootCause: string;
+      modelUsed: string;
+      escalated: boolean;
+      escalationSource: EscalationSource | null;
+    }
+  | {
+      type: "error";
+      incidentId: string;
+      message: string;
+    };
+
+interface SynthesizedInvestigationOutput {
+  rootCause: string;
+  confidence: number;
+  severity: IncidentSeverity;
+  proposedPatch: string;
+  githubIssueTitle: string;
+  githubIssueBody: string;
+  statusPageDraft: string;
+  clientEmailDraft: string;
+}
+
+interface AutoEscalationDecision {
+  source: "TOOL_FAILURE" | "AI_LOW_CONFIDENCE" | "SLA_BREACH";
+  reason: string;
+  auditAction:
+    | "AGENT_ESCALATED_TOOL_FAILURE"
+    | "AGENT_ESCALATED_LOW_CONFIDENCE"
+    | "AGENT_ESCALATED_SLA_BREACH";
+}
+
+const SEVERITY_RANK: Record<IncidentSeverity, number> = {
+  P0: 0,
+  P1: 1,
+  P2: 2,
+  P3: 3,
+};
+
+function getLowConfidenceThreshold(): number {
+  const parsed = Number(process.env.AI_LOW_CONFIDENCE_THRESHOLD ?? 70);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    return 70;
+  }
+  return parsed;
+}
+
+function isIncidentSeverity(value: unknown): value is IncidentSeverity {
+  return (
+    typeof value === "string" &&
+    (INCIDENT_SEVERITIES as readonly string[]).includes(value)
+  );
+}
+
+function requireNonEmptyString(
+  obj: Record<string, unknown>,
+  key: string,
+): string | null {
+  const value = obj[key];
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
+  return value.trim();
+}
+
+function validateSynthesizedOutput(
+  parsed: unknown,
+): JsonValidationResult<SynthesizedInvestigationOutput> {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, error: "Output harus berupa objek JSON." };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const rootCause = requireNonEmptyString(record, "rootCause");
+  const proposedPatch = requireNonEmptyString(record, "proposedPatch");
+  const githubIssueTitle = requireNonEmptyString(record, "githubIssueTitle");
+  const githubIssueBody = requireNonEmptyString(record, "githubIssueBody");
+  const statusPageDraft = requireNonEmptyString(record, "statusPageDraft");
+  const clientEmailDraft = requireNonEmptyString(record, "clientEmailDraft");
+
+  if (!rootCause) return { ok: false, error: "Field rootCause wajib berupa string tidak kosong." };
+  if (!proposedPatch) {
+    return { ok: false, error: "Field proposedPatch wajib berupa string tidak kosong." };
+  }
+  if (!githubIssueTitle) {
+    return { ok: false, error: "Field githubIssueTitle wajib berupa string tidak kosong." };
+  }
+  if (!githubIssueBody) {
+    return { ok: false, error: "Field githubIssueBody wajib berupa string tidak kosong." };
+  }
+  if (!statusPageDraft) {
+    return { ok: false, error: "Field statusPageDraft wajib berupa string tidak kosong." };
+  }
+  if (!clientEmailDraft) {
+    return { ok: false, error: "Field clientEmailDraft wajib berupa string tidak kosong." };
+  }
+
+  const rawConfidence = record.confidence;
+  if (typeof rawConfidence !== "number" || !Number.isFinite(rawConfidence)) {
+    return { ok: false, error: "Field confidence wajib berupa angka 0-100." };
+  }
+  const confidence = Math.max(0, Math.min(100, Math.round(rawConfidence)));
+
+  const rawSeverity = record.severity;
+  if (!isIncidentSeverity(rawSeverity)) {
+    return { ok: false, error: "Field severity wajib bernilai P0, P1, P2, atau P3." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      rootCause,
+      confidence,
+      severity: rawSeverity,
+      proposedPatch,
+      githubIssueTitle,
+      githubIssueBody,
+      statusPageDraft,
+      clientEmailDraft,
+    },
+  };
+}
+
+function enforceServiceCriticalityFloor(
+  proposed: IncidentSeverity,
+  serviceCriticality?: IncidentSeverity | null,
+): IncidentSeverity {
+  if (!serviceCriticality) {
+    return proposed;
+  }
+
+  return SEVERITY_RANK[proposed] <= SEVERITY_RANK[serviceCriticality]
+    ? proposed
+    : serviceCriticality;
+}
+
+function evaluateAutoEscalation(input: {
+  failedTools: Array<{ toolName: string; error: string }>;
+  confidence: number;
+  severity: IncidentSeverity;
+  createdAt: Date;
+  now: Date;
+}): AutoEscalationDecision | null {
+  if (input.failedTools.length > 0) {
+    const failedList = input.failedTools.map((t) => t.toolName).join(", ");
+    return {
+      source: "TOOL_FAILURE",
+      auditAction: "AGENT_ESCALATED_TOOL_FAILURE",
+      reason: `Eskalasi otomatis: gagal mengumpulkan bukti dari tool (${failedList}). Diperlukan verifikasi manual oleh Tech Lead.`,
+    };
+  }
+
+  const threshold = getLowConfidenceThreshold();
+  if (input.confidence < threshold) {
+    return {
+      source: "AI_LOW_CONFIDENCE",
+      auditAction: "AGENT_ESCALATED_LOW_CONFIDENCE",
+      reason: `Eskalasi otomatis: tingkat keyakinan diagnosis AI (${input.confidence}%) berada di bawah ambang batas aman (${threshold}%). Diperlukan verifikasi manual.`,
+    };
+  }
+
+  const sla = computeIncidentSla({
+    severity: input.severity,
+    createdAt: input.createdAt,
+    status: "WAITING_APPROVAL",
+    now: input.now,
+  });
+
+  if (sla.isBreached) {
+    return {
+      source: "SLA_BREACH",
+      auditAction: "AGENT_ESCALATED_SLA_BREACH",
+      reason: `Eskalasi otomatis: target SLA ${input.severity} (${sla.targetMinutes} menit) telah terlewati sebelum mitigasi dieksekusi.`,
+    };
+  }
+
+  return null;
+}
+
+async function persistAgentStep(input: {
+  incidentId: string;
+  stepOrder: number;
+  toolName: string;
+  inputArgs: Record<string, unknown>;
+  outputSummary: string;
+  durationMs: number;
+  status: AgentStepStatus;
+}): Promise<void> {
+  const { db } = getDatabase();
+  await db.insert(agentSteps).values({
+    incidentId: input.incidentId,
+    stepOrder: input.stepOrder,
+    toolName: input.toolName,
+    access: "read",
+    inputArgs: input.inputArgs,
+    outputSummary: input.outputSummary,
+    durationMs: input.durationMs,
+    status: input.status,
+  });
+}
+
+export async function runIncidentInvestigation(options: {
+  incidentId: string;
+  actor: InvestigationActor;
+  onEvent?: (event: InvestigationSseEvent) => void;
+}): Promise<void> {
+  const emit = options.onEvent ?? (() => {});
+  const { db } = getDatabase();
+
+  const [incident] = await db
+    .select()
+    .from(incidents)
+    .where(eq(incidents.id, options.incidentId))
+    .limit(1);
+
+  if (!incident) {
+    emit({
+      type: "error",
+      incidentId: options.incidentId,
+      message: "Insiden tidak ditemukan.",
+    });
+    return;
+  }
+
+  if (incident.status === "EXECUTING" || incident.status === "RESOLVED") {
+    emit({
+      type: "error",
+      incidentId: incident.id,
+      message: `Insiden dengan status ${incident.status} tidak dapat diinvestigasi ulang.`,
+    });
+    return;
+  }
+
+  // Reset eskalasi lama, bersihkan agent_steps lama, dan batalkan approval PENDING lama sebelum siklus baru.
+  await db.transaction(async (tx) => {
+    await tx.delete(agentSteps).where(eq(agentSteps.incidentId, incident.id));
+    await tx
+      .update(approvalRequests)
+      .set({
+        status: "REJECTED",
+        rejectionReason: "Dibatalkan otomatis karena investigasi dijalankan ulang.",
+        decidedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(approvalRequests.incidentId, incident.id),
+          eq(approvalRequests.status, "PENDING"),
+        ),
+      );
+    await tx
+      .update(incidents)
+      .set({
+        status: "INVESTIGATING",
+        escalatedAt: null,
+        escalationReason: null,
+        escalationSource: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(incidents.id, incident.id));
+  });
+
+  // --- STEP 1: parse_stack_trace ---
+  emit({
+    type: "step_started",
+    stepOrder: 1,
+    toolName: "parse_stack_trace",
+    message: "Mengurai stack trace dan sinyal awal insiden...",
+  });
+  const step1Start = Date.now();
+  const parsedTrace = parseStackTraceTool({
+    stackTrace: incident.stackTrace,
+    title: incident.title,
+    description: incident.description,
+  });
+  const step1Duration = Date.now() - step1Start;
+  const step1Summary = [
+    `Tipe: ${parsedTrace.errorType}`,
+    parsedTrace.filePath
+      ? `Lokasi: ${parsedTrace.filePath}${parsedTrace.lineNumber ? `:${parsedTrace.lineNumber}` : ""}`
+      : "Lokasi kode: tidak tersedia pada laporan",
+    `Indikasi layanan: ${parsedTrace.serviceHints.join(", ") || "belum teridentifikasi"}`,
+  ].join(" | ");
+
+  await persistAgentStep({
+    incidentId: incident.id,
+    stepOrder: 1,
+    toolName: "parse_stack_trace",
+    inputArgs: {
+      hasStackTrace: Boolean(incident.stackTrace),
+      title: incident.title,
+    },
+    outputSummary: step1Summary,
+    durationMs: step1Duration,
+    status: "COMPLETE",
+  });
+  emit({
+    type: "step_completed",
+    stepOrder: 1,
+    toolName: "parse_stack_trace",
+    status: "COMPLETE",
+    durationMs: step1Duration,
+    outputSummary: step1Summary,
+  });
+
+  // --- STEPS 2-4: Parallel Read Tools ---
+  emit({
+    type: "step_started",
+    stepOrder: 2,
+    toolName: "query_service_registry",
+    message: "Memeriksa kritikalitas layanan di Service Impact Registry...",
+  });
+  emit({
+    type: "step_started",
+    stepOrder: 3,
+    toolName: "search_runbooks",
+    message: "Mencari pola insiden historis di basis pengetahuan runbook...",
+  });
+  emit({
+    type: "step_started",
+    stepOrder: 4,
+    toolName: "fetch_github_diff",
+    message: "Mengambil diff commit terbaru dari repositori sandbox GitHub...",
+  });
+
+  const [registryStepOutcome, runbooksStepOutcome, githubStepOutcome] = await Promise.all([
+    (async (): Promise<{
+      snapshot: ServiceRegistrySnapshot;
+      error: string | null;
+    }> => {
+      const started = Date.now();
+      try {
+        const snapshot = await queryServiceRegistryTool({
+          serviceId: incident.serviceId,
+          serviceHints: parsedTrace.serviceHints,
+        });
+        const durationMs = Date.now() - started;
+        const summary = snapshot.matchedService
+          ? `Layanan terdampak: ${snapshot.matchedService.slug} (${snapshot.matchedService.criticality}, status ${snapshot.matchedService.healthStatus}) dari ${snapshot.services.length} layanan terdaftar.`
+          : `Tidak ada layanan spesifik cocok; ${snapshot.services.length} layanan dimuat sebagai konteks.`;
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 2,
+          toolName: "query_service_registry",
+          inputArgs: {
+            serviceId: incident.serviceId,
+            serviceHints: parsedTrace.serviceHints,
+          },
+          outputSummary: summary,
+          durationMs,
+          status: "COMPLETE",
+        });
+        emit({
+          type: "step_completed",
+          stepOrder: 2,
+          toolName: "query_service_registry",
+          status: "COMPLETE",
+          durationMs,
+          outputSummary: summary,
+        });
+        return { snapshot, error: null };
+      } catch (err) {
+        const durationMs = Date.now() - started;
+        const errorMessage =
+          err instanceof Error ? err.message : "Gagal membaca Service Impact Registry.";
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 2,
+          toolName: "query_service_registry",
+          inputArgs: {
+            serviceId: incident.serviceId,
+            serviceHints: parsedTrace.serviceHints,
+          },
+          outputSummary: `Gagal query registri layanan: ${errorMessage}`,
+          durationMs,
+          status: "FAILED",
+        });
+        emit({
+          type: "step_failed",
+          stepOrder: 2,
+          toolName: "query_service_registry",
+          durationMs,
+          error: errorMessage,
+        });
+        return {
+          snapshot: { matchedService: null, services: [] },
+          error: errorMessage,
+        };
+      }
+    })(),
+
+    (async (): Promise<{
+      matches: MatchedRunbook[];
+      error: string | null;
+    }> => {
+      const started = Date.now();
+      const keywords = [...parsedTrace.keywords, ...parsedTrace.serviceHints];
+      try {
+        const matches = await searchRunbooksTool({
+          keywords,
+          serviceId: incident.serviceId,
+        });
+        const durationMs = Date.now() - started;
+        const summary =
+          matches.length > 0
+            ? `Ditemukan ${matches.length} runbook relevan: ${matches.map((r) => r.title).join("; ")}.`
+            : "Tidak ditemukan runbook historis yang cocok secara langsung.";
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 3,
+          toolName: "search_runbooks",
+          inputArgs: { keywords, serviceId: incident.serviceId },
+          outputSummary: summary,
+          durationMs,
+          status: "COMPLETE",
+        });
+        emit({
+          type: "step_completed",
+          stepOrder: 3,
+          toolName: "search_runbooks",
+          status: "COMPLETE",
+          durationMs,
+          outputSummary: summary,
+        });
+        return { matches, error: null };
+      } catch (err) {
+        const durationMs = Date.now() - started;
+        const errorMessage =
+          err instanceof Error ? err.message : "Gagal mencari basis pengetahuan runbook.";
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 3,
+          toolName: "search_runbooks",
+          inputArgs: { keywords, serviceId: incident.serviceId },
+          outputSummary: `Gagal mencari runbook: ${errorMessage}`,
+          durationMs,
+          status: "FAILED",
+        });
+        emit({
+          type: "step_failed",
+          stepOrder: 3,
+          toolName: "search_runbooks",
+          durationMs,
+          error: errorMessage,
+        });
+        return { matches: [], error: errorMessage };
+      }
+    })(),
+
+    (async () => {
+      const started = Date.now();
+      try {
+        const diff = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
+        const durationMs = Date.now() - started;
+        const summary = `Commit ${diff.shortSha} (${diff.commitMessage}) pada ${diff.repository}${diff.matchedFile ? `, file utama: ${diff.matchedFile}` : ""}.`;
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 4,
+          toolName: "fetch_github_diff",
+          inputArgs: { hintPath: parsedTrace.filePath },
+          outputSummary: summary,
+          durationMs,
+          status: "COMPLETE",
+        });
+        emit({
+          type: "step_completed",
+          stepOrder: 4,
+          toolName: "fetch_github_diff",
+          status: "COMPLETE",
+          durationMs,
+          outputSummary: summary,
+        });
+        return { diff, error: null as string | null };
+      } catch (err) {
+        const durationMs = Date.now() - started;
+        const errorMessage =
+          err instanceof Error ? err.message : "Gagal mengambil diff commit GitHub.";
+
+        await persistAgentStep({
+          incidentId: incident.id,
+          stepOrder: 4,
+          toolName: "fetch_github_diff",
+          inputArgs: { hintPath: parsedTrace.filePath },
+          outputSummary: `Gagal mengambil diff GitHub: ${errorMessage}`,
+          durationMs,
+          status: "FAILED",
+        });
+        emit({
+          type: "step_failed",
+          stepOrder: 4,
+          toolName: "fetch_github_diff",
+          durationMs,
+          error: errorMessage,
+        });
+        return { diff: null, error: errorMessage };
+      }
+    })(),
+  ]);
+
+  const serviceRegistry = registryStepOutcome.snapshot;
+  const matchedRunbooks = runbooksStepOutcome.matches;
+  const failedTools: Array<{ toolName: string; error: string }> = [];
+
+  if (registryStepOutcome.error) {
+    failedTools.push({ toolName: "query_service_registry", error: registryStepOutcome.error });
+  }
+  if (runbooksStepOutcome.error) {
+    failedTools.push({ toolName: "search_runbooks", error: runbooksStepOutcome.error });
+  }
+  if (githubStepOutcome.error) {
+    failedTools.push({ toolName: "fetch_github_diff", error: githubStepOutcome.error });
+  }
+
+  // --- STEP 5: synthesize_and_draft (LLM) ---
+  emit({
+    type: "step_started",
+    stepOrder: 5,
+    toolName: "synthesize_and_draft",
+    message: "Menyintesis akar masalah dan menyusun draf aksi HITL...",
+  });
+  const step5Start = Date.now();
+
+  try {
+    const prompt = buildInvestigationPrompt({
+      incidentCode: incident.code,
+      incidentSource: incident.source,
+      incidentTitle: incident.title,
+      incidentDescription: incident.description,
+      affectedRequests: incident.affectedRequests,
+      currentSeverity: incident.severity,
+      stackTrace: incident.stackTrace,
+      parsedTrace,
+      serviceRegistry,
+      matchedRunbooks,
+      githubDiff: githubStepOutcome.diff,
+      toolFailures: failedTools,
+    });
+
+    const llmResult = await requestStructuredJson({
+      systemInstruction: prompt.systemInstruction,
+      userInput: prompt.userInput,
+      validate: validateSynthesizedOutput,
+      maxRetries: 2,
+    });
+
+    const now = new Date();
+    const finalSeverity = enforceServiceCriticalityFloor(
+      llmResult.data.severity,
+      serviceRegistry.matchedService?.criticality,
+    );
+
+    const autoEscalation = evaluateAutoEscalation({
+      failedTools,
+      confidence: llmResult.data.confidence,
+      severity: finalSeverity,
+      createdAt: incident.createdAt,
+      now,
+    });
+
+    const step5Duration = Date.now() - step5Start;
+    const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD.`;
+
+    const resolvedServiceId = incident.serviceId ?? serviceRegistry.matchedService?.id ?? null;
+    const resolvedCommitSha = githubStepOutcome.diff?.shortSha ?? incident.commitSha ?? null;
+
+    const approvalRequestId = await db.transaction(async (tx) => {
+      await tx.insert(agentSteps).values({
+        incidentId: incident.id,
+        stepOrder: 5,
+        toolName: "synthesize_and_draft",
+        access: "read",
+        inputArgs: {
+          modelUsed: llmResult.modelUsed,
+          attempts: llmResult.attempts,
+          matchedRunbooksCount: matchedRunbooks.length,
+          hasGithubDiff: Boolean(githubStepOutcome.diff),
+          failedToolsCount: failedTools.length,
+        },
+        outputSummary: step5Summary,
+        durationMs: step5Duration,
+        status: "REVIEW",
+      });
+
+      await tx
+        .update(incidents)
+        .set({
+          serviceId: resolvedServiceId,
+          status: "WAITING_APPROVAL",
+          severity: finalSeverity,
+          commitSha: resolvedCommitSha,
+          rootCause: llmResult.data.rootCause,
+          confidence: llmResult.data.confidence,
+          proposedPatch: llmResult.data.proposedPatch,
+          escalatedAt: autoEscalation ? now : null,
+          escalationReason: autoEscalation ? autoEscalation.reason : null,
+          escalationSource: autoEscalation ? autoEscalation.source : null,
+          updatedAt: now,
+        })
+        .where(eq(incidents.id, incident.id));
+
+      const [createdApproval] = await tx
+        .insert(approvalRequests)
+        .values({
+          incidentId: incident.id,
+          status: "PENDING",
+          actionsConfig: {
+            createGithubIssue: true,
+            updateStatusPage: true,
+            sendClientEmail: true,
+          },
+          githubIssueTitle: llmResult.data.githubIssueTitle,
+          githubIssueBody: llmResult.data.githubIssueBody,
+          statusPageDraft: llmResult.data.statusPageDraft,
+          clientEmailDraft: llmResult.data.clientEmailDraft,
+          updatedAt: now,
+        })
+        .returning({ id: approvalRequests.id });
+
+      return createdApproval.id;
+    });
+
+    emit({
+      type: "step_completed",
+      stepOrder: 5,
+      toolName: "synthesize_and_draft",
+      status: "REVIEW",
+      durationMs: step5Duration,
+      outputSummary: step5Summary,
+    });
+
+    if (autoEscalation) {
+      let alertEmailSent = false;
+      let alertEmailId: string | null = null;
+      let alertEmailError: string | undefined;
+
+      try {
+        const sent = await sendEscalationAlertEmail({
+          incidentCode: incident.code,
+          severity: finalSeverity,
+          title: incident.title,
+          source: autoEscalation.source,
+          reason: autoEscalation.reason,
+        });
+        alertEmailSent = true;
+        alertEmailId = sent.emailId;
+      } catch (emailErr) {
+        alertEmailSent = false;
+        alertEmailError =
+          emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";
+      }
+
+      await createAuditLog({
+        actorId: options.actor.id,
+        actorRole: options.actor.role,
+        incidentId: incident.id,
+        action: autoEscalation.auditAction,
+        metadata: {
+          incidentCode: incident.code,
+          escalationSource: autoEscalation.source,
+          escalationReason: autoEscalation.reason,
+          confidence: llmResult.data.confidence,
+          failedTools,
+          alertEmailSent,
+          alertEmailId,
+          alertEmailError: alertEmailError ?? null,
+        },
+      });
+
+      emit({
+        type: "incident_escalated",
+        incidentId: incident.id,
+        incidentCode: incident.code,
+        escalationSource: autoEscalation.source,
+        escalationReason: autoEscalation.reason,
+        escalatedAt: now.toISOString(),
+        alertEmailSent,
+        ...(alertEmailError ? { alertEmailError } : {}),
+      });
+    }
+
+    await createAuditLog({
+      actorId: options.actor.id,
+      actorRole: options.actor.role,
+      incidentId: incident.id,
+      action: "AGENT_INVESTIGATION_COMPLETED",
+      metadata: {
+        incidentCode: incident.code,
+        approvalRequestId,
+        severity: finalSeverity,
+        confidence: llmResult.data.confidence,
+        modelUsed: llmResult.modelUsed,
+        commitSha: resolvedCommitSha,
+        autoEscalated: Boolean(autoEscalation),
+        escalationSource: autoEscalation?.source ?? null,
+      },
+    });
+
+    emit({
+      type: "investigation_ready",
+      incidentId: incident.id,
+      incidentCode: incident.code,
+      approvalRequestId,
+      status: "WAITING_APPROVAL",
+      severity: finalSeverity,
+      confidence: llmResult.data.confidence,
+      rootCause: llmResult.data.rootCause,
+      modelUsed: llmResult.modelUsed,
+      escalated: Boolean(autoEscalation),
+      escalationSource: autoEscalation?.source ?? null,
+    });
+  } catch (err) {
+    const step5Duration = Date.now() - step5Start;
+    const errorMessage =
+      err instanceof Error ? err.message : "Gagal menyusun diagnosis insiden via LLM.";
+
+    await persistAgentStep({
+      incidentId: incident.id,
+      stepOrder: 5,
+      toolName: "synthesize_and_draft",
+      inputArgs: {
+        matchedRunbooksCount: matchedRunbooks.length,
+        hasGithubDiff: Boolean(githubStepOutcome.diff),
+        failedToolsCount: failedTools.length,
+      },
+      outputSummary: `Sintesis LLM gagal: ${errorMessage}`,
+      durationMs: step5Duration,
+      status: "FAILED",
+    });
+
+    await db
+      .update(incidents)
+      .set({
+        status: "OPEN",
+        updatedAt: new Date(),
+      })
+      .where(eq(incidents.id, incident.id));
+
+    emit({
+      type: "step_failed",
+      stepOrder: 5,
+      toolName: "synthesize_and_draft",
+      durationMs: step5Duration,
+      error: errorMessage,
+    });
+    emit({
+      type: "error",
+      incidentId: incident.id,
+      message: errorMessage,
+    });
+  }
 }

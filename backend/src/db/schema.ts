@@ -12,6 +12,7 @@ import {
   AGENT_STEP_ACCESSES,
   AGENT_STEP_STATUSES,
   APPROVAL_STATUSES,
+  ESCALATION_SOURCES,
   INCIDENT_SEVERITIES,
   INCIDENT_SOURCES,
   INCIDENT_STATUSES,
@@ -32,6 +33,7 @@ export const agentStepAccessEnum = pgEnum("agent_step_access", AGENT_STEP_ACCESS
 export const agentStepStatusEnum = pgEnum("agent_step_status", AGENT_STEP_STATUSES);
 export const approvalStatusEnum = pgEnum("approval_status", APPROVAL_STATUSES);
 export const statusUpdateStateEnum = pgEnum("status_update_state", STATUS_UPDATE_STATES);
+export const escalationSourceEnum = pgEnum("escalation_source", ESCALATION_SOURCES);
 
 export const healthChecks = pgTable("health_checks", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -83,6 +85,9 @@ export const incidents = pgTable("incidents", {
   confidence: integer("confidence"),
   proposedPatch: text("proposed_patch"),
   affectedRequests: integer("affected_requests").default(0).notNull(),
+  escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+  escalationReason: text("escalation_reason"),
+  escalationSource: escalationSourceEnum("escalation_source"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
