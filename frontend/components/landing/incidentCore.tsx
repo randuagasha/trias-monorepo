@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Activity, CircleDot, GitBranch, Mail, RadioTower, RotateCcw, ServerCog, ShieldCheck } from "lucide-react";
 
@@ -40,10 +39,28 @@ function ringSegment(start: number, end: number, outer: number, inner: number) {
   return `M ${svgNumber(outerStart.x)} ${svgNumber(outerStart.y)} A ${outer} ${outer} 0 0 1 ${svgNumber(outerEnd.x)} ${svgNumber(outerEnd.y)} L ${svgNumber(innerEnd.x)} ${svgNumber(innerEnd.y)} A ${inner} ${inner} 0 0 0 ${svgNumber(innerStart.x)} ${svgNumber(innerStart.y)} Z`;
 }
 
-type IncidentCoreProps = {
-  activeStage: number;
-  onStageChange: (stage: number) => void;
-};
+const sourceNodes = sources.map((source) => ({
+  ...source,
+  point: pointOnCircle(source.angle, 222),
+}));
+
+const stageSegments = stages.map((stage, index) => {
+  const start = -126 + index * 72;
+  const end = start + 65;
+  return {
+    ...stage,
+    path: ringSegment(start, end, 187, 116),
+    label: pointOnCircle((start + end) / 2, 151),
+  };
+});
+
+const ticks = Array.from({ length: 72 }, (_, index) => {
+  const angle = index * 5 - 90;
+  return {
+    start: pointOnCircle(angle, index % 6 === 0 ? 198 : 200),
+    end: pointOnCircle(angle, 204),
+  };
+});
 
 type TooltipPosition = { left: number; top: number };
 
@@ -88,44 +105,62 @@ function placeTooltip(wrapper: DOMRect, segment: DOMRect, panel: DOMRect, stageI
   return { left: best.left, top: best.top };
 }
 
-export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) {
+export function IncidentCore() {
   const shellRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const segmentRefs = useRef<Array<SVGGElement | null>>([]);
   const replayRef = useRef<gsap.core.Timeline | null>(null);
+  const pendingPointer = useRef({ x: 0, y: 0 });
+  const pointerFrame = useRef<number | null>(null);
+  const tooltipTarget = useRef<TooltipPosition | null>(null);
+  const [activeStage, setActiveStage] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [motionPreferenceReady, setMotionPreferenceReady] = useState(false);
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const tiltX = useSpring(useTransform(pointerY, [-1, 1], [2.5, -2.5]), { stiffness: 90, damping: 22, mass: .5 });
   const tiltY = useSpring(useTransform(pointerX, [-1, 1], [-2.5, 2.5]), { stiffness: 90, damping: 22, mass: .5 });
   const shiftX = useSpring(useTransform(pointerX, [-1, 1], [-3, 3]), { stiffness: 75, damping: 22 });
   const shiftY = useSpring(useTransform(pointerY, [-1, 1], [-3, 3]), { stiffness: 75, damping: 22 });
+  const tooltipX = useSpring(0, { stiffness: 250, damping: 28, mass: .72 });
+  const tooltipY = useSpring(0, { stiffness: 250, damping: 28, mass: .72 });
   const [hoveredStage, setHoveredStage] = useState<number | null>(null);
   const [nearSource, setNearSource] = useState<number | null>(null);
-  const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null);
+  const [tooltipMeasured, setTooltipMeasured] = useState(false);
+
+  useEffect(() => {
+    const hero = shellRef.current?.closest<HTMLElement>("[data-hero-entrance]");
+    if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const finishEntrance = () => { hero.dataset.heroEntrance = "complete"; };
+    if (window.scrollY > 0) {
+      finishEntrance();
+      return;
+    }
+
+    const stopListening = () => window.removeEventListener("scroll", finishEntrance);
+    window.addEventListener("scroll", finishEntrance, { passive: true, once: true });
+    const timer = window.setTimeout(stopListening, 550);
+    return () => {
+      window.clearTimeout(timer);
+      stopListening();
+    };
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => {
-      setReduceMotion(media.matches);
-      setMotionPreferenceReady(true);
-    };
+    const updatePreference = () => setReduceMotion(media.matches);
     updatePreference();
     media.addEventListener("change", updatePreference);
     return () => media.removeEventListener("change", updatePreference);
   }, []);
 
-  useGSAP(() => {
-    if (!motionPreferenceReady || reduceMotion) return;
-    const sequence = gsap.timeline({ defaults: { ease: "power3.out" } });
-    sequence
-      .fromTo(".core-svg", { opacity: 0 }, { opacity: 1, duration: .55 })
-      .fromTo(".core-segment", { opacity: 0, scale: .96 }, { opacity: 1, scale: 1, duration: .38, stagger: .07 }, "-=.22")
-      .fromTo(".core-source", { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .28, stagger: .06 }, "-=.18")
-      .fromTo(".core-annotation", { opacity: 0, y: 5 }, { opacity: 1, y: 0, duration: .26, stagger: .05 }, "-=.16")
-      .fromTo(".signal-particle", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .2 }, "-=.12");
-  }, { scope: shellRef, dependencies: [motionPreferenceReady, reduceMotion] });
+  const cancelPointerFrame = useCallback(() => {
+    if (pointerFrame.current === null) return;
+    cancelAnimationFrame(pointerFrame.current);
+    pointerFrame.current = null;
+  }, []);
+
+  useEffect(() => cancelPointerFrame, [cancelPointerFrame, reduceMotion]);
 
   useEffect(() => () => { replayRef.current?.kill(); }, []);
 
@@ -138,8 +173,21 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
     const segmentRect = segment.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
     if (!wrapperRect.width || !wrapperRect.height || !panelRect.width || !panelRect.height) return;
-    setTooltipPosition(placeTooltip(wrapperRect, segmentRect, panelRect, hoveredStage ?? activeStage));
-  }, [activeStage, hoveredStage]);
+    const next = placeTooltip(wrapperRect, segmentRect, panelRect, hoveredStage ?? activeStage);
+    const previous = tooltipTarget.current;
+    tooltipTarget.current = next;
+
+    // Place the initial tooltip directly so its first layout does not animate during startup.
+    if (!previous || reduceMotion) {
+      tooltipX.jump(next.left);
+      tooltipY.jump(next.top);
+      if (!previous) setTooltipMeasured(true);
+      return;
+    }
+
+    if (previous.left !== next.left) tooltipX.set(next.left);
+    if (previous.top !== next.top) tooltipY.set(next.top);
+  }, [activeStage, hoveredStage, reduceMotion, tooltipX, tooltipY]);
 
   useEffect(() => {
     updateTooltipPosition();
@@ -160,24 +208,34 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (reduceMotion || event.pointerType === "touch") return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-    const clamp = (value: number) => Math.max(-1, Math.min(1, value));
-    const x = clamp(((event.clientX - bounds.left) / bounds.width) * 2 - 1);
-    const y = clamp(((event.clientY - bounds.top) / bounds.height) * 2 - 1);
-    pointerX.set(x);
-    pointerY.set(y);
-    const closest = sources.findIndex((source) => {
-      const position = pointOnCircle(source.angle, 222);
-      const sourceX = (position.x / 500) * bounds.width;
-      const sourceY = (position.y / 500) * bounds.height;
-      return Math.hypot(event.clientX - bounds.left - sourceX, event.clientY - bounds.top - sourceY) < 64;
+    pendingPointer.current.x = event.clientX;
+    pendingPointer.current.y = event.clientY;
+    if (pointerFrame.current !== null) return;
+
+    pointerFrame.current = requestAnimationFrame(() => {
+      pointerFrame.current = null;
+      const bounds = shellRef.current?.getBoundingClientRect();
+      if (!bounds?.width || !bounds.height) return;
+
+      const { x, y } = pendingPointer.current;
+      const localX = x - bounds.left;
+      const localY = y - bounds.top;
+      const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+      pointerX.set(clamp((localX / bounds.width) * 2 - 1));
+      pointerY.set(clamp((localY / bounds.height) * 2 - 1));
+
+      const closest = sourceNodes.findIndex(({ point }) => {
+        const sourceX = (point.x / 500) * bounds.width;
+        const sourceY = (point.y / 500) * bounds.height;
+        return Math.hypot(localX - sourceX, localY - sourceY) < 64;
+      });
+      const nextSource = closest >= 0 ? closest : null;
+      setNearSource((current) => current === nextSource ? current : nextSource);
     });
-    const nextSource = closest >= 0 ? closest : null;
-    setNearSource((current) => current === nextSource ? current : nextSource);
   };
 
   const resetPointer = () => {
+    cancelPointerFrame();
     pointerX.set(0);
     pointerY.set(0);
     setNearSource(null);
@@ -192,7 +250,7 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
       const segment = segmentRefs.current[index];
       if (!segment) return;
       const position = index * .48;
-      sequence.call(() => onStageChange(index), [], position);
+      sequence.call(() => setActiveStage(index), [], position);
       sequence.to(segment, { opacity: .72, duration: .12 }, position);
       sequence.to(segment, { opacity: 1, duration: .2 }, position + .12);
     });
@@ -204,27 +262,40 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
     <div className="incident-core-wrap" ref={shellRef} onPointerMove={handlePointerMove} onPointerLeave={resetPointer}>
       <motion.div className="incident-core" style={{ rotateX: reduceMotion ? 0 : tiltX, rotateY: reduceMotion ? 0 : tiltY }}>
         <motion.div className="core-depth depth-back" style={{ x: reduceMotion ? 0 : shiftX, y: reduceMotion ? 0 : shiftY }} />
-        <motion.svg className="core-svg" viewBox="0 0 500 500" role="group" aria-label="Interactive five-stage incident investigation core">
+        <svg className="core-svg" viewBox="0 0 500 500" role="group" aria-label="Interactive five-stage incident investigation core">
           <circle className="core-orbit orbit-outer" cx="250" cy="250" r="236" />
           <circle className="core-orbit orbit-inner" cx="250" cy="250" r="202" />
           <circle className="core-orbit orbit-dash" cx="250" cy="250" r="112" />
-          <g className="core-links">{sources.map((source, index) => { const point = pointOnCircle(source.angle, 222); return <path className={`core-link ${selectedStage === index ? "stage-connected" : ""} ${nearSource === index ? "source-near" : ""}`} key={source.name} d={`M250 250 L${svgNumber(point.x)} ${svgNumber(point.y)}`} />; })}</g>
-          <g className="core-segments">{stages.map((stage, index) => {
-            const start = -126 + index * 72;
-            const end = start + 65;
-            const midpoint = (start + end) / 2;
-            const label = pointOnCircle(midpoint, 151);
+          <g className="core-links">
+            {sourceNodes.map(({ name, point }, index) => (
+              <path className={`core-link ${selectedStage === index ? "stage-connected" : ""} ${nearSource === index ? "source-near" : ""}`} key={name} d={`M250 250 L${svgNumber(point.x)} ${svgNumber(point.y)}`} />
+            ))}
+          </g>
+          <g className="core-segments">{stageSegments.map((stage, index) => {
             const isActive = selectedStage === index;
             return <g className={`core-segment core-segment-${index} ${isActive ? "is-active" : ""}`} key={stage.code} ref={(node) => { segmentRefs.current[index] = node; }} onPointerEnter={(event) => { if (event.pointerType !== "touch") setHoveredStage(index); }} onFocus={() => setHoveredStage(index)} onBlur={() => setHoveredStage(null)}>
-              <path d={ringSegment(start, end, 187, 116)} tabIndex={0} role="button" aria-label={`${stage.name}: ${stage.detail}`} aria-pressed={activeStage === index} aria-describedby="incident-stage-tooltip" onClick={() => onStageChange(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onStageChange(index); } }} />
-              <text x={svgNumber(label.x)} y={svgNumber(label.y + 3)} textAnchor="middle">{stage.name}</text>
+              <path d={stage.path} tabIndex={0} role="button" aria-label={`${stage.name}: ${stage.detail}`} aria-pressed={activeStage === index} aria-describedby="incident-stage-tooltip" onClick={() => setActiveStage(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setActiveStage(index); } }} />
+              <text x={svgNumber(stage.label.x)} y={svgNumber(stage.label.y + 3)} textAnchor="middle">{stage.name}</text>
             </g>;
           })}</g>
-          <g className="core-sources">{sources.map((source, index) => { const point = pointOnCircle(source.angle, 222); const Icon = source.icon; return <g className={`core-source ${selectedStage === index ? "is-connected" : ""} ${nearSource === index ? "is-near" : ""}`} key={source.name} transform={`translate(${svgNumber(point.x)} ${svgNumber(point.y)})`} onPointerEnter={(event) => { if (event.pointerType !== "touch") setNearSource(index); }} onPointerLeave={() => setNearSource(null)}><circle className="source-halo" r="24" /><circle className="source-node" r="17" /><foreignObject x="-8" y="-8" width="16" height="16"><Icon size={16} aria-hidden="true" /></foreignObject><text y="35" textAnchor="middle">{source.name}</text></g>; })}</g>
+          <g className="core-sources">
+            {sourceNodes.map(({ name, point, icon: Icon }, index) => (
+              <g className={`core-source ${selectedStage === index ? "is-connected" : ""} ${nearSource === index ? "is-near" : ""}`} key={name} transform={`translate(${svgNumber(point.x)} ${svgNumber(point.y)})`} onPointerEnter={(event) => { if (event.pointerType !== "touch") setNearSource(index); }} onPointerLeave={() => setNearSource(null)}>
+                <circle className="source-halo" r="24" />
+                <circle className="source-node" r="17" />
+                <foreignObject x="-8" y="-8" width="16" height="16"><Icon size={16} aria-hidden="true" /></foreignObject>
+                <text y="35" textAnchor="middle">{name}</text>
+              </g>
+            ))}
+          </g>
           <g className="core-center"><circle className="center-shadow" cx="250" cy="250" r="103" /><circle className="center-face" cx="250" cy="250" r="96" /><circle className="center-hatch" cx="250" cy="250" r="89" /><text x="250" y="224" textAnchor="middle" className="center-label">TRIASE / CORE 01</text><path className="center-rule" d="M213 237H287" /><text x="250" y="264" textAnchor="middle" className="center-status">INCIDENT ACTIVE</text><text x="250" y="285" textAnchor="middle" className="center-meta">P1 · CHECKOUT_FAILURE</text><circle className="center-led" cx="250" cy="306" r="3" /></g>
-          <g className="core-ticks">{Array.from({ length: 72 }, (_, index) => { const angle = index * 5 - 90; const a = pointOnCircle(angle, index % 6 === 0 ? 198 : 200); const b = pointOnCircle(angle, 204); return <line key={index} x1={svgNumber(a.x)} y1={svgNumber(a.y)} x2={svgNumber(b.x)} y2={svgNumber(b.y)} />; })}</g>
+          <g className="core-ticks">
+            {ticks.map(({ start, end }, index) => (
+              <line key={index} x1={svgNumber(start.x)} y1={svgNumber(start.y)} x2={svgNumber(end.x)} y2={svgNumber(end.y)} />
+            ))}
+          </g>
           <circle className="signal-particle" cx="250" cy="28" r="3" />
-        </motion.svg>
+        </svg>
         <motion.div className="core-depth depth-front" style={{ x: reduceMotion ? 0 : shiftX, y: reduceMotion ? 0 : shiftY }} />
         <div className="core-annotation annotation-top"><span><i className="core-health" /> SYSTEM STATE</span><strong>INVESTIGATING</strong></div>
         <div className="core-annotation annotation-bottom"><span>INCIDENT ID</span><strong>TR-0814-CHK</strong></div>
@@ -237,8 +308,9 @@ export function IncidentCore({ activeStage, onStageChange }: IncidentCoreProps) 
         role="tooltip"
         aria-live="polite"
         initial={false}
-        animate={{ left: tooltipPosition?.left ?? "50%", top: tooltipPosition?.top ?? "50%", x: tooltipPosition ? 0 : "-50%", y: tooltipPosition ? 0 : "-50%" }}
-        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 250, damping: 28, mass: .72 }}
+        style={tooltipMeasured
+          ? { left: 0, top: 0, x: tooltipX, y: tooltipY }
+          : { left: "50%", top: "50%", x: "-50%", y: "-50%" }}
       >
         <span className="core-tooltip-index">{stages[selectedStage].code}<i> / STAGE {String(selectedStage + 1).padStart(2, "0")}</i></span>
         <AnimatePresence mode="wait" initial={false}>
