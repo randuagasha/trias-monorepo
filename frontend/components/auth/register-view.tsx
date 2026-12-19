@@ -201,10 +201,6 @@ export function RegisterView() {
 
         <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col justify-center px-[clamp(24px,4vw,32px)] py-[clamp(32px,5vh,56px)] max-[520px]:px-[18px] max-[520px]:pt-7 max-[520px]:pb-9">
           <div className="mb-7">
-            <p className="mb-3 inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.14em] text-[var(--color-muted-on-light)]">
-              <span className="h-px w-6 bg-[var(--color-charcoal)]" aria-hidden="true" />
-              <span>OPERATOR PROVISION / 02</span>
-            </p>
             <h1 className="m-0 font-sans text-[clamp(44px,4.6vw,62px)] font-[850] uppercase leading-[0.92] tracking-[-0.055em] text-[var(--color-charcoal)] max-[520px]:text-[40px]">
               JOIN IN.
             </h1>
@@ -592,10 +588,9 @@ export function RegisterView() {
               className="mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] shadow-[4px_4px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] disabled:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
               disabled={isSubmitting}
             >
-              <span className="font-mono text-[12px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
+              <span className="font-mono flex items-center justify-center w-full text-[12px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
                 {isSubmitting ? "CREATING..." : "CREATE ACCOUNT"}
               </span>
-              <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
             </button>
 
             {submitNotice && (
@@ -616,11 +611,6 @@ export function RegisterView() {
             )}
           </form>
         </div>
-
-        <footer className="flex min-h-11 items-center justify-between gap-3 border-t border-[rgba(52,58,54,0.16)] px-[clamp(24px,4vw,48px)] font-mono text-[9px] font-medium uppercase leading-none tracking-[0.1em] text-[var(--color-muted-on-light)] max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-1 max-[520px]:px-[18px] max-[520px]:py-3">
-          <span>TRIASE // INCIDENT RESPONSE</span>
-          <span>HUMAN AUTHORITY ALWAYS</span>
-        </footer>
       </main>
 
       <AuthBlueprintPanel variant="register" />
