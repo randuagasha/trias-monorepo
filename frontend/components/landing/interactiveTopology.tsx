@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowRight, RotateCcw, ServerCog } from "lucide-react";
 
 type ServiceId = "client" | "edge" | "checkout" | "payments" | "database" | "redis" | "auth";
@@ -78,6 +78,7 @@ function getLatency(id: ServiceId, stage: number) {
 }
 
 export function InteractiveTopology() {
+  const graphRef = useRef<SVGSVGElement>(null);
   const [selectedId, setSelectedId] = useState<ServiceId>("database");
   const [hoveredId, setHoveredId] = useState<ServiceId | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -90,6 +91,46 @@ export function InteractiveTopology() {
   const inspectorUpstream = useMemo(() => collectRelated(selectedId, "upstream"), [selectedId]);
   const inspectorDownstream = useMemo(() => collectRelated(selectedId, "downstream"), [selectedId]);
   const related = useMemo(() => new Set([highlightId, ...upstream, ...downstream]), [highlightId, upstream, downstream]);
+
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!isPlaying || !graph) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (preference.matches) return;
+
+    const animations: Animation[] = [];
+    const route: ServiceId[] = ["client", "edge", "checkout", "payments", "database"];
+    let delay = 0;
+
+    for (const [index, id] of route.entries()) {
+      if (index > 0) {
+        const path = graph.querySelector<SVGPathElement>(`[data-edge="${route[index - 1]}-${id}"]`);
+        if (path) {
+          const length = path.getTotalLength();
+          animations.push(path.animate([
+            { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
+            { strokeDasharray: `${length}`, strokeDashoffset: "0" },
+          ], { duration: 420, delay, fill: "backwards", easing: "ease-in-out" }));
+          delay += 420;
+        }
+      }
+
+      const face = graph.querySelector<SVGRectElement>(`[data-node="${id}"] .topology-node-face`);
+      if (face) {
+        animations.push(face.animate([{ opacity: .55 }, { opacity: 1 }], {
+          duration: 220, delay, fill: "backwards", easing: "ease-out",
+        }));
+        delay += 220;
+      }
+    }
+
+    const cancel = () => animations.forEach((animation) => animation.cancel());
+    preference.addEventListener("change", cancel);
+    return () => {
+      preference.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [isPlaying]);
 
   useEffect(() => {
     if (!isPlaying || simulationStage >= 4) return;
@@ -146,7 +187,7 @@ export function InteractiveTopology() {
 
       <div className="topology-workbench">
         <div className="topology-graph-wrap">
-          <svg className="topology-graph" viewBox="0 0 900 570" role="group" aria-label="Interactive service dependency graph">
+          <svg ref={graphRef} className="topology-graph" viewBox="0 0 900 570" role="group" aria-label="Interactive service dependency graph">
             <defs>
               <marker id="topology-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
                 <path d="M0 0 L6 3 L0 6 Z" fill="#343a36" />
@@ -159,7 +200,7 @@ export function InteractiveTopology() {
             </defs>
             {dependencies.map((edge) => {
               const active = related.has(edge.from) && related.has(edge.to);
-              return <path key={`${edge.from}-${edge.to}`} className={`topology-edge${active ? " is-active" : ""}${!showAll && !active ? " is-dimmed" : ""}`} d={edge.path} markerEnd="url(#topology-arrow)" />;
+              return <path key={`${edge.from}-${edge.to}`} data-edge={`${edge.from}-${edge.to}`} className={`topology-edge${active ? " is-active" : ""}${!showAll && !active ? " is-dimmed" : ""}`} d={edge.path} markerEnd="url(#topology-arrow)" />;
             })}
             {services.map((service) => {
               const health = getHealth(service.id, simulationStage);
@@ -168,6 +209,7 @@ export function InteractiveTopology() {
               return (
                 <g
                   key={service.id}
+                  data-node={service.id}
                   className={`topology-node health-${health.toLowerCase()}${selectedNode ? " is-selected" : ""}${rootCause ? " is-root-cause" : ""}${!showAll && !related.has(service.id) ? " is-dimmed" : ""}`}
                   transform={`translate(${service.x - 89} ${service.y - 43})`}
                   role="button"

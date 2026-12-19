@@ -1,11 +1,28 @@
+"use client";
+
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowDown, ArrowUpRight, Radio } from "lucide-react";
 import { IncidentCore } from "@/components/landing/incidentCore";
 import styles from "./hero-entrance.module.css";
 
 export function HeroSection() {
+  const heroRef = useRef<HTMLElement>(null);
+  const [activeStage, setActiveStage] = useState(0);
+
+  useGSAP(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+    const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
+    entrance
+      .fromTo(".hero-grid", { opacity: 0 }, { opacity: .12, duration: .5 })
+      .fromTo(".hero-title-line", { clipPath: "inset(0 0 100% 0)", y: 12 }, { clipPath: "inset(0 0 0% 0)", y: 0, duration: .62, stagger: .09 }, "-=.18")
+      .fromTo(".hero-copy, .hero-actions", { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: .34, stagger: .08 }, "-=.24")
+      .fromTo(".hero-telemetry", { scaleX: .96, opacity: 0 }, { scaleX: 1, opacity: 1, transformOrigin: "left", duration: .34 }, "-=.12");
+  }, { scope: heroRef });
+
   return (
-    <section className={`hero ${styles.heroEntrance}`} id="product" data-hero-entrance="pending">
+    <section className="hero" id="product" ref={heroRef}>
       <div className="hero-grid" aria-hidden="true" />
       <div className="hero-layout">
         <div className="hero-copy-column">
