@@ -51,6 +51,7 @@ AI_LOW_CONFIDENCE_THRESHOLD=70
 GITHUB_TOKEN=replace-with-github-token
 GITHUB_SANDBOX_OWNER=example-owner
 GITHUB_SANDBOX_REPO=example-sandbox-repo
+SANDBOX_BASE_URL=http://localhost:4100
 RESEND_API_KEY=replace-with-resend-key
 RESEND_FROM_EMAIL=triase@example.test
 DEFAULT_CLIENT_EMAIL=client@example.test

@@ -15,6 +15,7 @@ import {
   getIncidentDetail,
   listIncidents,
   resolveMitigatedIncident,
+  verifyIncidentRecovery,
 } from "./service";
 
 const incidentStatusSchema = t.Union([
@@ -319,6 +320,28 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
     },
   )
   .post(
+    "/:id/verify-recovery",
+    async ({ params, request, status }) => {
+      const auth = await requireSession(request);
+      if (!auth.ok) {
+        return status(auth.statusCode, { error: auth.error });
+      }
+      if (!isValidUuid(params.id)) {
+        return status(400, { error: "Invalid incident ID." });
+      }
+
+      const result = await verifyIncidentRecovery({
+        incidentId: params.id,
+        actor: { id: auth.user.id, role: auth.user.role },
+      });
+      if (!result.ok) {
+        return status(result.statusCode, { error: result.error });
+      }
+      return { item: result.item, recoveryCheck: result.recoveryCheck };
+    },
+    { params: t.Object({ id: t.String() }) },
+  )
+  .post(
     "/:id/resolve",
     async ({ params, body, request, status }) => {
       const auth = await requireTechLead(request);
@@ -334,6 +357,8 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         incidentId: params.id,
         saveAsRunbook: body?.saveAsRunbook,
         runbookTitle: body?.runbookTitle,
+        preventionNotes: body?.preventionNotes,
+        confirmUnverified: body?.confirmUnverified,
       });
 
       if (!result.ok) {
@@ -349,6 +374,11 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
           incidentCode: result.incident.code,
           statusUpdateId: result.statusUpdate.id,
           runbookId: result.runbook?.id ?? null,
+          serviceRestoredToOperational: result.serviceRestoredToOperational,
+          remainingActiveIncidents: result.remainingActiveIncidents,
+          serviceHealthStatus: result.serviceHealthStatus,
+          confirmedUnverified: result.confirmedUnverified,
+          slaOutcome: result.incident.postmortem?.slaOutcome ?? null,
         },
       });
 
@@ -356,6 +386,9 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         item: result.incident,
         statusUpdate: result.statusUpdate,
         runbook: result.runbook,
+        serviceRestoredToOperational: result.serviceRestoredToOperational,
+        remainingActiveIncidents: result.remainingActiveIncidents,
+        confirmedUnverified: result.confirmedUnverified,
       };
     },
     {
@@ -366,6 +399,8 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         t.Object({
           saveAsRunbook: t.Optional(t.Boolean()),
           runbookTitle: t.Optional(t.String({ minLength: 3, maxLength: 180 })),
+          preventionNotes: t.Optional(t.String({ maxLength: 2000 })),
+          confirmUnverified: t.Optional(t.Boolean()),
         }),
       ),
     },

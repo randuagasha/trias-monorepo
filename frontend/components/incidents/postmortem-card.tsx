@@ -1,0 +1,36 @@
+import { FileText } from "lucide-react";
+import { formatTimestamp } from "@/lib/incident-ui";
+import type { IncidentPostmortem } from "./types";
+
+export function PostmortemCard({ postmortem }: { postmortem: IncidentPostmortem }) {
+  const fields = [
+    ["Summary", postmortem.summary],
+    ["Root Cause", postmortem.rootCause],
+    ["Impact", postmortem.impact],
+    ["Mitigation & Fix", postmortem.mitigationAndFix],
+    ["Recovery Evidence", postmortem.recoveryEvidence],
+    ["Prevention Notes", postmortem.preventionNotes],
+  ];
+
+  return (
+    <section aria-labelledby="postmortem-heading" className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
+        <h2 id="postmortem-heading" className="flex items-center gap-2 text-base font-bold">
+          <FileText size={16} aria-hidden="true" /> Structured Postmortem
+        </h2>
+        <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${postmortem.slaOutcome === "BREACHED" ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-sage)]"}`}>
+          SLA {postmortem.slaOutcome}
+        </span>
+      </div>
+      <p className="mt-3 text-xs text-[var(--color-muted-on-light)]">Generated {formatTimestamp(postmortem.generatedAt)}</p>
+      <dl className="mt-3 grid min-w-0 gap-3">
+        {fields.map(([label, value]) => (
+          <div key={label} className="min-w-0 border-b border-[var(--color-charcoal)]/25 pb-3 last:border-b-0 last:pb-0">
+            <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.05em]">{label}</dt>
+            <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

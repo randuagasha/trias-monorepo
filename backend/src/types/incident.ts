@@ -98,6 +98,42 @@ export interface IncidentSlaInfo {
   state: SlaState;
 }
 
+export interface RecoveryPrStatus {
+  prNumber: number;
+  prUrl: string;
+  state: "open" | "closed";
+  draft: boolean;
+  merged: boolean;
+  checkedAt: string;
+  warning: string | null;
+}
+
+export interface IncidentRecoveryCheck {
+  status: "PASSED" | "FAILED";
+  checkedAt: string;
+  targetPath: string;
+  httpStatus: number | null;
+  avgLatencyMs: number | null;
+  totalSamples: number;
+  passedSamples: number;
+  summary: string;
+  error: string | null;
+  prStatus: RecoveryPrStatus | null;
+}
+
+export interface IncidentPostmortem {
+  generatedAt: string;
+  incidentCode: string;
+  severity: IncidentSeverity;
+  slaOutcome: "MET" | "BREACHED";
+  summary: string;
+  rootCause: string;
+  impact: string;
+  mitigationAndFix: string;
+  recoveryEvidence: string;
+  preventionNotes: string;
+}
+
 export interface ApprovalPrDraft {
   title: string;
   body: string;

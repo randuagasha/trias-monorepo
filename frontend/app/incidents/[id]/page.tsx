@@ -16,7 +16,8 @@ import { HitlActionGate } from "@/components/incidents/hitl-action-gate";
 import { IncidentHeader } from "@/components/incidents/incident-header";
 import { EvidencePanels } from "@/components/incidents/evidence-panels";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
-import { ResolvePanel } from "@/components/incidents/resolve-panel";
+import { PostmortemCard } from "@/components/incidents/postmortem-card";
+import { ResolvePanel, type ResolvedIncidentNotice } from "@/components/incidents/resolve-panel";
 import type { IncidentDetail, LiveEscalationOverride } from "@/components/incidents/types";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
@@ -40,9 +41,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
   const [reloadTick, setReloadTick] = useState(0);
   const [liveEscalation, setLiveEscalation] =
     useState<LiveEscalationOverride | null>(null);
-  const [resolvedNotice, setResolvedNotice] = useState<{
-    runbookTitle: string | null;
-  } | null>(null);
+  const [resolvedNotice, setResolvedNotice] = useState<ResolvedIncidentNotice | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -117,6 +116,10 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
       return {
         ...current,
         status: "INVESTIGATING",
+        mitigatedAt: null,
+        resolvedAt: null,
+        recoveryCheck: null,
+        postmortem: null,
         immediateMitigation: null,
         githubEvidence: null,
         matchedRunbooks: null,
@@ -194,7 +197,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
                 Incident {incident.code} resolved
               </strong>
               <span>
-                The affected service has returned to operational status.
+                {resolvedNotice.remainingActiveIncidents > 0
+                  ? "The service still has active incidents."
+                  : resolvedNotice.serviceRestoredToOperational
+                    ? "The service registry is marked operational."
+                    : "Resolution was recorded."}
+                {resolvedNotice.confirmedUnverified ? " Recovery verification was incomplete at closure." : ""}
                 {resolvedNotice.runbookTitle
                   ? ` Runbook "${resolvedNotice.runbookTitle}" was archived.`
                   : ""}
@@ -239,14 +247,25 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           <EvidencePanels incident={incident} />
         </div>
         <div className="grid min-w-0 gap-4">
-          {incident.status === "MITIGATED" && user.role === "TECH_LEAD" && (
+          {incident.status === "MITIGATED" && (
             <ResolvePanel
               incident={incident}
+              userRole={user.role}
+              onReload={triggerReload}
+              onRecoveryChecked={(recoveryCheck) => {
+                setIncident((current) => current?.status === "MITIGATED"
+                  ? { ...current, recoveryCheck }
+                  : current);
+              }}
               onResolved={(result) => {
                 setResolvedNotice(result);
                 triggerReload();
               }}
             />
+          )}
+
+          {incident.status === "RESOLVED" && incident.postmortem && (
+            <PostmortemCard postmortem={incident.postmortem} />
           )}
 
           {incident.status !== "INVESTIGATING" && (

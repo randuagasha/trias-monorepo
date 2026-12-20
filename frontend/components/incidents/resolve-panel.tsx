@@ -1,153 +1,233 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-AlertCircle,
-BookOpen,
-CheckCircle2,
-Loader2,
-} from "lucide-react";
+import { Activity, AlertCircle, BookOpen, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
-import type { IncidentDetail } from "./types";
+import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
+import { formatTimestamp } from "@/lib/incident-ui";
+import type { IncidentDetail, IncidentRecoveryCheck } from "./types";
+
+export interface ResolvedIncidentNotice {
+  runbookTitle: string | null;
+  serviceRestoredToOperational: boolean;
+  remainingActiveIncidents: number;
+  confirmedUnverified: boolean;
+}
 
 interface ResolvePanelProps {
   incident: IncidentDetail;
-  onResolved: (result: { runbookTitle: string | null }) => void;
+  userRole: UserRole;
+  onRecoveryChecked: (check: IncidentRecoveryCheck) => void;
+  onResolved: (result: ResolvedIncidentNotice) => void;
+  onReload: () => void;
 }
 
-export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
+export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved, onReload }: ResolvePanelProps) {
   const [saveAsRunbook, setSaveAsRunbook] = useState(true);
   const [runbookTitle, setRunbookTitle] = useState("");
+  const [preventionNotes, setPreventionNotes] = useState("");
+  const [confirmedEvidence, setConfirmedEvidence] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [resolveError, setResolveError] = useState<string | null>(null);
+
+  const recovery = incident.recoveryCheck;
+  const pr = recovery?.prStatus;
+  const refs = incident.approvalRequests.find((approval) => approval.status === "EXECUTED")?.externalRefs;
+  const prUnverified = Boolean(
+    (refs?.githubPrNumber && (!pr || pr.prNumber !== refs.githubPrNumber ||
+      (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl))) ||
+    (pr && (!pr.merged || pr.draft)),
+  );
+  const ready = recovery?.status === "PASSED" && !prUnverified;
+  const evidenceKey = recovery?.checkedAt ?? "unchecked";
+  const confirmedUnverified = confirmedEvidence === evidenceKey;
+  const busy = isChecking || isResolving;
+  const isTechLead = userRole === "TECH_LEAD";
+
+  const recoveryState = recovery?.status === "PASSED"
+    ? { label: "Recovery Verified", color: "bg-[var(--color-sage)]" }
+    : recovery?.status === "FAILED"
+      ? { label: "Verification Failed", color: "bg-[var(--color-dusty-rose)]" }
+      : { label: "Not Verified", color: "bg-[var(--color-soft-gray)]" };
+
+  const handleRecoveryCheck = async () => {
+    if (busy) return;
+    setIsChecking(true);
+    setCheckError(null);
+    setConfirmedEvidence(null);
+
+    try {
+      const response = await api.api.incidents({ id: incident.id })
+        ["verify-recovery"].post(undefined, { headers: getAuthHeaders() });
+
+      if (response.error || !response.data) {
+        setCheckError(extractApiError(response.error, "Could not check recovery."));
+        if (response.status === 409) onReload();
+        return;
+      }
+      onRecoveryChecked(response.data.recoveryCheck);
+    } catch {
+      setCheckError("Could not reach the server to check recovery.");
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isResolving) return;
+    if (!isTechLead || busy || (!ready && !confirmedUnverified)) return;
 
     const trimmedTitle = runbookTitle.trim();
     if (saveAsRunbook && trimmedTitle.length > 0 && trimmedTitle.length < 3) {
-      setErrorMessage("Enter a runbook title of at least 3 characters or leave it blank.");
+      setResolveError("Enter a runbook title of at least 3 characters or leave it blank.");
       return;
     }
 
     setIsResolving(true);
-    setErrorMessage(null);
+    setResolveError(null);
 
     try {
-      const response = await api.api
-        .incidents({ id: incident.id })
-        .resolve.post(
-          {
-            saveAsRunbook,
-            ...(saveAsRunbook && trimmedTitle
-              ? { runbookTitle: trimmedTitle }
-              : {}),
-          },
-          { headers: getAuthHeaders() },
-        );
+      const response = await api.api.incidents({ id: incident.id }).resolve.post(
+        {
+          saveAsRunbook,
+          ...(saveAsRunbook && trimmedTitle ? { runbookTitle: trimmedTitle } : {}),
+          ...(preventionNotes.trim() ? { preventionNotes: preventionNotes.trim() } : {}),
+          ...(!ready && confirmedUnverified ? { confirmUnverified: true } : {}),
+        },
+        { headers: getAuthHeaders() },
+      );
 
       if (response.error || !response.data) {
-        setErrorMessage(
-          extractApiError(response.error, "Could not resolve the incident."),
-        );
+        setResolveError(extractApiError(response.error, "Could not resolve the incident."));
+        if (response.status === 409) onReload();
         return;
       }
 
       onResolved({
         runbookTitle: response.data.runbook?.title ?? null,
+        serviceRestoredToOperational: response.data.serviceRestoredToOperational,
+        remainingActiveIncidents: response.data.remainingActiveIncidents,
+        confirmedUnverified: response.data.confirmedUnverified,
       });
     } catch {
-      setErrorMessage(
-        "Could not reach the server to resolve the incident.",
-      );
+      setResolveError("Could not reach the server to resolve the incident.");
     } finally {
       setIsResolving(false);
     }
   };
 
   return (
-    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 size={18} strokeWidth={2.2} aria-hidden="true" />
-          <div>
-            <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              Resolve incident
-            </h2>
-            <span className="font-mono text-[10px] font-semibold">
-              Resolving this incident restores the affected service to operational status
-            </span>
-          </div>
+    <div className="grid min-w-0 gap-4">
+      <section aria-labelledby="recovery-heading" className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
+          <h2 id="recovery-heading" className="flex items-center gap-2 text-base font-bold">
+            <Activity size={16} aria-hidden="true" />
+            Post-Fix Recovery Check
+          </h2>
+          <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${recoveryState.color}`}>
+            {recoveryState.label}
+          </span>
         </div>
-      </div>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="mb-3 flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 font-mono text-xs font-semibold"
-        >
-          <AlertCircle size={14} aria-hidden="true" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-3.5"
-        noValidate
-      >
-        <label className="inline-flex cursor-pointer items-center gap-2.5 self-start rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 py-2 font-mono text-xs font-bold">
-          <input
-            type="checkbox"
-            checked={saveAsRunbook}
-            disabled={isResolving}
-            onChange={(e) => setSaveAsRunbook(e.target.checked)}
-            className="h-4 w-4 accent-[var(--color-charcoal)]"
-          />
-          <BookOpen size={14} aria-hidden="true" />
-          <span>Save this resolution as a runbook</span>
-        </label>
-
-        {saveAsRunbook && (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="resolve-runbook-title"
-              className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-            >
-              Runbook title (optional)
-            </label>
-            <input
-              id="resolve-runbook-title"
-              type="text"
-              value={runbookTitle}
-              disabled={isResolving}
-              onChange={(e) => {
-                setRunbookTitle(e.target.value);
-                if (errorMessage) setErrorMessage(null);
-              }}
-              placeholder={`Resolution ${incident.code}: ${incident.title}`}
-              className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 text-xs font-medium outline-none"
-            />
+        {recovery ? (
+          <div className="mt-3 space-y-3 min-w-0">
+            <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
+              <div className="min-w-0"><dt className="text-[var(--color-muted-on-light)]">Target</dt><dd className="mt-1 font-mono font-semibold wrap-anywhere">GET {recovery.targetPath}</dd></div>
+              <div><dt className="text-[var(--color-muted-on-light)]">Samples</dt><dd className="mt-1 font-mono font-semibold">{recovery.passedSamples}/{recovery.totalSamples} passed</dd></div>
+              <div><dt className="text-[var(--color-muted-on-light)]">Last HTTP response</dt><dd className="mt-1 font-mono font-semibold">{recovery.httpStatus ?? "No response"}</dd></div>
+              <div><dt className="text-[var(--color-muted-on-light)]">Average latency</dt><dd className="mt-1 font-mono font-semibold">{recovery.avgLatencyMs === null ? "Unavailable" : `${recovery.avgLatencyMs} ms`}</dd></div>
+            </dl>
+            <p className="text-xs text-[var(--color-muted-on-light)]">Checked {formatTimestamp(recovery.checkedAt)}. {recovery.summary}</p>
+            {recovery.error && <p role="alert" className="border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{recovery.error}</p>}
           </div>
+        ) : (
+          <p className="mt-3 text-sm">Run a live health check against the configured sandbox before resolving this incident.</p>
         )}
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isResolving}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-5 font-mono text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-paper)] transition-colors duration-120 ease-out hover:bg-[var(--color-white)] hover:text-[var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
-          >
-            {isResolving ? (
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 size={14} aria-hidden="true" />
+        {pr && (
+          <div className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}>
+            <a href={pr.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
+              PR #{pr.prNumber} <ExternalLink size={12} aria-hidden="true" />
+            </a>
+            <span className="ml-2">{pr.merged ? "Merged" : pr.draft ? "Draft" : pr.state === "closed" ? "Closed" : "Open"}</span>
+            {pr.warning && <p className="mt-2 wrap-anywhere">{pr.warning}</p>}
+          </div>
+        )}
+        {prUnverified && !pr?.warning && (
+          <p className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs">
+            The linked PR has not been verified as merged.
+          </p>
+        )}
+        {checkError && (
+          <p role="alert" className="mt-3 flex items-start gap-2 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs">
+            <AlertCircle size={14} className="shrink-0" aria-hidden="true" /><span className="wrap-anywhere">{checkError}</span>
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={handleRecoveryCheck}
+          disabled={busy}
+          className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-semibold disabled:cursor-wait disabled:opacity-65"
+        >
+          {isChecking ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Activity size={14} aria-hidden="true" />}
+          {isChecking ? "Checking recovery…" : "Run Live Recovery Check"}
+        </button>
+      </section>
+
+      {isTechLead && (
+        <section aria-labelledby="resolve-heading" className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
+            <h2 id="resolve-heading" className="flex items-center gap-2 text-base font-bold">
+              <CheckCircle2 size={16} aria-hidden="true" /> Resolve Incident
+            </h2>
+            <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}>
+              {ready ? "Ready to Resolve" : "Unverified / Draft PR Open"}
+            </span>
+          </div>
+
+          {resolveError && <p role="alert" className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{resolveError}</p>}
+
+          <form onSubmit={handleSubmit} className="mt-3 grid min-w-0 gap-3" noValidate>
+            {!ready && (
+              <label className="flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs leading-relaxed">
+                <input type="checkbox" checked={confirmedUnverified} disabled={busy}
+                  onChange={(event) => setConfirmedEvidence(event.target.checked ? evidenceKey : null)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-charcoal)]" />
+                <span>Confirm resolving this incident despite incomplete recovery verification or open Draft PR.</span>
+              </label>
             )}
-            <span>{isResolving ? "Menuntaskan..." : "Resolve incident"}</span>
-          </button>
-        </div>
-      </form>
-    </section>
+
+            <label className="flex min-w-0 items-center gap-2 text-xs font-semibold">
+              <input type="checkbox" checked={saveAsRunbook} disabled={busy}
+                onChange={(event) => setSaveAsRunbook(event.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[var(--color-charcoal)]" />
+              <BookOpen size={14} className="shrink-0" aria-hidden="true" /> Archive as Runbook
+            </label>
+            {saveAsRunbook && (
+              <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                Runbook title (optional)
+                <input type="text" value={runbookTitle} maxLength={180} disabled={busy}
+                  onChange={(event) => setRunbookTitle(event.target.value)}
+                  placeholder={`Resolution ${incident.code}`}
+                  className="h-10 w-full min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-normal" />
+              </label>
+            )}
+            <label className="grid min-w-0 gap-1 text-xs font-semibold">
+              Prevention Notes (optional)
+              <textarea value={preventionNotes} maxLength={2000} rows={4} disabled={busy}
+                onChange={(event) => setPreventionNotes(event.target.value)}
+                className="w-full min-w-0 max-w-full resize-y border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-sm font-normal" />
+            </label>
+            <button type="submit" disabled={busy || (!ready && !confirmedUnverified)}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[11px] font-bold uppercase text-[var(--color-paper)] disabled:cursor-not-allowed disabled:opacity-60">
+              {isResolving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+              {isResolving ? "Resolving…" : "Resolve Incident"}
+            </button>
+          </form>
+        </section>
+      )}
+    </div>
   );
 }

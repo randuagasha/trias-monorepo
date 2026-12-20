@@ -24,6 +24,8 @@ import {
   type ApprovalPrDraft,
   type IncidentGithubEvidence,
   type IncidentMatchedRunbook,
+  type IncidentPostmortem,
+  type IncidentRecoveryCheck,
 } from "../types/incident";
 
 export const userRoleEnum = pgEnum("user_role", USER_ROLES);
@@ -90,6 +92,10 @@ export const incidents = pgTable("incidents", {
   immediateMitigation: text("immediate_mitigation"),
   githubEvidence: jsonb("github_evidence").$type<IncidentGithubEvidence>(),
   matchedRunbooks: jsonb("matched_runbooks").$type<IncidentMatchedRunbook[]>(),
+  mitigatedAt: timestamp("mitigated_at", { withTimezone: true }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  recoveryCheck: jsonb("recovery_check").$type<IncidentRecoveryCheck>(),
+  postmortem: jsonb("postmortem").$type<IncidentPostmortem>(),
   affectedRequests: integer("affected_requests").default(0).notNull(),
   escalatedAt: timestamp("escalated_at", { withTimezone: true }),
   escalationReason: text("escalation_reason"),

@@ -9,7 +9,7 @@ import {
   MAX_UPDATED_FILE_BYTES,
 } from "../lib/pr-draft";
 import { isValidUuid } from "../lib/validation";
-import type { ApprovalPrDraft, IncidentGithubEvidence } from "../types/incident";
+import type { ApprovalPrDraft, IncidentGithubEvidence, RecoveryPrStatus } from "../types/incident";
 
 const GITHUB_TIMEOUT_MS = 10_000;
 const DIFF_CACHE_TTL_MS = 60_000;
@@ -313,6 +313,42 @@ async function readSandboxFile(
   } catch (error) {
     if (githubStatus(error) === 404) return null;
     throw error;
+  }
+}
+
+export async function fetchSandboxPullRequestStatus(
+  prNumber: number,
+): Promise<RecoveryPrStatus | null> {
+  if (!Number.isSafeInteger(prNumber) || prNumber <= 0) return null;
+
+  try {
+    const { token, sandboxOwner: owner, sandboxRepo: repo } = getGitHubConfig();
+    const octokit = createOctokit(token);
+    const { data } = await octokit.pulls.get({
+      owner,
+      repo,
+      pull_number: prNumber,
+      request: { signal: AbortSignal.timeout(5_000) },
+    });
+
+    let warning: string | null = null;
+    if (!data.merged && data.state === "closed") {
+      warning = `PR #${prNumber} was closed without being merged.`;
+    } else if (data.draft || !data.merged) {
+      warning = `PR #${prNumber}${data.draft ? " is a draft and" : ""} has not been merged into the base branch.`;
+    }
+
+    return {
+      prNumber,
+      prUrl: data.html_url,
+      state: data.state,
+      draft: Boolean(data.draft),
+      merged: data.merged,
+      checkedAt: new Date().toISOString(),
+      warning,
+    };
+  } catch {
+    return null;
   }
 }
 

@@ -1,18 +1,25 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import {
   agentSteps,
   approvalRequests,
+  auditLogs,
   incidents,
   runbooks,
   services,
   statusUpdates,
 } from "../../db/schema";
 import { sendEscalationAlertEmail } from "../../integrations/email";
+import { fetchSandboxPullRequestStatus } from "../../integrations/github";
+import { probeSandboxHealth } from "../../integrations/recovery-probe";
 import { computeIncidentSla } from "../../lib/sla";
 import type {
+  ApprovalExternalRefs,
   EscalationSource,
+  IncidentPostmortem,
+  IncidentRecoveryCheck,
+  ServiceHealthStatus,
   IncidentSeverity,
   IncidentSlaInfo,
   IncidentSource,
@@ -41,6 +48,13 @@ export interface ResolveIncidentInput {
   incidentId: string;
   saveAsRunbook?: boolean;
   runbookTitle?: string;
+  preventionNotes?: string;
+  confirmUnverified?: boolean;
+}
+
+export interface VerifyRecoveryInput {
+  incidentId: string;
+  actor: { id: string; role: UserRole };
 }
 
 export interface EscalateIncidentInput {
@@ -102,6 +116,8 @@ function attachSla<
     severity: IncidentSeverity;
     createdAt: Date;
     status: IncidentStatus;
+    mitigatedAt?: Date | null;
+    resolvedAt?: Date | null;
   },
 >(row: T, now = new Date()): T & { sla: IncidentSlaInfo } {
   return {
@@ -110,6 +126,8 @@ function attachSla<
       severity: row.severity,
       createdAt: row.createdAt,
       status: row.status,
+      mitigatedAt: row.mitigatedAt,
+      resolvedAt: row.resolvedAt,
       now,
     }),
   };
@@ -161,6 +179,8 @@ export async function listIncidents(filter: IncidentListFilter) {
       escalationReason: incidents.escalationReason,
       escalationSource: incidents.escalationSource,
       createdAt: incidents.createdAt,
+      mitigatedAt: incidents.mitigatedAt,
+      resolvedAt: incidents.resolvedAt,
       updatedAt: incidents.updatedAt,
       service: {
         id: services.id,
@@ -350,6 +370,8 @@ export async function escalateIncident(input: EscalateIncidentInput) {
     severity: existing.severity,
     createdAt: existing.createdAt,
     status: existing.status,
+    mitigatedAt: existing.mitigatedAt,
+    resolvedAt: existing.resolvedAt,
     now,
   });
 
@@ -424,61 +446,233 @@ export async function escalateIncident(input: EscalateIncidentInput) {
   };
 }
 
+function isRecoveryVerified(
+  check: IncidentRecoveryCheck | null,
+  refs: ApprovalExternalRefs | null,
+): boolean {
+  if (check?.status !== "PASSED") return false;
+
+  const pr = check.prStatus;
+  if (refs?.githubPrNumber && (
+    !pr || pr.prNumber !== refs.githubPrNumber ||
+    (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl)
+  )) {
+    return false;
+  }
+
+  return !pr || (pr.merged && !pr.draft);
+}
+
+export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
+  const { db } = getDatabase();
+  const [incident] = await db.select().from(incidents)
+    .where(eq(incidents.id, input.incidentId)).limit(1);
+
+  if (!incident) {
+    return { ok: false as const, statusCode: 404 as const, error: "Incident not found." };
+  }
+  if (incident.status !== "MITIGATED") {
+    return { ok: false as const, statusCode: 409 as const, error: "Recovery checks require a mitigated incident." };
+  }
+
+  const [latestApproval] = await db.select({ refs: approvalRequests.externalRefs })
+    .from(approvalRequests)
+    .where(and(
+      eq(approvalRequests.incidentId, incident.id),
+      eq(approvalRequests.status, "EXECUTED"),
+    ))
+    .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
+    .limit(1);
+  const refs = latestApproval?.refs ?? null;
+  const [probe, fetchedPr] = await Promise.all([
+    probeSandboxHealth(),
+    refs?.githubPrNumber ? fetchSandboxPullRequestStatus(refs.githubPrNumber) : Promise.resolve(null),
+  ]);
+  const prStatus = fetchedPr && (!refs?.githubPrUrl || fetchedPr.prUrl === refs.githubPrUrl)
+    ? fetchedPr
+    : null;
+  const recoveryCheck: IncidentRecoveryCheck = {
+    ...probe,
+    summary: refs?.githubPrNumber && !prStatus
+      ? `${probe.summary} Pull request status could not be verified.`
+      : probe.summary,
+    prStatus,
+  };
+
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx.update(incidents)
+      .set({ recoveryCheck, updatedAt: new Date() })
+      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "MITIGATED")))
+      .returning();
+    if (!row) return null;
+
+    await tx.insert(auditLogs).values({
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      incidentId: incident.id,
+      action: "INCIDENT_RECOVERY_VERIFIED",
+      metadata: { incidentCode: incident.code, recoveryCheck },
+    });
+    return row;
+  });
+
+  if (!updated) {
+    return { ok: false as const, statusCode: 409 as const, error: "Incident status changed during the recovery check." };
+  }
+
+  return { ok: true as const, item: attachSla(updated), recoveryCheck };
+}
+
+function buildPostmortem(
+  incident: typeof incidents.$inferSelect,
+  serviceName: string | null,
+  refs: ApprovalExternalRefs | null,
+  now: Date,
+  preventionNotes?: string,
+): IncidentPostmortem {
+  const recovery = incident.recoveryCheck;
+  const pr = recovery?.prStatus;
+  const verified = isRecoveryVerified(recovery, refs);
+  const evidence: string[] = [];
+
+  if (recovery) {
+    evidence.push(
+      `GET ${recovery.targetPath}: ${recovery.passedSamples}/${recovery.totalSamples} sampel lulus.`,
+      `HTTP terakhir: ${recovery.httpStatus ?? "tidak ada respons"}; latensi rata-rata: ${recovery.avgLatencyMs === null ? "tidak tersedia" : `${recovery.avgLatencyMs} ms`}.`,
+      `Diperiksa pada ${recovery.checkedAt}.`,
+    );
+    if (recovery.error) evidence.push(`Kegagalan probe: ${recovery.error}`);
+  } else {
+    evidence.push("Belum ada recovery check yang tersimpan.");
+  }
+  if (pr) {
+    evidence.push(`PR #${pr.prNumber}: ${pr.state}, ${pr.draft ? "draft" : "non-draft"}, ${pr.merged ? "merged" : "belum merged"}; diperiksa ${pr.checkedAt}.`);
+  } else if (refs?.githubPrNumber) {
+    evidence.push(`Status PR #${refs.githubPrNumber} belum berhasil diverifikasi.`);
+  } else {
+    evidence.push("Tidak ada PR terkait pada approval terakhir.");
+  }
+  evidence.push(verified
+    ? "Probe kesehatan lulus; hasil ini terbatas pada endpoint health yang diperiksa."
+    : "Insiden ditutup dengan konfirmasi manual Tech Lead meskipun verifikasi pemulihan belum lengkap.");
+
+  const mitigationAndFix = [
+    `Mitigasi yang diusulkan: ${incident.immediateMitigation ?? "Belum tercatat."}`,
+    `Perbaikan permanen yang diusulkan: ${incident.proposedPatch ?? "Belum tercatat."}`,
+    ...(refs?.githubPrUrl ? [`Draft PR/perbaikan: ${refs.githubPrUrl}`] : []),
+    ...(refs?.githubIssueUrl ? [`GitHub Issue: ${refs.githubIssueUrl}`] : []),
+  ].join("\n");
+  const sla = computeIncidentSla({
+    severity: incident.severity,
+    createdAt: incident.createdAt,
+    status: "RESOLVED",
+    mitigatedAt: incident.mitigatedAt ?? now,
+    resolvedAt: now,
+  });
+
+  return {
+    generatedAt: now.toISOString(),
+    incidentCode: incident.code,
+    severity: incident.severity,
+    slaOutcome: sla.isBreached ? "BREACHED" : "MET",
+    summary: `Insiden ${incident.code} ditutup oleh Tech Lead. ${incident.title}`,
+    rootCause: incident.rootCause ?? "Akar masalah belum terdokumentasi.",
+    impact: `Layanan: ${serviceName ?? "tidak terpetakan"}. Permintaan terdampak yang tercatat: ${incident.affectedRequests}.`,
+    mitigationAndFix,
+    recoveryEvidence: evidence.join("\n"),
+    preventionNotes: preventionNotes?.trim() ||
+      `Tinjau dan verifikasi tindakan mitigasi berikut sebelum insiden serupa terulang: ${incident.immediateMitigation ?? incident.proposedPatch ?? "perkuat pemantauan dan dokumentasikan langkah pemulihan."}`,
+  };
+}
+
 export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
   const { db } = getDatabase();
 
-  const [incident] = await db
-    .select()
-    .from(incidents)
-    .where(eq(incidents.id, input.incidentId))
-    .limit(1);
+  return db.transaction(async (tx) => {
+    const [incident] = await tx.select().from(incidents)
+      .where(eq(incidents.id, input.incidentId)).for("update").limit(1);
 
-  if (!incident) {
-    return { ok: false as const, statusCode: 404 as const, error: "Insiden tidak ditemukan." };
-  }
-
-  if (incident.status !== "MITIGATED") {
-    return {
-      ok: false as const,
-      statusCode: 409 as const,
-      error: `Insiden hanya dapat dituntaskan dari status MITIGATED (status saat ini: ${incident.status}).`,
-    };
-  }
-
-  const now = new Date();
-
-  const result = await db.transaction(async (tx) => {
-    const [updatedIncident] = await tx
-      .update(incidents)
-      .set({
-        status: "RESOLVED",
-        updatedAt: now,
-      })
-      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "MITIGATED")))
-      .returning();
-
-    if (!updatedIncident) {
-      return null;
+    if (!incident) {
+      return { ok: false as const, statusCode: 404 as const, error: "Incident not found." };
     }
 
+    if (incident.status !== "MITIGATED") {
+      return {
+        ok: false as const,
+        statusCode: 409 as const,
+        error: "Only mitigated incidents can be resolved.",
+      };
+    }
+
+    const [latestApproval] = await tx.select({ refs: approvalRequests.externalRefs })
+      .from(approvalRequests)
+      .where(and(
+        eq(approvalRequests.incidentId, incident.id),
+        eq(approvalRequests.status, "EXECUTED"),
+      ))
+      .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
+      .limit(1);
+    const refs = latestApproval?.refs ?? null;
+    const verified = isRecoveryVerified(incident.recoveryCheck, refs);
+    if (!verified && input.confirmUnverified !== true) {
+      return {
+        ok: false as const,
+        statusCode: 409 as const,
+        error: "Recovery verification is incomplete or the related PR is not merged. Confirm unverified resolution to continue.",
+      };
+    }
+
+    const now = new Date();
+    let serviceName: string | null = null;
+    let serviceRestoredToOperational = false;
+    let remainingActiveIncidents = 0;
+    let serviceHealthStatus: ServiceHealthStatus | null = null;
+
     if (incident.serviceId) {
-      await tx
-        .update(services)
-        .set({
-          healthStatus: "OPERATIONAL",
-          updatedAt: now,
-        })
+      const [service] = await tx.select({ name: services.name })
+        .from(services).where(eq(services.id, incident.serviceId)).for("update").limit(1);
+      serviceName = service?.name ?? null;
+
+      const remaining = await tx.select({ severity: incidents.severity })
+        .from(incidents)
+        .where(and(
+          eq(incidents.serviceId, incident.serviceId),
+          ne(incidents.id, incident.id),
+          inArray(incidents.status, ["OPEN", "INVESTIGATING", "WAITING_APPROVAL", "EXECUTING", "MITIGATED"]),
+        ));
+
+      remainingActiveIncidents = remaining.length;
+      serviceRestoredToOperational = remaining.length === 0;
+      serviceHealthStatus = remaining.length === 0
+        ? "OPERATIONAL"
+        : remaining.some((row) => row.severity === "P0") ? "OUTAGE" : "DEGRADED";
+      await tx.update(services)
+        .set({ healthStatus: serviceHealthStatus, updatedAt: now })
         .where(eq(services.id, incident.serviceId));
     }
 
-    const [createdStatusUpdate] = await tx
-      .insert(statusUpdates)
+    const postmortem = buildPostmortem(incident, serviceName, refs, now, input.preventionNotes);
+    const [updatedIncident] = await tx.update(incidents)
+      .set({ status: "RESOLVED", resolvedAt: now, postmortem, updatedAt: now })
+      .where(eq(incidents.id, incident.id))
+      .returning();
+
+    const recoveryMessage = verified
+      ? "Pemeriksaan endpoint kesehatan telah lulus."
+      : "Penutupan dilakukan dengan konfirmasi manual Tech Lead; verifikasi pemulihan belum lengkap.";
+    const serviceMessage = remainingActiveIncidents > 0
+      ? `Layanan masih memiliki ${remainingActiveIncidents} insiden aktif; status kesehatan tetap ${serviceHealthStatus}.`
+      : serviceRestoredToOperational
+        ? "Tidak ada insiden aktif lain; registri layanan ditandai OPERATIONAL."
+        : "Tidak ada layanan terkait pada registri.";
+
+    const [createdStatusUpdate] = await tx.insert(statusUpdates)
       .values({
         incidentId: incident.id,
         serviceId: incident.serviceId,
         title: `Insiden ${incident.code} Telah Dituntaskan`,
-        message: `Layanan telah kembali beroperasi normal setelah mitigasi untuk "${incident.title}" diverifikasi oleh tim engineering.`,
-        state: "RESOLVED",
+        message: `Insiden ditutup oleh tim engineering. ${recoveryMessage} ${serviceMessage}`,
+        state: remainingActiveIncidents > 0 ? "MONITORING" : "RESOLVED",
         isPublic: true,
         publishedAt: now,
       })
@@ -486,41 +680,37 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
 
     let createdRunbook: typeof runbooks.$inferSelect | null = null;
     if (input.saveAsRunbook) {
-      const title =
-        input.runbookTitle?.trim() || `Resolusi ${incident.code}: ${incident.title}`;
-
-      const [insertedRunbook] = await tx
-        .insert(runbooks)
+      const title = input.runbookTitle?.trim() || `Resolusi ${incident.code}: ${incident.title}`;
+      const [insertedRunbook] = await tx.insert(runbooks)
         .values({
           title,
           serviceId: incident.serviceId,
           symptomPattern: [incident.title, incident.stackTrace].filter(Boolean).join("\n"),
-          rootCauseSummary: incident.rootCause ?? incident.description,
-          resolutionSteps:
-            incident.proposedPatch ??
-            "Verifikasi mitigasi dan pastikan kesehatan layanan kembali OPERATIONAL.",
+          rootCauseSummary: postmortem.rootCause,
+          resolutionSteps: [
+            "Mitigasi dan perbaikan:",
+            postmortem.mitigationAndFix,
+            "Bukti pemulihan:",
+            postmortem.recoveryEvidence,
+            "Pencegahan:",
+            postmortem.preventionNotes,
+          ].join("\n\n"),
           sourceIncidentId: incident.id,
           createdAt: now,
         })
         .returning();
-
       createdRunbook = insertedRunbook;
     }
 
     return {
+      ok: true as const,
       incident: attachSla(updatedIncident, now),
       statusUpdate: createdStatusUpdate,
       runbook: createdRunbook,
+      serviceRestoredToOperational,
+      remainingActiveIncidents,
+      serviceHealthStatus,
+      confirmedUnverified: !verified && input.confirmUnverified === true,
     };
   });
-
-  if (!result) {
-    return {
-      ok: false as const,
-      statusCode: 409 as const,
-      error: "Insiden sudah berubah status sebelum sempat dituntaskan.",
-    };
-  }
-
-  return { ok: true as const, ...result };
 }

@@ -57,6 +57,8 @@ export async function listApprovals() {
         escalationReason: incidents.escalationReason,
         escalationSource: incidents.escalationSource,
         createdAt: incidents.createdAt,
+        mitigatedAt: incidents.mitigatedAt,
+        resolvedAt: incidents.resolvedAt,
       },
       service: {
         id: services.id,
@@ -87,6 +89,8 @@ export async function listApprovals() {
         severity: row.incident.severity,
         createdAt: row.incident.createdAt,
         status: row.incident.status,
+        mitigatedAt: row.incident.mitigatedAt,
+        resolvedAt: row.incident.resolvedAt,
         now,
       }),
     },
@@ -141,6 +145,21 @@ export async function approveAndExecuteRequest(
   const savedPrDraft = existingRow.approval.prDraft;
   let nextPrDraft = savedPrDraft;
   let prSource: { expectedRepository: string; expectedSourceSha: string } | null = null;
+
+  const selectedCount = [
+    nextActionsConfig.createGithubIssue,
+    nextActionsConfig.updateStatusPage,
+    nextActionsConfig.sendClientEmail,
+    Boolean(nextActionsConfig.createDraftPr && nextPrDraft),
+  ].filter(Boolean).length;
+
+  if (selectedCount === 0) {
+    return {
+      ok: false as const,
+      statusCode: 400 as const,
+      error: "Pilih minimal satu aksi remediasi sebelum menyetujui.",
+    };
+  }
 
   if (nextActionsConfig.createDraftPr) {
     const candidate = input.prDraft ?? savedPrDraft;
@@ -245,11 +264,9 @@ export async function approveAndExecuteRequest(
   // Jalankan aksi eksternal DI LUAR transaksi DB agar pool max=1 tidak tertahan.
   const externalRefs: ApprovalExternalRefs = {};
   const actionErrors: ApprovalActionError[] = [];
-  let selectedCount = 0;
   let succeededCount = 0;
 
   if (nextActionsConfig.createGithubIssue) {
-    selectedCount += 1;
     try {
       const issue = await createGithubIssueTool({
         title: nextGithubTitle,
@@ -268,7 +285,6 @@ export async function approveAndExecuteRequest(
   }
 
   if (nextActionsConfig.updateStatusPage) {
-    selectedCount += 1;
     try {
       const published = await publishStatusUpdateTool({
         incidentId: existingRow.incident.id,
@@ -289,7 +305,6 @@ export async function approveAndExecuteRequest(
   }
 
   if (nextActionsConfig.sendClientEmail) {
-    selectedCount += 1;
     try {
       const recipient = input.clientEmailRecipient?.trim() || getDefaultClientEmail();
       const sent = await sendClientEmailTool({
@@ -308,7 +323,6 @@ export async function approveAndExecuteRequest(
   }
 
   if (nextActionsConfig.createDraftPr && nextPrDraft && prSource) {
-    selectedCount += 1;
     try {
       const draftPr = await createDraftPrTool({
         ...nextPrDraft,
@@ -386,6 +400,7 @@ export async function approveAndExecuteRequest(
       .update(incidents)
       .set({
         status: "MITIGATED",
+        mitigatedAt: completedAt,
         updatedAt: completedAt,
       })
       .where(eq(incidents.id, existingRow.incident.id));

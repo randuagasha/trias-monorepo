@@ -69,8 +69,8 @@ export function IncidentHeader({
   const liveSla = useMemo(() => {
     if (isSlaTerminal) {
       return {
-        remainingSeconds: 0,
-        state: "MET" as SlaState,
+        remainingSeconds: incident.sla.remainingSeconds,
+        state: incident.sla.state,
       };
     }
 

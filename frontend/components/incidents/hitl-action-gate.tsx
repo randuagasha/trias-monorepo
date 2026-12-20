@@ -112,6 +112,12 @@ function HitlWorkspaceInner({
   );
   const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
   const createDraftPr = Boolean(prDraft && actionsConfig.createDraftPr);
+  const hasSelectedAction = Boolean(
+    actionsConfig.createGithubIssue ||
+    actionsConfig.updateStatusPage ||
+    actionsConfig.sendClientEmail ||
+    createDraftPr
+  );
   const [activeDraft, setActiveDraft] = useState(0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
@@ -184,7 +190,7 @@ function HitlWorkspaceInner({
   const isBusy = isApproving || isRejecting;
 
   const handleApprove = async () => {
-    if (!canEdit || isBusy) return;
+    if (!canEdit || isBusy || !hasSelectedAction) return;
 
     const trimmedRecipient = clientEmailRecipient.trim();
     if (trimmedRecipient && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedRecipient)) {
@@ -767,7 +773,7 @@ function HitlWorkspaceInner({
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
-                  disabled={!isTechLead || isBusy}
+                  disabled={!isTechLead || isBusy || !hasSelectedAction}
                   onClick={handleApprove}
                   className="inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[11px] font-extrabold uppercase tracking-[0.1em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none motion-reduce:transition-none"
                 >
@@ -784,6 +790,12 @@ function HitlWorkspaceInner({
                     <Lock size={14} aria-hidden="true" />
                   )}
                 </button>
+
+                {isTechLead && !hasSelectedAction && (
+                  <p role="status" className="text-xs text-[var(--color-muted-on-light)]">
+                    Select at least one remediation action to approve.
+                  </p>
+                )}
 
                 <button
                   type="button"

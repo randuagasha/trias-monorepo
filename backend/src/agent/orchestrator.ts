@@ -353,6 +353,10 @@ export async function runIncidentInvestigation(options: {
       .update(incidents)
       .set({
         status: "INVESTIGATING",
+        mitigatedAt: null,
+        resolvedAt: null,
+        recoveryCheck: null,
+        postmortem: null,
         immediateMitigation: null,
         githubEvidence: null,
         matchedRunbooks: null,

@@ -72,6 +72,11 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
 
+  const poolMitigatedAt = new Date(sevenDaysAgo.getTime() + 10 * 60_000);
+  const poolResolvedAt = new Date(sevenDaysAgo.getTime() + 25 * 60_000);
+  const retryMitigatedAt = new Date(threeDaysAgo.getTime() + 30 * 60_000);
+  const retryResolvedAt = new Date(threeDaysAgo.getTime() + 60 * 60_000);
+
   const leadPasswordHash = hashPassword(DEMO_ACCOUNTS.TECH_LEAD.password);
   const devPasswordHash = hashPassword(DEMO_ACCOUNTS.DEVELOPER.password);
 
@@ -196,8 +201,22 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         proposedPatch:
           "Turunkan PAYMENT_WORKER_CONCURRENCY ke 12 dan batasi max pool per instance worker menjadi 10 koneksi.",
         affectedRequests: 1420,
+        mitigatedAt: poolMitigatedAt,
+        resolvedAt: poolResolvedAt,
+        postmortem: {
+          generatedAt: poolResolvedAt.toISOString(),
+          incidentCode: "TR-0792-DBP",
+          severity: "P0",
+          slaOutcome: "MET",
+          summary: "Skenario historis sintetis: checkout-api pulih setelah kapasitas worker disesuaikan.",
+          rootCause: "Concurrency worker yang meningkat menghabiskan slot koneksi database.",
+          impact: "1.420 permintaan checkout terdampak dalam skenario demo.",
+          mitigationAndFix: "Turunkan concurrency sementara, lalu sesuaikan batas koneksi per worker.",
+          recoveryEvidence: "Data seed historis sintetis; tidak ada hasil probe live yang tersimpan.",
+          preventionNotes: "Pantau saturasi pool dan uji beban sebelum menaikkan concurrency.",
+        },
         createdAt: sevenDaysAgo,
-        updatedAt: sevenDaysAgo,
+        updatedAt: poolResolvedAt,
       },
       {
         id: INCIDENT_IDS.notificationRetry,
@@ -220,8 +239,22 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         proposedPatch:
           "Aktifkan exponential backoff dengan jitter dan batas maksimum 3 percobaan pada queue notification-service.",
         affectedRequests: 318,
+        mitigatedAt: retryMitigatedAt,
+        resolvedAt: retryResolvedAt,
+        postmortem: {
+          generatedAt: retryResolvedAt.toISOString(),
+          incidentCode: "TR-0803-NTF",
+          severity: "P2",
+          slaOutcome: "MET",
+          summary: "Skenario historis sintetis: pengiriman notifikasi kembali stabil setelah antrean retry dikendalikan.",
+          rootCause: "Retry tanpa backoff meningkatkan beban relay SMTP.",
+          impact: "318 permintaan notifikasi terdampak dalam skenario demo.",
+          mitigationAndFix: "Jeda retry sementara, lalu gunakan exponential backoff dengan batas percobaan.",
+          recoveryEvidence: "Data seed historis sintetis; tidak ada hasil probe live yang tersimpan.",
+          preventionNotes: "Pantau kedalaman antrean dan latensi relay; tambahkan uji retry.",
+        },
         createdAt: threeDaysAgo,
-        updatedAt: threeDaysAgo,
+        updatedAt: retryResolvedAt,
       },
     ]);
 
@@ -237,7 +270,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         resolutionSteps:
           "1. Audit perubahan env/konfigurasi concurrency pada payments-worker.\n2. Rollback atau turunkan concurrency worker dan atur max pool per worker <= 10.\n3. Pantau metrik active connections di db-primary hingga kembali di bawah 70%.\n4. Verifikasi error rate /api/checkout kembali ke 0% sebelum menutup insiden.",
         sourceIncidentId: INCIDENT_IDS.poolExhaustion,
-        createdAt: sevenDaysAgo,
+        createdAt: poolResolvedAt,
       },
       {
         id: RUNBOOK_IDS.notificationRetry,
@@ -250,7 +283,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         resolutionSteps:
           "1. Aktifkan rate-limit sementara pada consumer antrean notifikasi.\n2. Terapkan exponential backoff dengan jitter dan dead-letter queue untuk percobaan > 3x.\n3. Drain backlog bertahap sambil memantau latensi p95 pengiriman.",
         sourceIncidentId: INCIDENT_IDS.notificationRetry,
-        createdAt: threeDaysAgo,
+        createdAt: retryResolvedAt,
       },
     ]);
 
@@ -277,7 +310,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
           incidentCode: "TR-0792-DBP",
           summary: "Rollback concurrency payments-worker dan verifikasi stabilitas db-primary.",
         },
-        createdAt: sevenDaysAgo,
+        createdAt: poolResolvedAt,
       },
       {
         id: AUDIT_LOG_IDS.runbookPublished,
@@ -289,7 +322,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
           incidentCode: "TR-0803-NTF",
           runbookId: RUNBOOK_IDS.notificationRetry,
         },
-        createdAt: threeDaysAgo,
+        createdAt: retryResolvedAt,
       },
     ]);
   });

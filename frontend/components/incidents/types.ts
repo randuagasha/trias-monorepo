@@ -11,9 +11,11 @@ import type {
   ApprovalPrDraft,
   IncidentGithubEvidence,
   IncidentMatchedRunbook,
+  IncidentPostmortem,
+  IncidentRecoveryCheck,
 } from "../../../backend/src/types/incident";
 
-export type { ApprovalActionsConfig, ApprovalExternalRefs, ApprovalPrDraft };
+export type { ApprovalActionsConfig, ApprovalExternalRefs, ApprovalPrDraft, IncidentPostmortem, IncidentRecoveryCheck };
 
 export type AgentStepStatus = "RUNNING" | "COMPLETE" | "FAILED" | "REVIEW";
 export type ApprovalStatus =
@@ -89,6 +91,10 @@ export interface IncidentDetail {
   immediateMitigation: string | null;
   githubEvidence: IncidentGithubEvidence | null;
   matchedRunbooks: IncidentMatchedRunbook[] | null;
+  mitigatedAt: string | Date | null;
+  resolvedAt: string | Date | null;
+  recoveryCheck: IncidentRecoveryCheck | null;
+  postmortem: IncidentPostmortem | null;
   affectedRequests: number;
   escalatedAt: string | Date | null;
   escalationReason: string | null;
