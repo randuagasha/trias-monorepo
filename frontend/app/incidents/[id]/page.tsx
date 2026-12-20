@@ -1,34 +1,39 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect,useState } from "react";
 import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpen,
-  CheckCircle2,
-  RefreshCw,
+AlertCircle,
+ArrowLeft,
+ArrowUpRight,
+BookOpen,
+CheckCircle2,
+RefreshCw,
 } from "lucide-react";
 import { HitlActionGate } from "@/components/incidents/hitl-action-gate";
 import { IncidentHeader } from "@/components/incidents/incident-header";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
 import { ResolvePanel } from "@/components/incidents/resolve-panel";
 import type {
-  IncidentDetail,
-  LiveEscalationOverride,
+IncidentDetail,
+LiveEscalationOverride,
 } from "@/components/incidents/types";
 import {
-  WorkspaceShell,
-  useWorkspaceAuth,
+WorkspaceShell,
+useWorkspaceAuth,
 } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
+import { extractApiError,getAuthHeaders } from "@/lib/auth";
 
 function IncidentDetailContent() {
   const params = useParams<{ id: string }>();
   const incidentId = params?.id ?? "";
+  return <IncidentDetails key={incidentId} incidentId={incidentId} />;
+}
+
+function IncidentDetails({ incidentId }: { incidentId: string }) {
   const { user, demoResetVersion } = useWorkspaceAuth();
 
   const [incident, setIncident] = useState<IncidentDetail | null>(null);
@@ -50,7 +55,7 @@ function IncidentDetailContent() {
     async function fetchDetail() {
       if (!incidentId) {
         if (active) {
-          setLoadError({ statusCode: 400, message: "ID insiden tidak valid." });
+          setLoadError({ statusCode: 400, message: "Invalid incident ID." });
           setIsLoading(false);
         }
         return;
@@ -66,10 +71,10 @@ function IncidentDetailContent() {
         if (response.error || !response.data?.item) {
           const fallback =
             response.status === 404
-              ? "Insiden tidak ditemukan atau sudah direset."
+              ? "The incident was not found or was reset."
               : response.status === 400
-                ? "Format ID insiden tidak valid."
-                : "Gagal memuat detail insiden.";
+                ? "Invalid incident ID format."
+                : "Could not load the incident.";
           setIncident(null);
           setLoadError({
             statusCode: response.status,
@@ -90,7 +95,7 @@ function IncidentDetailContent() {
       } catch {
         if (active) {
           setLoadError({
-            message: "Tidak dapat terhubung ke server backend TRIASE.",
+            message: "Could not reach the TRIASE server.",
           });
         }
       } finally {
@@ -111,36 +116,30 @@ function IncidentDetailContent() {
   };
 
   if (isLoading && !incident) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="h-10 w-52 animate-pulse rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]" />
-        <div className="h-64 animate-pulse rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]" />
-        <div className="h-52 animate-pulse rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]" />
-      </div>
-    );
+    return <LoadingSkeleton label="Loading incident" />;
   }
 
   if (loadError || !incident) {
     return (
-      <div className="mx-auto max-w-xl rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-6 shadow-[6px_6px_0_var(--color-charcoal)]">
+      <div className="mx-auto max-w-xl rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-6">
         <div className="mb-3 flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-[0.12em]">
           <AlertCircle size={16} aria-hidden="true" />
           <span>
             {loadError?.statusCode
               ? `ERROR HTTP ${loadError.statusCode}`
-              : "GAGAL MEMUAT INSIDEN"}
+              : "COULD NOT LOAD INCIDENT"}
           </span>
         </div>
         <p className="mt-0 mb-5 text-sm leading-relaxed text-[var(--color-muted-on-light)]">
-          {loadError?.message ?? "Insiden tidak ditemukan."}
+          {loadError?.message ?? "Incident not found."}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/incidents"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline shadow-[3px_3px_0_var(--color-charcoal)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline"
           >
             <ArrowLeft size={13} aria-hidden="true" />
-            <span>Kembali ke Incident Inbox</span>
+            <span>Back to Incident Inbox</span>
           </Link>
           <button
             type="button"
@@ -152,7 +151,7 @@ function IncidentDetailContent() {
             className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
           >
             <RefreshCw size={13} aria-hidden="true" />
-            <span>Coba Lagi</span>
+            <span>Retry</span>
           </button>
         </div>
       </div>
@@ -160,7 +159,7 @@ function IncidentDetailContent() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <IncidentHeader
         incident={incident}
         liveEscalation={liveEscalation}
@@ -170,18 +169,18 @@ function IncidentDetailContent() {
       {resolvedNotice && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-sage)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-4"
         >
           <div className="flex items-start gap-2.5 font-mono text-xs font-semibold">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <strong className="block uppercase">
-                Insiden {incident.code} Telah Dituntaskan (RESOLVED)
+                Incident {incident.code} resolved
               </strong>
               <span>
-                Status layanan terkait dipulihkan menjadi OPERATIONAL.
+                The affected service has returned to operational status.
                 {resolvedNotice.runbookTitle
-                  ? ` Runbook "${resolvedNotice.runbookTitle}" berhasil diarsipkan.`
+                  ? ` Runbook "${resolvedNotice.runbookTitle}" was archived.`
                   : ""}
               </span>
             </div>
@@ -190,37 +189,54 @@ function IncidentDetailContent() {
           {resolvedNotice.runbookTitle && (
             <Link
               href="/runbooks"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] no-underline shadow-[2px_2px_0_var(--color-paper)]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] no-underline"
             >
               <BookOpen size={13} aria-hidden="true" />
-              <span>Lihat di Runbooks</span>
+              <span>View runbooks</span>
               <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           )}
         </div>
       )}
 
-      {incident.status === "MITIGATED" && user.role === "TECH_LEAD" && (
-        <ResolvePanel
-          incident={incident}
-          onResolved={(result) => {
-            setResolvedNotice(result);
-            triggerReload();
-          }}
-        />
-      )}
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <div className="grid min-w-0 gap-4">
+          <section className="min-w-0 border border-[var(--color-charcoal)] bg-white p-4 sm:p-5" aria-labelledby="incident-evidence">
+            <h2 id="incident-evidence" className="text-base font-bold">Incident evidence</h2>
+            <p className="mt-2 wrap-anywhere text-sm leading-relaxed">{incident.description}</p>
+            {incident.stackTrace && (
+              <details className="mt-4 min-w-0 border-t border-[var(--color-charcoal)]/30 pt-3">
+                <summary className="cursor-pointer font-mono text-xs font-semibold">Stack trace</summary>
+                <pre tabIndex={0} aria-label="Stack trace" className="mt-3 max-w-full overflow-x-auto bg-[var(--color-charcoal)] p-3 font-mono text-xs text-[var(--color-paper)]">
+                  <code>{incident.stackTrace}</code>
+                </pre>
+              </details>
+            )}
+          </section>
+          <LiveAgentTrace
+            incident={incident}
+            onLiveEscalation={setLiveEscalation}
+            onInvestigationReady={triggerReload}
+          />
+        </div>
+        <div className="grid min-w-0 gap-4">
+          {incident.status === "MITIGATED" && user.role === "TECH_LEAD" && (
+            <ResolvePanel
+              incident={incident}
+              onResolved={(result) => {
+                setResolvedNotice(result);
+                triggerReload();
+              }}
+            />
+          )}
 
-      <LiveAgentTrace
-        incident={incident}
-        onLiveEscalation={(esc) => setLiveEscalation(esc)}
-        onInvestigationReady={triggerReload}
-      />
-
-      <HitlActionGate
-        incident={incident}
-        userRole={user.role}
-        onReload={triggerReload}
-      />
+          <HitlActionGate
+            incident={incident}
+            userRole={user.role}
+            onReload={triggerReload}
+          />
+        </div>
+      </div>
     </div>
   );
 }

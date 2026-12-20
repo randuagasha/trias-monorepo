@@ -1,58 +1,23 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { ServiceForm } from "@/components/services/service-form";
+import { ServiceRow } from "@/components/services/service-row";
+import type { ServiceFields,ServiceItem } from "@/components/services/types";
+import { useEffect,useState } from "react";
 import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Lock,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Save,
-  Server,
-  X,
+AlertCircle,Check,Lock,Plus,
+RefreshCw,X
 } from "lucide-react";
 import {
-  WorkspaceShell,
-  useWorkspaceAuth,
+WorkspaceShell,
+useWorkspaceAuth,
 } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
-import {
-  SEVERITY_BADGE_CLASS,
-  formatTimestamp,
-  type IncidentSeverity,
-} from "@/lib/incident-ui";
-
-type ServiceHealthStatus = "OPERATIONAL" | "DEGRADED" | "OUTAGE";
-
-interface ServiceItem {
-  id: string;
-  slug: string;
-  name: string;
-  endpointPath: string;
-  criticality: IncidentSeverity;
-  healthStatus: ServiceHealthStatus;
-  description: string;
-  updatedAt: string | Date;
-}
-
-const HEALTH_BADGE_CLASS: Record<ServiceHealthStatus, string> = {
-  OPERATIONAL: "bg-[var(--color-sage)] text-[var(--color-charcoal)]",
-  DEGRADED: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
-  OUTAGE: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
-};
-
-const CRITICALITIES: IncidentSeverity[] = ["P0", "P1", "P2", "P3"];
-const HEALTH_STATUSES: ServiceHealthStatus[] = [
-  "OPERATIONAL",
-  "DEGRADED",
-  "OUTAGE",
-];
+import { extractApiError,getAuthHeaders } from "@/lib/auth";
 
 interface NoticeBanner {
   tone: "success" | "error";
@@ -69,24 +34,11 @@ function ServicesRegistryContent() {
   const [reloadTick, setReloadTick] = useState(0);
   const [notice, setNotice] = useState<NoticeBanner | null>(null);
 
+  const [createFormVersion, setCreateFormVersion] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
-  const [newSlug, setNewSlug] = useState("");
-  const [newName, setNewName] = useState("");
-  const [newEndpointPath, setNewEndpointPath] = useState("");
-  const [newCriticality, setNewCriticality] = useState<IncidentSeverity>("P1");
-  const [newHealthStatus, setNewHealthStatus] =
-    useState<ServiceHealthStatus>("OPERATIONAL");
-  const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editEndpointPath, setEditEndpointPath] = useState("");
-  const [editCriticality, setEditCriticality] =
-    useState<IncidentSeverity>("P1");
-  const [editHealthStatus, setEditHealthStatus] =
-    useState<ServiceHealthStatus>("OPERATIONAL");
-  const [editDescription, setEditDescription] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   useEffect(() => {
@@ -101,7 +53,7 @@ function ServicesRegistryContent() {
 
         if (response.error || !response.data?.items) {
           setLoadError(
-            extractApiError(response.error, "Gagal memuat registri layanan."),
+            extractApiError(response.error, "Could not load the service registry."),
           );
           return;
         }
@@ -110,7 +62,7 @@ function ServicesRegistryContent() {
         setItems(response.data.items as ServiceItem[]);
       } catch {
         if (active) {
-          setLoadError("Tidak dapat terhubung ke server backend TRIASE.");
+          setLoadError("Could not reach the TRIASE server.");
         }
       } finally {
         if (active) {
@@ -131,31 +83,27 @@ function ServicesRegistryContent() {
     setReloadTick((prev) => prev + 1);
   };
 
-  const handleCreateSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleCreateSubmit = async (fields: ServiceFields, trimmedSlug: string) => {
     if (!isTechLead || isCreating) return;
 
-    const trimmedSlug = newSlug.trim().toLowerCase();
-    const trimmedName = newName.trim();
-    const trimmedEndpoint = newEndpointPath.trim();
-    const trimmedDesc = newDescription.trim();
+    const { name: trimmedName, endpointPath: trimmedEndpoint, description: trimmedDesc } = fields;
 
     if (trimmedSlug.length < 2) {
-      setNotice({ tone: "error", message: "Slug layanan minimal 2 karakter." });
+      setNotice({ tone: "error", message: "The service slug must be at least 2 characters." });
       return;
     }
     if (trimmedName.length < 2) {
-      setNotice({ tone: "error", message: "Nama layanan minimal 2 karakter." });
+      setNotice({ tone: "error", message: "The service name must be at least 2 characters." });
       return;
     }
     if (!trimmedEndpoint) {
-      setNotice({ tone: "error", message: "Endpoint path wajib diisi." });
+      setNotice({ tone: "error", message: "Enter an endpoint path." });
       return;
     }
     if (trimmedDesc.length < 2) {
       setNotice({
         tone: "error",
-        message: "Deskripsi layanan minimal 2 karakter.",
+        message: "The description must be at least 2 characters.",
       });
       return;
     }
@@ -167,11 +115,7 @@ function ServicesRegistryContent() {
       const response = await api.api.services.post(
         {
           slug: trimmedSlug,
-          name: trimmedName,
-          endpointPath: trimmedEndpoint,
-          criticality: newCriticality,
-          healthStatus: newHealthStatus,
-          description: trimmedDesc,
+          ...fields,
         },
         { headers: getAuthHeaders() },
       );
@@ -181,7 +125,7 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            `Layanan dengan slug "${trimmedSlug}" sudah terdaftar.`,
+            `A service with slug "${trimmedSlug}" already exists.`,
           ),
         });
         return;
@@ -192,28 +136,23 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Gagal menambahkan layanan baru.",
+            "Could not add the service.",
           ),
         });
         return;
       }
 
-      setNewSlug("");
-      setNewName("");
-      setNewEndpointPath("");
-      setNewCriticality("P1");
-      setNewHealthStatus("OPERATIONAL");
-      setNewDescription("");
+      setCreateFormVersion((version) => version + 1);
       setCreateOpen(false);
       setNotice({
         tone: "success",
-        message: `Layanan "${response.data.item.name}" (${response.data.item.slug}) berhasil ditambahkan ke registri.`,
+        message: `Services "${response.data.item.name}" (${response.data.item.slug}) was added to the registry.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {
       setNotice({
         tone: "error",
-        message: "Gagal menghubungi server saat menambah layanan.",
+        message: "Could not reach the server to add the service.",
       });
     } finally {
       setIsCreating(false);
@@ -222,29 +161,21 @@ function ServicesRegistryContent() {
 
   const startEditing = (item: ServiceItem) => {
     setEditingId(item.id);
-    setEditName(item.name);
-    setEditEndpointPath(item.endpointPath);
-    setEditCriticality(item.criticality);
-    setEditHealthStatus(item.healthStatus);
-    setEditDescription(item.description);
     setNotice(null);
   };
 
   const handleEditSubmit = async (
-    event: FormEvent<HTMLFormElement>,
+    fields: ServiceFields,
     serviceId: string,
   ) => {
-    event.preventDefault();
     if (!isTechLead || isSavingEdit) return;
 
-    const trimmedName = editName.trim();
-    const trimmedEndpoint = editEndpointPath.trim();
-    const trimmedDesc = editDescription.trim();
+    const { name: trimmedName, endpointPath: trimmedEndpoint, description: trimmedDesc } = fields;
 
     if (trimmedName.length < 2 || !trimmedEndpoint || trimmedDesc.length < 2) {
       setNotice({
         tone: "error",
-        message: "Nama, endpoint path, dan deskripsi layanan wajib diisi valid.",
+        message: "Enter a name and description of at least 2 characters and an endpoint path.",
       });
       return;
     }
@@ -254,13 +185,7 @@ function ServicesRegistryContent() {
 
     try {
       const response = await api.api.services({ id: serviceId }).patch(
-        {
-          name: trimmedName,
-          endpointPath: trimmedEndpoint,
-          criticality: editCriticality,
-          healthStatus: editHealthStatus,
-          description: trimmedDesc,
-        },
+        fields,
         { headers: getAuthHeaders() },
       );
 
@@ -269,7 +194,7 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Gagal memperbarui konfigurasi layanan.",
+            "Could not update the service.",
           ),
         });
         return;
@@ -278,13 +203,13 @@ function ServicesRegistryContent() {
       setEditingId(null);
       setNotice({
         tone: "success",
-        message: `Layanan "${response.data.item.name}" berhasil diperbarui.`,
+        message: `Service "${response.data.item.name}" was updated.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {
       setNotice({
         tone: "error",
-        message: "Gagal menghubungi server saat memperbarui layanan.",
+        message: "Could not reach the server to update the service.",
       });
     } finally {
       setIsSavingEdit(false);
@@ -297,38 +222,25 @@ function ServicesRegistryContent() {
   ).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-charcoal)] pb-6">
-        <div>
-          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-muted-on-light)]">
-            <span className="h-px w-6 bg-[var(--color-charcoal)]" aria-hidden="true" />
-            <span>TECHNICAL REGISTRY // 02</span>
-          </p>
-          <h1 className="m-0 font-sans text-[clamp(32px,4vw,52px)] font-[850] uppercase leading-[0.95] tracking-[-0.045em]">
-            Service Impact Registry
-          </h1>
-          <p className="mt-2.5 max-w-2xl font-mono text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-            Peta kritikalitas bisnis (`P0`–`P3`) dan kesehatan setiap layanan produksi yang menjadi acuan AI Agent saat menentukan prioritas insiden.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Service Impact Registry" description="Manage service criticality and health.">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase">
-            Layanan: {items.length} · P0: {p0Count} · Gangguan: {degradedOrOutageCount}
+            Services: {items.length} · P0: {p0Count} · Disruptions: {degradedOrOutageCount}
           </span>
 
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
+            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
           >
             <RefreshCw
               size={12}
               className={isLoading ? "animate-spin" : ""}
               aria-hidden="true"
             />
-            <span>Muat Ulang</span>
+            <span>Refresh</span>
           </button>
 
           {isTechLead && (
@@ -338,24 +250,24 @@ function ServicesRegistryContent() {
                 setCreateOpen((prev) => !prev);
                 setNotice(null);
               }}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.08em] shadow-[3px_3px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[4px_4px_0_var(--color-charcoal)] motion-reduce:transition-none"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] motion-reduce:transition-none"
             >
               {createOpen ? (
                 <X size={13} aria-hidden="true" />
               ) : (
                 <Plus size={13} aria-hidden="true" />
               )}
-              <span>{createOpen ? "Tutup Form" : "Tambah Layanan Baru"}</span>
+              <span>{createOpen ? "Close form" : "Add service"}</span>
             </button>
           )}
         </div>
-      </section>
+      </PageHeader>
 
       {!isTechLead && (
-        <div className="flex items-center gap-2.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] px-4 py-3 font-mono text-xs font-semibold shadow-[3px_3px_0_var(--color-charcoal)]">
+        <div className="flex items-center gap-2.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] px-4 py-3 font-mono text-xs font-semibold">
           <Lock size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
           <span>
-            Mode Baca Saja ({user.role}): penambahan dan pengubahan kritikalitas atau status registri layanan hanya diizinkan untuk role <strong>TECH_LEAD</strong>.
+            Read-only. Only Tech Leads can add or edit services.
           </span>
         </div>
       )}
@@ -363,7 +275,7 @@ function ServicesRegistryContent() {
       {notice && (
         <div
           role={notice.tone === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] px-4 py-3 font-mono text-xs font-semibold shadow-[4px_4px_0_var(--color-charcoal)] ${
+          className={`flex items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] px-4 py-3 font-mono text-xs font-semibold ${
             notice.tone === "success"
               ? "bg-[var(--color-sage)]"
               : "bg-[var(--color-dusty-rose)]"
@@ -380,7 +292,7 @@ function ServicesRegistryContent() {
           <button
             type="button"
             onClick={() => setNotice(null)}
-            aria-label="Tutup notifikasi"
+            aria-label="Dismiss notification"
             className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
           >
             <X size={12} />
@@ -388,424 +300,41 @@ function ServicesRegistryContent() {
         </div>
       )}
 
-      {isTechLead && createOpen && (
-        <form
-          onSubmit={handleCreateSubmit}
-          className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-5 shadow-[6px_6px_0_var(--color-charcoal)]"
-          noValidate
-        >
-          <div className="mb-4 flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2.5">
-            <span className="font-mono text-xs font-extrabold uppercase tracking-[0.12em]">
-              Tambah Layanan Baru ke Service Impact Registry
-            </span>
-            <span className="font-mono text-[10px] font-bold uppercase text-[var(--color-muted-on-light)]">
-              TECH_LEAD ONLY
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="svc-new-slug"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Slug Unik
-              </label>
-              <input
-                id="svc-new-slug"
-                type="text"
-                required
-                value={newSlug}
-                disabled={isCreating}
-                onChange={(e) => setNewSlug(e.target.value)}
-                placeholder="inventory-api"
-                className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-xs outline-none focus:bg-[var(--color-white)]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="svc-new-name"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Nama Layanan
-              </label>
-              <input
-                id="svc-new-name"
-                type="text"
-                required
-                value={newName}
-                disabled={isCreating}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Inventory API"
-                className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="svc-new-endpoint"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Endpoint Path
-              </label>
-              <input
-                id="svc-new-endpoint"
-                type="text"
-                required
-                value={newEndpointPath}
-                disabled={isCreating}
-                onChange={(e) => setNewEndpointPath(e.target.value)}
-                placeholder="/api/inventory"
-                className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-xs outline-none focus:bg-[var(--color-white)]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="svc-new-crit"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Criticality
-              </label>
-              <select
-                id="svc-new-crit"
-                value={newCriticality}
-                disabled={isCreating}
-                onChange={(e) =>
-                  setNewCriticality(e.target.value as IncidentSeverity)
-                }
-                className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs font-bold outline-none focus:bg-[var(--color-white)]"
-              >
-                {CRITICALITIES.map((crit) => (
-                  <option key={crit} value={crit}>
-                    {crit}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="svc-new-health"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Health Status Awal
-              </label>
-              <select
-                id="svc-new-health"
-                value={newHealthStatus}
-                disabled={isCreating}
-                onChange={(e) =>
-                  setNewHealthStatus(e.target.value as ServiceHealthStatus)
-                }
-                className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs font-bold outline-none focus:bg-[var(--color-white)]"
-              >
-                {HEALTH_STATUSES.map((hs) => (
-                  <option key={hs} value={hs}>
-                    {hs}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1 md:col-span-2 lg:col-span-3">
-              <label
-                htmlFor="svc-new-desc"
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
-              >
-                Deskripsi Dampak Bisnis & Tanggung Jawab
-              </label>
-              <textarea
-                id="svc-new-desc"
-                rows={2}
-                required
-                value={newDescription}
-                disabled={isCreating}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="Menangani reservasi stok barang sebelum order checkout dikonfirmasi."
-                className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs leading-relaxed outline-none focus:bg-[var(--color-white)]"
-              />
-            </div>
-          </div>
-
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              disabled={isCreating}
-              onClick={() => setCreateOpen(false)}
-              className="min-h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-4 font-mono text-[10px] font-bold uppercase"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={isCreating}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] shadow-[2px_2px_0_var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
-            >
-              {isCreating ? (
-                <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Plus size={13} aria-hidden="true" />
-              )}
-              <span>{isCreating ? "Menyimpan..." : "Simpan Layanan"}</span>
-            </button>
-          </div>
-        </form>
+      {isTechLead && (
+        <div hidden={!createOpen} className="border border-[var(--color-charcoal)] bg-white p-4 sm:p-5">
+          <ServiceForm key={createFormVersion} busy={isCreating} onSave={handleCreateSubmit} onCancel={() => setCreateOpen(false)} />
+        </div>
       )}
 
       {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
-        >
-          <div className="flex items-center gap-2 font-mono text-xs font-semibold">
-            <AlertCircle size={16} aria-hidden="true" />
-            <span>{loadError}</span>
-          </div>
+        <AlertBanner action={
           <button
             type="button"
             onClick={handleRefresh}
             className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
           >
-            Coba Lagi
+            Retry
           </button>
-        </div>
+        }>{loadError}</AlertBanner>
       )}
 
       {isLoading ? (
-        <div className="flex flex-col gap-3">
-          {[1, 2, 3, 4, 5].map((idx) => (
-            <div
-              key={idx}
-              className="h-24 animate-pulse rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
-            />
-          ))}
-        </div>
+        <LoadingSkeleton />
       ) : items.length === 0 ? (
-        <div className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-10 text-center font-mono text-xs font-bold uppercase">
-          Belum ada layanan terdaftar di Service Impact Registry.
-        </div>
+        <EmptyState title="No services registered" />
       ) : (
-        <div className="flex flex-col border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]">
-          {items.map((service, index) => {
-            const isEditing = editingId === service.id;
-
-            return (
-              <div
-                key={service.id}
-                className={`p-4 sm:p-5 ${
-                  index > 0 ? "border-t-2 border-[var(--color-charcoal)]" : ""
-                }`}
-              >
-                {isEditing ? (
-                  <form
-                    onSubmit={(event) => handleEditSubmit(event, service.id)}
-                    className="flex flex-col gap-3"
-                    noValidate
-                  >
-                    <div className="flex items-center justify-between border-b border-[var(--color-soft-gray)] pb-2">
-                      <span className="font-mono text-[11px] font-extrabold uppercase">
-                        Edit Layanan // {service.slug}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={isSavingEdit}
-                        onClick={() => setEditingId(null)}
-                        aria-label="Batal edit"
-                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor={`edit-name-${service.id}`}
-                          className="font-mono text-[9px] font-bold uppercase"
-                        >
-                          Nama Layanan
-                        </label>
-                        <input
-                          id={`edit-name-${service.id}`}
-                          type="text"
-                          value={editName}
-                          disabled={isSavingEdit}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="h-9 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor={`edit-endpoint-${service.id}`}
-                          className="font-mono text-[9px] font-bold uppercase"
-                        >
-                          Endpoint Path
-                        </label>
-                        <input
-                          id={`edit-endpoint-${service.id}`}
-                          type="text"
-                          value={editEndpointPath}
-                          disabled={isSavingEdit}
-                          onChange={(e) => setEditEndpointPath(e.target.value)}
-                          className="h-9 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs outline-none focus:bg-[var(--color-white)]"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor={`edit-crit-${service.id}`}
-                          className="font-mono text-[9px] font-bold uppercase"
-                        >
-                          Criticality
-                        </label>
-                        <select
-                          id={`edit-crit-${service.id}`}
-                          value={editCriticality}
-                          disabled={isSavingEdit}
-                          onChange={(e) =>
-                            setEditCriticality(e.target.value as IncidentSeverity)
-                          }
-                          className="h-9 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs font-bold outline-none focus:bg-[var(--color-white)]"
-                        >
-                          {CRITICALITIES.map((crit) => (
-                            <option key={crit} value={crit}>
-                              {crit}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor={`edit-health-${service.id}`}
-                          className="font-mono text-[9px] font-bold uppercase"
-                        >
-                          Health Status
-                        </label>
-                        <select
-                          id={`edit-health-${service.id}`}
-                          value={editHealthStatus}
-                          disabled={isSavingEdit}
-                          onChange={(e) =>
-                            setEditHealthStatus(
-                              e.target.value as ServiceHealthStatus,
-                            )
-                          }
-                          className="h-9 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs font-bold outline-none focus:bg-[var(--color-white)]"
-                        >
-                          {HEALTH_STATUSES.map((hs) => (
-                            <option key={hs} value={hs}>
-                              {hs}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2 lg:col-span-4">
-                        <label
-                          htmlFor={`edit-desc-${service.id}`}
-                          className="font-mono text-[9px] font-bold uppercase"
-                        >
-                          Deskripsi
-                        </label>
-                        <textarea
-                          id={`edit-desc-${service.id}`}
-                          rows={2}
-                          value={editDescription}
-                          disabled={isSavingEdit}
-                          onChange={(e) => setEditDescription(e.target.value)}
-                          className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs outline-none focus:bg-[var(--color-white)]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        disabled={isSavingEdit}
-                        onClick={() => setEditingId(null)}
-                        className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSavingEdit}
-                        className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-extrabold uppercase shadow-[2px_2px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65"
-                      >
-                        {isSavingEdit ? (
-                          <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Save size={12} aria-hidden="true" />
-                        )}
-                        <span>{isSavingEdit ? "Menyimpan..." : "Simpan Perubahan"}</span>
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
-                    <div className="min-w-0">
-                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                        <span
-                          className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${SEVERITY_BADGE_CLASS[service.criticality]}`}
-                        >
-                          {service.criticality}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${HEALTH_BADGE_CLASS[service.healthStatus]}`}
-                        >
-                          {service.healthStatus === "OPERATIONAL" ? (
-                            <CheckCircle2 size={11} aria-hidden="true" />
-                          ) : (
-                            <AlertTriangle size={11} aria-hidden="true" />
-                          )}
-                          <span>{service.healthStatus}</span>
-                        </span>
-                        <code className="border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 py-0.5 font-mono text-[10px] font-bold">
-                          {service.slug}
-                        </code>
-                        <code className="bg-[var(--color-soft-gray)] px-2 py-0.5 font-mono text-[10px] font-semibold">
-                          {service.endpointPath}
-                        </code>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Server size={14} strokeWidth={2} aria-hidden="true" />
-                        <h2 className="m-0 font-sans text-base font-extrabold">
-                          {service.name}
-                        </h2>
-                      </div>
-
-                      <p className="mt-1 mb-0 max-w-3xl text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-                        {service.description}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-col lg:items-end">
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                        <Clock size={11} aria-hidden="true" />
-                        <span>Diperbarui {formatTimestamp(service.updatedAt)}</span>
-                      </span>
-
-                      {isTechLead && (
-                        <button
-                          type="button"
-                          onClick={() => startEditing(service)}
-                          className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-powder-blue)]"
-                        >
-                          <Pencil size={11} aria-hidden="true" />
-                          <span>Edit</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="flex flex-col border border-[var(--color-charcoal)] bg-[var(--color-white)]">
+          {items.map((service) => (
+            <div key={service.id} className="min-w-0 border-b border-[var(--color-charcoal)]/30 p-4 last:border-b-0 sm:p-5">
+              {editingId === service.id && isTechLead ? (
+                <ServiceForm service={service} busy={isSavingEdit}
+                  onSave={(fields) => handleEditSubmit(fields, service.id)}
+                  onCancel={() => setEditingId(null)} />
+              ) : (
+                <ServiceRow service={service} isTechLead={isTechLead} onEdit={() => startEditing(service)} />
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

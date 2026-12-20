@@ -3,32 +3,30 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowLeft,
-  BellRing,
-  Check,
-  Clock,
-  GitCommitHorizontal,
-  Loader2,
-  Mail,
-  Server,
-  Terminal,
-  X,
+AlertCircle,
+AlertTriangle,
+ArrowLeft,
+BellRing,
+Check,
+Clock,
+GitCommitHorizontal,
+Loader2,
+Mail,
+Server,X
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import {
-  ESCALATION_SOURCE_LABEL,
-  SEVERITY_BADGE_CLASS,
-  SLA_BADGE_CLASS,
-  SLA_STATE_LABEL,
-  STATUS_BADGE_CLASS,
-  formatRemainingDuration,
-  formatTimestamp,
-  type SlaState,
+ESCALATION_SOURCE_LABEL,
+SEVERITY_BADGE_CLASS,
+SLA_BADGE_CLASS,
+SLA_STATE_LABEL,
+STATUS_BADGE_CLASS,
+formatRemainingDuration,
+formatTimestamp,
+type SlaState,
 } from "@/lib/incident-ui";
-import type { IncidentDetail, LiveEscalationOverride } from "./types";
+import type { IncidentDetail,LiveEscalationOverride } from "./types";
 
 interface IncidentHeaderProps {
   incident: IncidentDetail;
@@ -137,7 +135,7 @@ export function IncidentHeader({
     if (trimmed.length < 3) {
       setFeedback({
         tone: "error",
-        message: "Alasan eskalasi minimal 3 karakter.",
+        message: "The escalation reason must be at least 3 characters.",
       });
       return;
     }
@@ -157,7 +155,7 @@ export function IncidentHeader({
           tone: "info",
           message: extractApiError(
             response.error,
-            "Insiden ini sudah dieskalasi sebelumnya. Memuat data terbaru...",
+            "This incident was already escalated. Refreshing details…",
           ),
         });
         onReload();
@@ -169,7 +167,7 @@ export function IncidentHeader({
           tone: "error",
           message: extractApiError(
             response.error,
-            "Gagal melakukan eskalasi insiden.",
+            "Could not escalate the incident.",
           ),
         });
         return;
@@ -177,22 +175,22 @@ export function IncidentHeader({
 
       const emailInfo = response.data.alertEmail;
       const emailDetail = emailInfo?.sent
-        ? "Email peringatan ke Tech Lead berhasil dikirim."
+        ? "Alert email sent to the Tech Lead."
         : emailInfo?.error
-          ? `Eskalasi tercatat di DB, namun email peringatan gagal: ${emailInfo.error}`
-          : "Eskalasi tercatat di DB.";
+          ? `Escalation recorded. Alert email failed: ${emailInfo.error}`
+          : "Escalation recorded.";
 
       setEscalateFormOpen(false);
       setEscalationReason("");
       setFeedback({
         tone: "success",
-        message: `Insiden berhasil dieskalasi ke Tech Lead. ${emailDetail}`,
+        message: `The incident was escalated to the Tech Lead. ${emailDetail}`,
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Tidak dapat terhubung ke server saat melakukan eskalasi.",
+        message: "Could not reach the server to escalate the incident.",
       });
     } finally {
       setIsEscalating(false);
@@ -204,22 +202,22 @@ export function IncidentHeader({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/incidents"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-sage)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline transition-colors duration-120 ease-out hover:bg-[var(--color-sage)] motion-reduce:transition-none"
         >
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-          <span>Kembali ke Incident Inbox</span>
+          <span>Back to Incident Inbox</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className={`inline-flex items-center gap-2 rounded-none border-2 border-[var(--color-charcoal)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] shadow-[3px_3px_0_var(--color-charcoal)] ${SLA_BADGE_CLASS[liveSla.state]}`}
+            className={`inline-flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] ${SLA_BADGE_CLASS[liveSla.state]}`}
             aria-live="off"
           >
             <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
             <span>{SLA_STATE_LABEL[liveSla.state]}</span>
             <span className="border-l border-[var(--color-charcoal)] pl-2">
               {liveSla.state === "MET"
-                ? `TARGET ${incident.sla.targetMinutes}M TERPENUHI`
+                ? `TARGET ${incident.sla.targetMinutes}M TARGET MET`
                 : formatRemainingDuration(liveSla.remainingSeconds)}
             </span>
           </div>
@@ -231,10 +229,10 @@ export function IncidentHeader({
                 setEscalateFormOpen((prev) => !prev);
                 setFeedback(null);
               }}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[3px_3px_0_var(--color-charcoal)] transition-[transform,box-shadow] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--color-charcoal)] motion-reduce:transition-none"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none"
             >
               <BellRing size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>Eskalasi ke Tech Lead</span>
+              <span>Escalate to Tech Lead</span>
             </button>
           )}
         </div>
@@ -243,16 +241,16 @@ export function IncidentHeader({
       {effectiveEscalation && (
         <div
           role="alert"
-          className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4 shadow-[5px_5px_0_var(--color-charcoal)]"
+          className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-[0.1em]">
               <AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" />
               <span>
-                ESKALASI AKTIF //{" "}
+                ACTIVE ESCALATION //{" "}
                 {effectiveEscalation.escalationSource
                   ? ESCALATION_SOURCE_LABEL[effectiveEscalation.escalationSource]
-                  : "ESKALASI"}
+                  : "ESCALATION"}
               </span>
             </div>
             <span className="font-mono text-[10px] font-bold uppercase">
@@ -269,8 +267,8 @@ export function IncidentHeader({
               <Mail size={11} aria-hidden="true" />
               <span>
                 {effectiveEscalation.alertEmailSent
-                  ? "Email peringatan ke Tech Lead terkirim."
-                  : `Email peringatan belum terkirim: ${effectiveEscalation.alertEmailError ?? "tidak diketahui"}`}
+                  ? "Alert email sent to the Tech Lead."
+                  : `Alert email pending: ${effectiveEscalation.alertEmailError ?? "unknown error"}`}
               </span>
             </div>
           )}
@@ -280,17 +278,17 @@ export function IncidentHeader({
       {escalateFormOpen && canEscalateManually && (
         <form
           onSubmit={handleEscalateSubmit}
-          className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
+          className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4"
           noValidate
         >
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
-              Form Eskalasi Manual ke Tech Lead
+              Manual escalation
             </span>
             <button
               type="button"
               onClick={() => setEscalateFormOpen(false)}
-              aria-label="Tutup form eskalasi"
+              aria-label="Close escalation form"
               className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
             >
               <X size={12} />
@@ -302,21 +300,21 @@ export function IncidentHeader({
               value={escalationReason}
               onChange={(e) => setEscalationReason(e.target.value)}
               disabled={isEscalating}
-              placeholder="Jelaskan urgensi eskalasi (minimal 3 karakter)..."
-              aria-label="Alasan eskalasi"
+              placeholder="Explain why this incident needs escalation."
+              aria-label="Escalation reason"
               className="h-10 min-w-0 flex-1 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
             />
             <button
               type="submit"
               disabled={isEscalating}
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] shadow-[2px_2px_0_var(--color-dusty-rose)] disabled:cursor-wait disabled:opacity-65"
+              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-65"
             >
               {isEscalating ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden="true" />
               ) : (
                 <BellRing size={13} aria-hidden="true" />
               )}
-              <span>{isEscalating ? "Mengirim..." : "Kirim Eskalasi"}</span>
+              <span>{isEscalating ? "Sending…" : "Escalate incident"}</span>
             </button>
           </div>
         </form>
@@ -325,7 +323,7 @@ export function IncidentHeader({
       {feedback && (
         <div
           role={feedback.tone === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] px-3.5 py-2.5 font-mono text-[11px] font-semibold shadow-[3px_3px_0_var(--color-charcoal)] ${
+          className={`flex items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] px-3.5 py-2.5 font-mono text-[11px] font-semibold ${
             feedback.tone === "success"
               ? "bg-[var(--color-sage)]"
               : feedback.tone === "info"
@@ -344,7 +342,7 @@ export function IncidentHeader({
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            aria-label="Tutup pesan"
+            aria-label="Dismiss message"
             className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
           >
             <X size={12} />
@@ -352,7 +350,7 @@ export function IncidentHeader({
         </div>
       )}
 
-      <div className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-5 shadow-[6px_6px_0_var(--color-charcoal)] sm:p-6">
+      <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-2.5 py-1 font-mono text-xs font-extrabold tracking-[0.08em] text-[var(--color-paper)]">
             {incident.code}
@@ -372,23 +370,20 @@ export function IncidentHeader({
           </span>
         </div>
 
-        <h1 className="m-0 font-sans text-[clamp(22px,2.8vw,34px)] font-[850] leading-[1.1] tracking-[-0.03em]">
+        <h1 className="m-0 font-sans text-2xl sm:text-3xl font-[850] leading-[1.1] tracking-[-0.03em] wrap-anywhere">
           {incident.title}
         </h1>
 
-        <p className="mt-2.5 mb-0 max-w-4xl text-sm leading-relaxed text-[var(--color-muted-on-light)]">
-          {incident.description}
-        </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-[var(--color-charcoal)] pt-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[var(--color-charcoal)] pt-3 sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
             <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Layanan Terdampak
+              Affected service
             </span>
             <strong className="mt-1 flex items-center gap-1.5 font-mono text-xs font-bold">
               <Server size={12} aria-hidden="true" />
               <span className="truncate">
-                {incident.service ? incident.service.name : "Belum terpetakan"}
+                {incident.service ? incident.service.name : "Unmapped"}
               </span>
             </strong>
             {incident.service && (
@@ -406,20 +401,20 @@ export function IncidentHeader({
               {incident.affectedRequests}
             </strong>
             <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Request gagal tercatat
+              Recorded failed requests
             </span>
           </div>
 
           <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
             <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Commit Terkorelasi
+              Correlated commit
             </span>
             <strong className="mt-1 flex items-center gap-1 font-mono text-xs font-bold">
-              <GitCommitHorizontal size={13} aria-hidden="true" />
-              <span>{incident.commitSha ?? "—"}</span>
+              <GitCommitHorizontal size={13} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">{incident.commitSha ?? "—"}</span>
             </strong>
             <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Repositori sandbox
+              Sandbox repository
             </span>
           </div>
 
@@ -431,37 +426,23 @@ export function IncidentHeader({
               {incident.confidence !== null ? `${incident.confidence}%` : "—"}
             </strong>
             <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Skor sintesis bukti
+              Confidence in the diagnosis
             </span>
           </div>
 
           <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
             <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Target SLA ({incident.severity})
+              SLA target ({incident.severity})
             </span>
             <strong className="mt-1 block font-mono text-xs font-bold">
-              {incident.sla.targetMinutes} Menit
+              {incident.sla.targetMinutes} minutes
             </strong>
             <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Masuk {formatTimestamp(incident.createdAt)}
+              Reported {formatTimestamp(incident.createdAt)}
             </span>
           </div>
         </div>
 
-        {incident.stackTrace && (
-          <div className="mt-5">
-            <div className="flex items-center justify-between border border-b-0 border-[var(--color-charcoal)] bg-[var(--color-soft-gray)] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
-              <span className="inline-flex items-center gap-1.5">
-                <Terminal size={12} aria-hidden="true" />
-                <span>Raw Stack Trace Forensik</span>
-              </span>
-              <span>READ-ONLY EVIDENCE</span>
-            </div>
-            <pre className="m-0 overflow-x-auto rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-4 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
-              <code>{incident.stackTrace}</code>
-            </pre>
-          </div>
-        )}
       </div>
     </section>
   );

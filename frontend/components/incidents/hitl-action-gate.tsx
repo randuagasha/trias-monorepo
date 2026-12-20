@@ -2,36 +2,36 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  FileText,
-  GitBranch,
-  Globe,
-  Loader2,
-  Lock,
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  X,
-  XCircle,
+AlertCircle,
+AlertTriangle,
+Check,
+CheckCircle2,
+Copy,
+ExternalLink,
+Eye,
+EyeOff,
+FileText,
+GitBranch,
+Globe,
+Loader2,
+Lock,
+Mail,
+ShieldCheck,
+Sparkles,
+X,
+XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
 import { formatTimestamp } from "@/lib/incident-ui";
 import type {
-  ApprovalActionError,
-  ApprovalActionsConfig,
-  ApprovalExternalRefs,
-  ApprovalRequestItem,
-  ApprovalStatus,
-  IncidentDetail,
+ApprovalActionError,
+ApprovalActionsConfig,
+ApprovalExternalRefs,
+ApprovalRequestItem,
+ApprovalStatus,
+IncidentDetail,
 } from "./types";
 
 interface HitlActionGateProps {
@@ -103,6 +103,7 @@ function HitlWorkspaceInner({
   const [clientEmailDraft, setClientEmailDraft] = useState(
     approval.clientEmailDraft,
   );
+  const [activeDraft, setActiveDraft] = useState(0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
   const [isApproving, setIsApproving] = useState(false);
@@ -149,7 +150,7 @@ function HitlWorkspaceInner({
       typeof navigator.clipboard.writeText !== "function"
     ) {
       setPromptCopyError(
-        "Browser tidak mengizinkan akses clipboard. Buka preview lalu salin teks secara manual.",
+        "Clipboard access is unavailable. Open the preview to copy the text.",
       );
       return;
     }
@@ -166,7 +167,7 @@ function HitlWorkspaceInner({
       }, 2000);
     } catch {
       setPromptCopyError(
-        "Akses clipboard diblokir oleh browser. Gunakan Lihat Preview untuk menyalin secara manual.",
+        "Clipboard access was blocked. Open the preview to copy the text.",
       );
     }
   };
@@ -181,7 +182,7 @@ function HitlWorkspaceInner({
     if (trimmedRecipient && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedRecipient)) {
       setFeedback({
         tone: "error",
-        message: "Format email penerima klien opsional tidak valid.",
+        message: "Enter a valid recipient email address.",
       });
       return;
     }
@@ -210,7 +211,7 @@ function HitlWorkspaceInner({
           tone: "info",
           message: extractApiError(
             response.error,
-            "Permintaan persetujuan sudah diproses atau sedang dieksekusi.",
+            "This approval is already processing or complete.",
           ),
         });
         onReload();
@@ -226,7 +227,7 @@ function HitlWorkspaceInner({
           tone: "error",
           message: extractApiError(
             response.error,
-            "Gagal mengeksekusi aksi persetujuan.",
+            "Could not execute the approved actions.",
           ),
         });
         onReload();
@@ -244,14 +245,14 @@ function HitlWorkspaceInner({
         tone: returnedErrors.length > 0 ? "info" : "success",
         message:
           returnedErrors.length > 0
-            ? "Persetujuan dieksekusi (status MITIGATED), namun beberapa aksi eksternal mengalami kegagalan parsial."
-            : "Persetujuan berhasil dieksekusi. Status insiden berubah menjadi MITIGATED.",
+            ? "The incident was mitigated. Some external actions failed."
+            : "Approved actions completed. The incident is mitigated.",
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Gagal menghubungi server saat mengeksekusi approval.",
+        message: "Could not reach the server to execute the approval.",
       });
     } finally {
       setIsApproving(false);
@@ -266,7 +267,7 @@ function HitlWorkspaceInner({
     if (trimmedReason.length < 3) {
       setFeedback({
         tone: "error",
-        message: "Alasan penolakan minimal 3 karakter.",
+        message: "The rejection reason must be at least 3 characters.",
       });
       return;
     }
@@ -287,7 +288,7 @@ function HitlWorkspaceInner({
           tone: "info",
           message: extractApiError(
             response.error,
-            "Permintaan persetujuan sudah diproses sebelumnya.",
+            "This approval was already processed.",
           ),
         });
         onReload();
@@ -299,7 +300,7 @@ function HitlWorkspaceInner({
           tone: "error",
           message: extractApiError(
             response.error,
-            "Gagal menolak permintaan persetujuan.",
+            "Could not reject the approval request.",
           ),
         });
         return;
@@ -310,13 +311,13 @@ function HitlWorkspaceInner({
       setFeedback({
         tone: "info",
         message:
-          "Paket aksi ditolak (status REJECTED). Tim dapat menjalankan Investigasi Ulang.",
+          "Actions rejected. The team can investigate the incident again.",
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Gagal menghubungi server saat menolak approval.",
+        message: "Could not reach the server to reject the approval.",
       });
     } finally {
       setIsRejecting(false);
@@ -324,22 +325,22 @@ function HitlWorkspaceInner({
   };
 
   return (
-    <section className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] p-4 shadow-[6px_6px_0_var(--color-charcoal)] sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-charcoal)] pb-3">
+    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-charcoal)] pb-3">
         <div className="flex items-center gap-2.5">
           <ShieldCheck size={18} strokeWidth={2.2} aria-hidden="true" />
           <div>
             <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              02 // Human-in-the-Loop (HITL) Action Gate
+              Review and decide
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              Seluruh write tools (GitHub Issue, Status Page, Resend Email) terkunci hingga disetujui TECH_LEAD
+              A Tech Lead must approve external actions
             </span>
           </div>
         </div>
 
         <span
-          className={`rounded-none border-2 border-[var(--color-charcoal)] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] ${APPROVAL_STATUS_STYLE[approval.status]}`}
+          className={`rounded-none border border-[var(--color-charcoal)] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] ${APPROVAL_STATUS_STYLE[approval.status]}`}
         >
           APPROVAL: {approval.status}
         </span>
@@ -348,7 +349,7 @@ function HitlWorkspaceInner({
       {feedback && (
         <div
           role={feedback.tone === "error" ? "alert" : "status"}
-          className={`mb-4 flex items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] px-3.5 py-2.5 font-mono text-xs font-semibold shadow-[3px_3px_0_var(--color-charcoal)] ${
+          className={`mb-4 flex items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] px-3.5 py-2.5 font-mono text-xs font-semibold ${
             feedback.tone === "success"
               ? "bg-[var(--color-sage)]"
               : feedback.tone === "info"
@@ -367,7 +368,7 @@ function HitlWorkspaceInner({
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            aria-label="Tutup notifikasi"
+            aria-label="Dismiss notification"
             className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
           >
             <X size={12} />
@@ -375,11 +376,10 @@ function HitlWorkspaceInner({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[0.9fr_1.3fr_0.85fr]">
-        {/* PANEL 1: BUKTI & DIAGNOSIS */}
-        <div className="flex flex-col gap-3.5 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
+        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-            <span>Panel 01 // Bukti & Diagnosis</span>
+            <span>Diagnosis</span>
             <span>{incident.severity}</span>
           </div>
 
@@ -388,7 +388,7 @@ function HitlWorkspaceInner({
               Root Cause Analysis
             </span>
             <p className="mt-1 mb-0 rounded-none border-l-4 border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs leading-relaxed">
-              {incident.rootCause ?? "Ringkasan akar masalah belum tersedia."}
+              {incident.rootCause ?? "No root cause summary is available."}
             </p>
           </div>
 
@@ -416,30 +416,30 @@ function HitlWorkspaceInner({
               <span className="block font-mono text-[9px] font-bold uppercase text-[var(--color-muted-on-light)]">
                 Commit SHA
               </span>
-              <strong className="mt-0.5 block font-mono text-sm font-extrabold">
+              <strong className="mt-0.5 block font-mono text-sm font-extrabold wrap-anywhere">
                 {incident.commitSha ?? "—"}
               </strong>
               <span className="mt-1 block truncate font-mono text-[10px] text-[var(--color-muted-on-light)]">
-                {incident.service ? incident.service.slug : "Tanpa layanan"}
+                {incident.service ? incident.service.slug : "Unmapped service"}
               </span>
             </div>
           </div>
 
           <div>
             <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Proposed Patch / Remediasi
+              Proposed patch
             </span>
-            <pre className="mt-1 mb-0 overflow-x-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
-              <code>{incident.proposedPatch ?? "Belum ada usulan patch."}</code>
+            <pre className="min-w-0 max-w-full mt-1 mb-0 overflow-x-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
+              <code>{incident.proposedPatch ?? "No patch has been proposed."}</code>
             </pre>
           </div>
 
           {hasFixPromptData && (
-            <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 shadow-[3px_3px_0_var(--color-charcoal)]">
+            <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
                   <Sparkles size={11} aria-hidden="true" />
-                  <span>Prompt Fix Siap Pakai (Coding Agent)</span>
+                  <span>Coding Agent Fix Prompt</span>
                 </span>
                 <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
                   READ-ONLY
@@ -450,7 +450,7 @@ function HitlWorkspaceInner({
                 <button
                   type="button"
                   onClick={handleCopyFixPrompt}
-                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none ${
+                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none ${
                     promptCopied
                       ? "bg-[var(--color-sage)]"
                       : "bg-[var(--color-white)] hover:bg-[var(--color-sage)]"
@@ -461,14 +461,14 @@ function HitlWorkspaceInner({
                   ) : (
                     <Copy size={12} aria-hidden="true" />
                   )}
-                  <span>{promptCopied ? "Tersalin!" : "Salin Prompt Fix"}</span>
+                  <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPromptPreviewOpen((prev) => !prev)}
                   aria-expanded={promptPreviewOpen}
-                  className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-powder-blue)]"
+                  className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-powder-blue)]"
                 >
                   {promptPreviewOpen ? (
                     <EyeOff size={12} aria-hidden="true" />
@@ -476,7 +476,7 @@ function HitlWorkspaceInner({
                     <Eye size={12} aria-hidden="true" />
                   )}
                   <span>
-                    {promptPreviewOpen ? "Sembunyikan Preview" : "Lihat Preview"}
+                    {promptPreviewOpen ? "Hide preview" : "Show preview"}
                   </span>
                 </button>
               </div>
@@ -492,22 +492,20 @@ function HitlWorkspaceInner({
               )}
 
               {promptPreviewOpen && (
-                <pre className="mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
+                <pre className="min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
                   <code>{fixPromptText}</code>
                 </pre>
               )}
             </div>
           )}
         </div>
-
-        {/* PANEL 2: TOGGLE & EDITOR DRAF */}
-        <div className="flex flex-col gap-3.5 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]">
+        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-            <span>Panel 02 // Toggle & Draf Aksi Eksternal</span>
+            <span>External action drafts</span>
             <span>{canEdit ? "EDITABLE" : "READ-ONLY"}</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="flex flex-wrap gap-2">
             <label
               className={`flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${
                 actionsConfig.createGithubIssue
@@ -574,17 +572,48 @@ function HitlWorkspaceInner({
                 className="h-4 w-4 accent-[var(--color-charcoal)]"
               />
               <Mail size={12} aria-hidden="true" />
-              <span>Email Klien</span>
+              <span>Client Email</span>
             </label>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30" role="tablist" aria-label="Action drafts">
+            {["GitHub Issue", "Status Page", "Client Email"].map((label, index, tabs) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                id={`draft-tab-${index}`}
+                aria-selected={index === activeDraft}
+                aria-controls={`draft-panel-${index}`}
+                tabIndex={index === activeDraft ? 0 : -1}
+                onClick={() => setActiveDraft(index)}
+                onKeyDown={(event) => {
+                  let nextIndex: number;
+                  switch (event.key) {
+                    case "ArrowRight": nextIndex = (index + 1) % tabs.length; break;
+                    case "ArrowLeft": nextIndex = (index + tabs.length - 1) % tabs.length; break;
+                    case "Home": nextIndex = 0; break;
+                    case "End": nextIndex = tabs.length - 1; break;
+                    default: return;
+                  }
+                  event.preventDefault();
+                  setActiveDraft(nextIndex);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+                }}
+                className="min-h-9 border-b border-transparent px-2.5 text-xs font-semibold aria-selected:border-[var(--color-charcoal)] aria-selected:bg-[var(--color-sage)]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div id="draft-panel-0" role="tabpanel" aria-labelledby="draft-tab-0" hidden={activeDraft !== 0}
+            className="space-y-3">
             <div>
               <label
                 htmlFor="hitl-gh-title"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Judul GitHub Issue
+                Issue title
               </label>
               <input
                 id="hitl-gh-title"
@@ -601,7 +630,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-gh-body"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Isi GitHub Issue (Markdown)
+                Issue body (Markdown)
               </label>
               <textarea
                 id="hitl-gh-body"
@@ -613,12 +642,14 @@ function HitlWorkspaceInner({
               />
             </div>
 
-            <div>
+          </div>
+
+          <div id="draft-panel-1" role="tabpanel" aria-labelledby="draft-tab-1" hidden={activeDraft !== 1}>
               <label
                 htmlFor="hitl-status-draft"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Draf Status Page Publik (/status)
+                Public status update
               </label>
               <textarea
                 id="hitl-status-draft"
@@ -630,13 +661,13 @@ function HitlWorkspaceInner({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div id="draft-panel-2" role="tabpanel" aria-labelledby="draft-tab-2" hidden={activeDraft !== 2} className="space-y-3">
               <div className="sm:col-span-2">
                 <label
                   htmlFor="hitl-email-draft"
                   className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
                 >
-                  Draf Email Klien
+                  Client email draft
                 </label>
                 <textarea
                   id="hitl-email-draft"
@@ -653,7 +684,7 @@ function HitlWorkspaceInner({
                   htmlFor="hitl-email-recipient"
                   className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
                 >
-                  Email Penerima Klien (Opsional — default dari server env)
+                  Recipient email (optional)
                 </label>
                 <input
                   id="hitl-email-recipient"
@@ -665,15 +696,12 @@ function HitlWorkspaceInner({
                   className="h-9 w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
                 />
               </div>
-            </div>
           </div>
         </div>
-
-        {/* PANEL 3: KEPUTUSAN & OTORITAS */}
-        <div className="flex flex-col justify-between gap-4 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]">
+        <div className="flex flex-col justify-between gap-4 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-              <span>Panel 03 // Otoritas Keputusan</span>
+              <span>Decision</span>
               <span>{userRole}</span>
             </div>
 
@@ -681,10 +709,10 @@ function HitlWorkspaceInner({
               <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 font-mono text-[11px] leading-relaxed">
                 <div className="mb-1 flex items-center gap-1.5 font-bold uppercase">
                   <Lock size={13} aria-hidden="true" />
-                  <span>Akses Terkunci (Khusus TECH_LEAD)</span>
+                  <span>Tech Lead approval required</span>
                 </div>
                 <p className="m-0 text-[var(--color-muted-on-light)]">
-                  Anda masuk sebagai <strong>DEVELOPER</strong>. Anda dapat memeriksa seluruh bukti dan draf, tetapi eksekusi persetujuan atau penolakan aksi eksternal hanya diizinkan untuk <strong>TECH_LEAD</strong>.
+                  You are signed in as <strong>DEVELOPER</strong>. You can review the evidence and drafts. Decisions require <strong>TECH_LEAD</strong>.
                 </p>
               </div>
             )}
@@ -695,12 +723,12 @@ function HitlWorkspaceInner({
                   type="button"
                   disabled={!isTechLead || isBusy}
                   onClick={handleApprove}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[11px] font-extrabold uppercase tracking-[0.1em] shadow-[3px_3px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[4px_4px_0_var(--color-charcoal)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none motion-reduce:transition-none"
+                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[11px] font-extrabold uppercase tracking-[0.1em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none motion-reduce:transition-none"
                 >
                   <span>
                     {isApproving
-                      ? "Mengeksekusi Aksi..."
-                      : "Approve & Eksekusi"}
+                      ? "Executing actions…"
+                      : "Approve and execute"}
                   </span>
                   {isApproving ? (
                     <Loader2 size={15} className="animate-spin" aria-hidden="true" />
@@ -715,9 +743,9 @@ function HitlWorkspaceInner({
                   type="button"
                   disabled={!isTechLead || isBusy}
                   onClick={() => setRejectFormOpen((prev) => !prev)}
-                  className="inline-flex min-h-10 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] shadow-[2px_2px_0_var(--color-charcoal)] disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none"
+                  className="inline-flex min-h-10 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none"
                 >
-                  <span>Tolak Paket Aksi</span>
+                  <span>Reject actions</span>
                   {isTechLead ? (
                     <XCircle size={14} aria-hidden="true" />
                   ) : (
@@ -735,7 +763,7 @@ function HitlWorkspaceInner({
                       htmlFor="hitl-reject-reason"
                       className="font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
                     >
-                      Alasan Penolakan (Min. 3 karakter)
+                      Rejection reason (at least 3 characters)
                     </label>
                     <textarea
                       id="hitl-reject-reason"
@@ -743,7 +771,7 @@ function HitlWorkspaceInner({
                       value={rejectionReason}
                       disabled={isRejecting}
                       onChange={(e) => setRejectionReason(e.target.value)}
-                      placeholder="Contoh: Perlu verifikasi ulang korelasi commit sebelum publikasi ke klien..."
+                      placeholder="Explain what the team should verify before resubmitting."
                       className="w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-2 text-xs outline-none"
                     />
                     <div className="flex items-center gap-2">
@@ -755,7 +783,7 @@ function HitlWorkspaceInner({
                         {isRejecting && (
                           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                         )}
-                        <span>{isRejecting ? "Menolak..." : "Konfirmasi Tolak"}</span>
+                        <span>{isRejecting ? "Menolak..." : "Confirm rejection"}</span>
                       </button>
                       <button
                         type="button"
@@ -763,7 +791,7 @@ function HitlWorkspaceInner({
                         onClick={() => setRejectFormOpen(false)}
                         className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase"
                       >
-                        Batal
+                        Cancel
                       </button>
                     </div>
                   </form>
@@ -773,7 +801,7 @@ function HitlWorkspaceInner({
 
             {approval.status === "REJECTED" && approval.rejectionReason && (
               <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 font-mono text-[11px]">
-                <strong className="block uppercase">Alasan Penolakan</strong>
+                <strong className="block uppercase">Rejection reason</strong>
                 <p className="mt-1 mb-0">{approval.rejectionReason}</p>
               </div>
             )}
@@ -784,7 +812,7 @@ function HitlWorkspaceInner({
                 effectiveExternalRefs.clientEmailId) && (
                 <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3">
                   <span className="mb-2 block font-mono text-[9px] font-extrabold uppercase tracking-[0.12em]">
-                    Bukti Eksekusi Eksternal (External Refs)
+                    External results
                   </span>
                   <ul className="m-0 flex list-none flex-col gap-2 p-0 font-mono text-[11px]">
                     {effectiveExternalRefs.githubIssueUrl && (
@@ -806,7 +834,7 @@ function HitlWorkspaceInner({
                     {effectiveExternalRefs.statusUpdateId && (
                       <li className="flex items-center justify-between gap-2 border-b border-[rgba(52,58,54,0.25)] pb-1.5">
                         <span className="font-bold">Status Update ID</span>
-                        <code className="max-w-[130px] truncate">
+                        <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
                           {effectiveExternalRefs.statusUpdateId}
                         </code>
                       </li>
@@ -814,7 +842,7 @@ function HitlWorkspaceInner({
                     {effectiveExternalRefs.clientEmailId && (
                       <li className="flex items-center justify-between gap-2">
                         <span className="font-bold">Resend Email ID</span>
-                        <code className="max-w-[130px] truncate">
+                        <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
                           {effectiveExternalRefs.clientEmailId}
                         </code>
                       </li>
@@ -830,7 +858,7 @@ function HitlWorkspaceInner({
               >
                 <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase">
                   <AlertTriangle size={12} aria-hidden="true" />
-                  <span>Error Parsial Aksi Eksternal</span>
+                  <span>Failed external actions</span>
                 </div>
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
                   {actionErrors.map((item) => (
@@ -845,12 +873,12 @@ function HitlWorkspaceInner({
 
           <div className="border-t border-[var(--color-soft-gray)] pt-2.5 font-mono text-[10px] text-[var(--color-muted-on-light)]">
             <div className="flex items-center justify-between">
-              <span>Dibuat</span>
+              <span>Created</span>
               <span>{formatTimestamp(approval.createdAt)}</span>
             </div>
             {approval.decidedAt && (
               <div className="mt-1 flex items-center justify-between">
-                <span>Diputuskan</span>
+                <span>Decided</span>
                 <span>{formatTimestamp(approval.decidedAt)}</span>
               </div>
             )}
@@ -862,7 +890,7 @@ function HitlWorkspaceInner({
         <div className="mt-4 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
           <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
             <FileText size={12} aria-hidden="true" />
-            <span>Riwayat Permintaan Persetujuan Sebelumnya ({historyApprovals.length})</span>
+            <span>Approval history ({historyApprovals.length})</span>
           </div>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
             {historyApprovals.map((past) => (

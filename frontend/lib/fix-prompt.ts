@@ -3,7 +3,7 @@ import type { IncidentDetail } from "@/components/incidents/types";
 export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
   const serviceLine = incident.service
     ? `${incident.service.name} (\`${incident.service.slug}\`, endpoint \`${incident.service.endpointPath}\`)`
-    : "Belum terpetakan di Service Impact Registry";
+    : "Unmapped in the Service Impact Registry";
 
   const completedSteps = incident.agentSteps
     .filter((step) => step.status === "COMPLETE" || step.status === "REVIEW")
@@ -11,21 +11,21 @@ export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
     .sort((a, b) => a.stepOrder - b.stepOrder);
 
   const sections: string[] = [
-    `# Permintaan Perbaikan Insiden ${incident.code} (${incident.severity})`,
+    `# Incident Fix Request ${incident.code} (${incident.severity})`,
     "",
-    "Tolong bantu perbaiki insiden produksi berikut berdasarkan hasil investigasi forensik TRIASE.",
+    "Fix the production incident below using the findings from the TRIASE investigation.",
     "",
-    "## Konteks Insiden",
-    `- **Kode Insiden:** \`${incident.code}\``,
+    "## Incident Context",
+    `- **Incident Code:** \`${incident.code}\``,
     `- **Severity:** \`${incident.severity}\``,
-    `- **Judul:** ${incident.title}`,
-    `- **Layanan Terdampak:** ${serviceLine}`,
-    `- **Jumlah Request Terdampak:** ${incident.affectedRequests}`,
+    `- **Title:** ${incident.title}`,
+    `- **Affected service:** ${serviceLine}`,
+    `- **Affected Requests:** ${incident.affectedRequests}`,
     "",
-    "## Bukti Forensik",
-    `- **Commit Terkorelasi:** ${incident.commitSha ? `\`${incident.commitSha}\`` : "Tidak teridentifikasi"}`,
-    `- **Tingkat Keyakinan Diagnosis AI:** ${incident.confidence !== null ? `${incident.confidence}%` : "Tidak tersedia"}`,
-    `- **Akar Masalah (Root Cause):** ${incident.rootCause?.trim() || "Belum tersedia"}`,
+    "## Forensic Evidence",
+    `- **Correlated commit:** ${incident.commitSha ? `\`${incident.commitSha}\`` : "Not identified"}`,
+    `- **Diagnosis Confidence:** ${incident.confidence !== null ? `${incident.confidence}%` : "Unavailable"}`,
+    `- **Root Cause:** ${incident.rootCause?.trim() || "Unavailable"}`,
   ];
 
   if (incident.stackTrace?.trim()) {
@@ -39,7 +39,7 @@ export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
   }
 
   if (completedSteps.length > 0) {
-    sections.push("", "### Ringkasan Temuan Agent Steps");
+    sections.push("", "### Investigation Steps");
     for (const step of completedSteps) {
       sections.push(
         `${step.stepOrder}. **\`${step.toolName}\`** (${step.status}): ${step.outputSummary}`,
@@ -49,15 +49,15 @@ export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
 
   sections.push(
     "",
-    "## Rencana Perbaikan yang Diusulkan",
+    "## Proposed Fix",
     incident.proposedPatch?.trim() ||
-      "Belum ada usulan patch spesifik; lakukan analisis kode berdasarkan bukti forensik di atas.",
+      "Inspect the relevant code using the evidence above.",
     "",
-    "## Instruksi Kerja Ketat untuk Coding Agent",
-    "1. Inspeksi file sumber yang relevan sebelum mengubah kode.",
-    "2. Terapkan perbaikan minimal yang tepat sasaran tanpa merusak kontrak API/fitur lain.",
-    "3. Jalankan unit test dan typecheck yang relevan untuk memastikan bug teratasi.",
-    "4. Tampilkan ringkasan diff dan hasil verifikasi sebelum melakukan commit.",
+    "## Coding Agent Instructions",
+    "1. Inspect the relevant source files before editing.",
+    "2. Make a focused fix and preserve existing API contracts and unrelated behavior.",
+    "3. Run the relevant tests and type checks to verify the fix.",
+    "4. Show the diff summary and verification results before committing.",
   );
 
   return sections.join("\n");

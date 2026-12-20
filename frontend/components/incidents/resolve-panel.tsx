@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  AlertCircle,
-  BookOpen,
-  CheckCircle2,
-  Loader2,
+AlertCircle,
+BookOpen,
+CheckCircle2,
+Loader2,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
@@ -28,7 +28,7 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
 
     const trimmedTitle = runbookTitle.trim();
     if (saveAsRunbook && trimmedTitle.length > 0 && trimmedTitle.length < 3) {
-      setErrorMessage("Judul runbook minimal 3 karakter jika diisi.");
+      setErrorMessage("Enter a runbook title of at least 3 characters or leave it blank.");
       return;
     }
 
@@ -50,7 +50,7 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
 
       if (response.error || !response.data) {
         setErrorMessage(
-          extractApiError(response.error, "Gagal menuntaskan insiden."),
+          extractApiError(response.error, "Could not resolve the incident."),
         );
         return;
       }
@@ -60,7 +60,7 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
       });
     } catch {
       setErrorMessage(
-        "Tidak dapat terhubung ke server saat menuntaskan insiden.",
+        "Could not reach the server to resolve the incident.",
       );
     } finally {
       setIsResolving(false);
@@ -68,16 +68,16 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
   };
 
   return (
-    <section className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-sage)] p-5 shadow-[6px_6px_0_var(--color-charcoal)]">
+    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
         <div className="flex items-center gap-2">
           <CheckCircle2 size={18} strokeWidth={2.2} aria-hidden="true" />
           <div>
             <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              03 // Tuntaskan Insiden & Arsipkan Runbook (TECH_LEAD)
+              Resolve incident
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              Status insiden akan berubah ke RESOLVED dan kesehatan layanan terkait kembali OPERATIONAL
+              Resolving this incident restores the affected service to operational status
             </span>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
             className="h-4 w-4 accent-[var(--color-charcoal)]"
           />
           <BookOpen size={14} aria-hidden="true" />
-          <span>Arsipkan resolusi ini sebagai entri baru di Runbooks</span>
+          <span>Save this resolution as a runbook</span>
         </label>
 
         {saveAsRunbook && (
@@ -116,7 +116,7 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
               htmlFor="resolve-runbook-title"
               className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
             >
-              Judul Runbook (Opsional — kosongkan untuk judul otomatis)
+              Runbook title (optional)
             </label>
             <input
               id="resolve-runbook-title"
@@ -127,8 +127,8 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
                 setRunbookTitle(e.target.value);
                 if (errorMessage) setErrorMessage(null);
               }}
-              placeholder={`Resolusi ${incident.code}: ${incident.title}`}
-              className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 text-xs font-medium outline-none focus:shadow-[3px_3px_0_var(--color-charcoal)]"
+              placeholder={`Resolution ${incident.code}: ${incident.title}`}
+              className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 text-xs font-medium outline-none"
             />
           </div>
         )}
@@ -137,14 +137,14 @@ export function ResolvePanel({ incident, onResolved }: ResolvePanelProps) {
           <button
             type="submit"
             disabled={isResolving}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-5 font-mono text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-paper)] shadow-[4px_4px_0_var(--color-paper)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:text-[var(--color-charcoal)] hover:shadow-[4px_4px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-5 font-mono text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-paper)] transition-colors duration-120 ease-out hover:bg-[var(--color-white)] hover:text-[var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
           >
             {isResolving ? (
               <Loader2 size={14} className="animate-spin" aria-hidden="true" />
             ) : (
               <CheckCircle2 size={14} aria-hidden="true" />
             )}
-            <span>{isResolving ? "Menuntaskan..." : "Resolve Insiden"}</span>
+            <span>{isResolving ? "Menuntaskan..." : "Resolve incident"}</span>
           </button>
         </div>
       </form>

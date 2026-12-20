@@ -1,24 +1,27 @@
 "use client";
 
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect,useState } from "react";
 import {
-  AlertCircle,
-  ArrowUpRight,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  FileClock,
-  Filter,
-  RefreshCw,
-  User,
+ArrowUpRight,
+ChevronDown,
+ChevronRight,
+Clock,
+FileClock,
+Filter,
+RefreshCw,
+User
 } from "lucide-react";
 import {
-  WorkspaceShell,
-  useWorkspaceAuth,
+WorkspaceShell,
+useWorkspaceAuth,
 } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
+import { extractApiError,getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 
 interface AuditLogItem {
@@ -107,7 +110,7 @@ function AuditLogsConsoleContent() {
         }));
         setIncidentOptions(mapped);
       } catch {
-        // Dropdown insiden opsional; biarkan log tetap dapat dimuat.
+        // The incident filter is optional. Audit logs remain available.
       }
     }
 
@@ -131,7 +134,7 @@ function AuditLogsConsoleContent() {
 
         if (response.error || !response.data?.items) {
           setLoadError(
-            extractApiError(response.error, "Gagal memuat jejak audit."),
+            extractApiError(response.error, "Could not load audit logs."),
           );
           return;
         }
@@ -140,7 +143,7 @@ function AuditLogsConsoleContent() {
         setLogs(response.data.items as AuditLogItem[]);
       } catch {
         if (active) {
-          setLoadError("Tidak dapat terhubung ke server backend TRIASE.");
+          setLoadError("Could not reach the TRIASE server.");
         }
       } finally {
         if (active) {
@@ -166,26 +169,13 @@ function AuditLogsConsoleContent() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-charcoal)] pb-6">
-        <div>
-          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-muted-on-light)]">
-            <span className="h-px w-6 bg-[var(--color-charcoal)]" aria-hidden="true" />
-            <span>CHRONOLOGICAL CONSOLE // 04</span>
-          </p>
-          <h1 className="m-0 font-sans text-[clamp(32px,4vw,52px)] font-[850] uppercase leading-[0.95] tracking-[-0.045em]">
-            Audit Logs
-          </h1>
-          <p className="mt-2.5 max-w-2xl font-mono text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-            Rekam jejak kronologis permanen untuk setiap simulasi, laporan publik, investigasi AI, eskalasi, persetujuan HITL, dan mutasi registri layanan.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Audit Logs" description="Review incident decisions and workspace activity.">
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 py-1.5 shadow-[2px_2px_0_var(--color-charcoal)]">
+          <div className="flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 py-1.5">
             <Filter size={13} aria-hidden="true" />
             <label htmlFor="audit-incident-filter" className="sr-only">
-              Filter per Insiden
+              Filter by incident
             </label>
             <select
               id="audit-incident-filter"
@@ -194,9 +184,9 @@ function AuditLogsConsoleContent() {
                 setIsLoading(true);
                 setIncidentFilter(e.target.value);
               }}
-              className="max-w-[260px] cursor-pointer border-0 bg-transparent font-mono text-[11px] font-semibold outline-none"
+              className="min-w-0 max-w-full sm:max-w-[260px] cursor-pointer border-0 bg-transparent font-mono text-[11px] font-semibold outline-none"
             >
-              <option value="">Semua Insiden & Aksi Sistem</option>
+              <option value="">All incidents and system actions</option>
               {incidentOptions.map((inc) => (
                 <option key={inc.id} value={inc.id}>
                   {inc.code} — {inc.title.slice(0, 42)}
@@ -214,7 +204,7 @@ function AuditLogsConsoleContent() {
               }}
               className="min-h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)] px-3 font-mono text-[10px] font-bold uppercase"
             >
-              Reset Filter
+              Clear filters
             </button>
           )}
 
@@ -222,63 +212,45 @@ function AuditLogsConsoleContent() {
             type="button"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
+            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
           >
             <RefreshCw
               size={12}
               className={isLoading ? "animate-spin" : ""}
               aria-hidden="true"
             />
-            <span>Muat Ulang</span>
+            <span>Refresh</span>
           </button>
         </div>
-      </section>
+      </PageHeader>
 
       {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
-        >
-          <div className="flex items-center gap-2 font-mono text-xs font-semibold">
-            <AlertCircle size={16} aria-hidden="true" />
-            <span>{loadError}</span>
-          </div>
+        <AlertBanner action={
           <button
             type="button"
             onClick={handleRefresh}
             className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
           >
-            Coba Lagi
+            Retry
           </button>
-        </div>
+        }>{loadError}</AlertBanner>
       )}
 
       {isLoading ? (
-        <div className="flex flex-col gap-2.5">
-          {[1, 2, 3, 4].map((idx) => (
-            <div
-              key={idx}
-              className="h-20 animate-pulse rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
-            />
-          ))}
-        </div>
+        <LoadingSkeleton />
       ) : logs.length === 0 ? (
-        <div className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-10 text-center shadow-[4px_4px_0_var(--color-charcoal)]">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.12em]">
-            Belum ada catatan audit untuk filter ini
-          </p>
-        </div>
+        <EmptyState title="No audit entries match this filter" />
       ) : (
-        <div className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]">
-          <div className="flex items-center justify-between border-b-2 border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-paper)]">
+        <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]">
+          <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-paper)]">
             <span className="inline-flex items-center gap-2">
               <FileClock size={13} aria-hidden="true" />
-              <span>IMMUTABLE AUDIT STREAM ({logs.length} ENTRI)</span>
+              <span>IMMUTABLE AUDIT STREAM ({logs.length} ENTRIES)</span>
             </span>
-            <span>TERURUT TERBARU</span>
+            <span>LATEST FIRST</span>
           </div>
 
-          <ol className="m-0 flex list-none flex-col divide-y divide-[var(--color-charcoal)] p-0">
+          <ol className="m-0 flex list-none flex-col divide-y divide-[var(--color-charcoal)]/30 p-0">
             {logs.map((entry) => {
               const isExpanded = Boolean(expandedIds[entry.id]);
               const metadataKeys = Object.keys(entry.metadata ?? {});
@@ -341,7 +313,7 @@ function AuditLogsConsoleContent() {
                   </div>
 
                   {isExpanded && metadataKeys.length > 0 && (
-                    <pre className="mt-3 mb-0 overflow-x-auto rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
+                    <pre className="min-w-0 max-w-full mt-3 mb-0 overflow-x-auto rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
                       <code>{JSON.stringify(entry.metadata, null, 2)}</code>
                     </pre>
                   )}

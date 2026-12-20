@@ -2,21 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertCircle,
-  CheckCircle2,
-  Cpu,
-  Eye,
-  Loader2,
-  Play,
-  RotateCcw,
-  XCircle,
+AlertCircle,
+CheckCircle2,
+Cpu,
+Eye,
+Loader2,
+Play,
+RotateCcw,
+XCircle,
 } from "lucide-react";
 import { getAuthToken } from "@/lib/auth";
 import type {
-  AgentStepStatus,
-  IncidentDetail,
-  InvestigationSseEvent,
-  LiveEscalationOverride,
+AgentStepStatus,
+IncidentDetail,
+InvestigationSseEvent,
+LiveEscalationOverride,
 } from "./types";
 
 interface TraceRow {
@@ -129,7 +129,7 @@ export function LiveAgentTrace({
 
     const token = getAuthToken();
     if (!token) {
-      setStreamError("Sesi autentikasi tidak ditemukan. Silakan login ulang.");
+      setStreamError("Your session is missing. Sign in again.");
       return;
     }
 
@@ -156,14 +156,14 @@ export function LiveAgentTrace({
       );
 
       if (!response.ok) {
-        let message = `Gagal memulai investigasi (HTTP ${response.status}).`;
+        let message = `Could not start the investigation (HTTP ${response.status}).`;
         try {
           const payload = (await response.json()) as { error?: string };
           if (payload.error) {
             message = payload.error;
           }
         } catch {
-          // Gunakan pesan status HTTP bawaan jika body bukan JSON.
+          // Keep the HTTP status fallback for non-JSON responses.
         }
         setStreamError(message);
         setLiveSteps(null);
@@ -174,7 +174,7 @@ export function LiveAgentTrace({
       }
 
       if (!response.body) {
-        setStreamError("Server tidak mengembalikan stream SSE yang dapat dibaca.");
+        setStreamError("The server did not return a readable event stream.");
         return;
       }
 
@@ -231,7 +231,7 @@ export function LiveAgentTrace({
           case "investigation_ready":
             readyReceived = true;
             setStreamSummary(
-              `Investigasi selesai (${event.severity}, confidence ${event.confidence}%, model ${event.modelUsed}). Paket HITL siap ditinjau.`,
+              `Investigation complete (${event.severity}, confidence ${event.confidence}%, model ${event.modelUsed}). The approval package is ready to review.`,
             );
             onInvestigationReady();
             break;
@@ -281,7 +281,7 @@ export function LiveAgentTrace({
       setStreamError(
         err instanceof Error
           ? err.message
-          : "Koneksi stream SSE terputus sebelum investigasi selesai.",
+          : "The event stream ended before the investigation finished.",
       );
     } finally {
       setIsStreaming(false);
@@ -289,16 +289,16 @@ export function LiveAgentTrace({
   };
 
   return (
-    <section className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-3 text-[var(--color-paper)] sm:px-5">
+    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-3 text-[var(--color-paper)] sm:px-5">
         <div className="flex items-center gap-2.5">
           <Cpu size={16} strokeWidth={2} aria-hidden="true" />
           <div>
             <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              01 // Live Agent Execution Trace (SSE)
+              Live investigation
             </h2>
             <span className="font-mono text-[10px] text-[var(--color-soft-gray)]">
-              Read-only forensic pipeline · Maks. 5 langkah · Write tools terkunci di HITL Gate
+              Five investigation steps. External actions require approval.
             </span>
           </div>
         </div>
@@ -306,8 +306,8 @@ export function LiveAgentTrace({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="border border-[var(--color-paper)] px-2 py-1 font-mono text-[10px] font-bold uppercase">
             {isStreaming
-              ? "STREAMING AKTIF"
-              : `${displayedRows.length} / 5 LANGKAH`}
+              ? "LIVE"
+              : `${displayedRows.length} / 5 STEPS`}
           </span>
 
           {canStartInvestigation && (
@@ -315,7 +315,7 @@ export function LiveAgentTrace({
               type="button"
               disabled={isStreaming}
               onClick={handleStartInvestigation}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-none border border-[var(--color-paper)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-paper)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-none border border-[var(--color-paper)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
             >
               {isStreaming ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -326,10 +326,10 @@ export function LiveAgentTrace({
               )}
               <span>
                 {isStreaming
-                  ? "Menginvestigasi..."
+                  ? "Investigating…"
                   : incident.status === "REJECTED"
-                    ? "Investigasi Ulang"
-                    : "Mulai Investigasi AI"}
+                    ? "Investigate again"
+                    : "Start investigation"}
               </span>
             </button>
           )}
@@ -352,7 +352,7 @@ export function LiveAgentTrace({
                 onClick={handleStartInvestigation}
                 className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
               >
-                Coba Lagi
+                Retry
               </button>
             )}
           </div>
@@ -372,13 +372,13 @@ export function LiveAgentTrace({
           <div className="rounded-none border border-dashed border-[var(--color-charcoal)] bg-[var(--color-paper)] p-6 text-center">
             <p className="m-0 font-mono text-xs font-bold uppercase tracking-[0.1em]">
               {isStreaming
-                ? "Menghubungkan stream SSE ke AI Agent Orchestrator..."
-                : "Belum ada trace investigasi untuk insiden ini"}
+                ? "Connecting to the live investigation…"
+                : "No investigation activity yet"}
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
               {canStartInvestigation
-                ? "Tekan tombol Mulai Investigasi AI di kanan atas untuk menjalankan pengumpulan bukti otonom (stack trace, service registry, runbook, GitHub diff, dan sintesis LLM)."
-                : "Riwayat langkah agen akan tampil di sini saat investigasi dijalankan."}
+                ? "Start the investigation to collect evidence and prepare a diagnosis."
+                : "Investigation steps appear here as they run."}
             </p>
           </div>
         ) : (
@@ -395,7 +395,7 @@ export function LiveAgentTrace({
                 </div>
 
                 <div className="min-w-0">
-                  <code className="block truncate font-mono text-xs font-bold text-[var(--color-charcoal)]">
+                  <code className="max-w-full wrap-anywhere block truncate font-mono text-xs font-bold text-[var(--color-charcoal)]">
                     {step.toolName}
                   </code>
                   <span className="mt-1 inline-block border border-[var(--color-charcoal)] bg-[var(--color-white)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em]">

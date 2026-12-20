@@ -52,7 +52,7 @@ export const ESCALATION_SOURCE_LABEL: Record<EscalationSource, string> = {
   AI_LOW_CONFIDENCE: "AI LOW CONFIDENCE",
   TOOL_FAILURE: "TOOL FAILURE",
   SLA_BREACH: "SLA BREACH",
-  MANUAL_ESCALATION: "ESKALASI MANUAL",
+  MANUAL_ESCALATION: "MANUAL ESCALATION",
 };
 
 export function formatRemainingDuration(remainingSeconds: number): string {
@@ -65,8 +65,8 @@ export function formatRemainingDuration(remainingSeconds: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const formatted =
     hours > 0
-      ? `${hours}j ${pad(minutes)}m ${pad(seconds)}d`
-      : `${pad(minutes)}m ${pad(seconds)}d`;
+      ? `${hours}h ${pad(minutes)}m ${pad(seconds)}s`
+      : `${pad(minutes)}m ${pad(seconds)}s`;
 
   return isOverdue ? `-${formatted}` : formatted;
 }
@@ -79,7 +79,7 @@ export function formatTimestamp(value: string | Date | null | undefined): string
   if (Number.isNaN(date.getTime())) {
     return "—";
   }
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",

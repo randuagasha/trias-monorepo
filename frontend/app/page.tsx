@@ -1,3 +1,4 @@
+import "./landing.css";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ApprovalSection } from "@/components/landing/approvalSection";
@@ -10,7 +11,7 @@ import { InteractiveTopology } from "@/components/landing/interactiveTopology";
 
 export default function Home() {
   return (
-    <>
+    <div className="landing-page contents">
       <Navbar />
       <main>
         <HeroSection />
@@ -22,6 +23,6 @@ export default function Home() {
         <FinalCtaSection />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

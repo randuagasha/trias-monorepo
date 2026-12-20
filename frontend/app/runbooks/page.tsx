@@ -1,23 +1,26 @@
 "use client";
 
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect,useState,type FormEvent } from "react";
 import {
-  AlertCircle,
-  ArrowUpRight,
-  BookOpen,
-  Clock,
-  RefreshCw,
-  Search,
-  Server,
-  X,
+ArrowUpRight,
+BookOpen,
+Clock,
+RefreshCw,
+Search,
+Server,
+X
 } from "lucide-react";
 import {
-  WorkspaceShell,
-  useWorkspaceAuth,
+WorkspaceShell,
+useWorkspaceAuth,
 } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
+import { extractApiError,getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 
 interface RunbookItem {
@@ -60,7 +63,7 @@ function RunbooksArchiveContent() {
           setLoadError(
             extractApiError(
               response.error,
-              "Gagal memuat basis pengetahuan runbook.",
+              "Could not load runbooks.",
             ),
           );
           return;
@@ -70,7 +73,7 @@ function RunbooksArchiveContent() {
         setItems(response.data.items as RunbookItem[]);
       } catch {
         if (active) {
-          setLoadError("Tidak dapat terhubung ke server backend TRIASE.");
+          setLoadError("Could not reach the TRIASE server.");
         }
       } finally {
         if (active) {
@@ -115,30 +118,17 @@ function RunbooksArchiveContent() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="grid grid-cols-1 gap-5 border-b-2 border-[var(--color-charcoal)] pb-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-        <div>
-          <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-muted-on-light)]">
-            <span className="h-px w-6 bg-[var(--color-charcoal)]" aria-hidden="true" />
-            <span>KNOWLEDGE ARCHIVE // 03</span>
-          </p>
-          <h1 className="m-0 font-sans text-[clamp(32px,4vw,52px)] font-[850] uppercase leading-[0.95] tracking-[-0.045em]">
-            Runbooks Archive
-          </h1>
-          <p className="mt-2.5 max-w-2xl font-mono text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-            Arsip pola insiden historis dan prosedur mitigasi terverifikasi. Basis pengetahuan ini juga dibaca otomatis oleh tool <code className="bg-[var(--color-white)] px-1">search_runbooks</code> saat investigasi AI.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Runbooks" description="Find symptoms, root causes, and verified resolutions.">
         <form
           onSubmit={handleSearchSubmit}
-          className="flex flex-col gap-2 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-3.5 shadow-[5px_5px_0_var(--color-charcoal)]"
+          className="flex flex-col gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3.5"
         >
           <label
             htmlFor="runbook-search-input"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]"
           >
-            Pencarian Server-Side (?q=)
+            Search runbooks
           </label>
           <div className="flex flex-wrap gap-2">
             <div className="flex min-w-0 flex-1 items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] focus-within:bg-[var(--color-white)]">
@@ -153,17 +143,17 @@ function RunbooksArchiveContent() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Cari gejala, pool, concurrency, retry..."
+                placeholder="Search symptoms, connection pools, or retries…"
                 className="h-10 min-w-0 flex-1 border-0 bg-transparent px-3 text-xs font-medium outline-none"
               />
             </div>
 
             <button
               type="submit"
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-powder-blue)]"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] hover:bg-[var(--color-powder-blue)]"
             >
               <Search size={12} aria-hidden="true" />
-              <span>Cari</span>
+              <span>Search</span>
             </button>
 
             {(appliedQuery || searchInput) && (
@@ -178,84 +168,55 @@ function RunbooksArchiveContent() {
             )}
           </div>
         </form>
-      </section>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
         <span>
-          Menampilkan {items.length} runbook
-          {appliedQuery ? ` untuk kata kunci "${appliedQuery}"` : ""}
+          Showing {items.length} runbook
+          {appliedQuery ? ` matching "${appliedQuery}"` : ""}
         </span>
         <button
           type="button"
           onClick={handleRefresh}
           disabled={isLoading}
-          className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 shadow-[2px_2px_0_var(--color-charcoal)] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
+          className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
         >
           <RefreshCw
             size={11}
             className={isLoading ? "animate-spin" : ""}
             aria-hidden="true"
           />
-          <span>Muat Ulang</span>
+          <span>Refresh</span>
         </button>
       </div>
 
       {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
-        >
-          <div className="flex items-center gap-2 font-mono text-xs font-semibold">
-            <AlertCircle size={16} aria-hidden="true" />
-            <span>{loadError}</span>
-          </div>
+        <AlertBanner action={
           <button
             type="button"
             onClick={handleRefresh}
             className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
           >
-            Coba Lagi
+            Retry
           </button>
-        </div>
+        }>{loadError}</AlertBanner>
       )}
 
       {isLoading ? (
-        <div className="flex flex-col gap-4">
-          {[1, 2].map((idx) => (
-            <div
-              key={idx}
-              className="h-56 animate-pulse rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)]"
-            />
-          ))}
-        </div>
+        <LoadingSkeleton />
       ) : items.length === 0 ? (
-        <div className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] p-10 text-center shadow-[4px_4px_0_var(--color-charcoal)]">
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.12em]">
-            Tidak ada runbook yang cocok
-          </p>
-          <p className="mt-1.5 text-xs text-[var(--color-muted-on-light)]">
-            {appliedQuery
-              ? `Tidak ditemukan entri untuk pencarian "${appliedQuery}". Coba kata kunci lain atau reset pencarian.`
-              : "Runbook baru akan muncul otomatis saat Tech Lead menuntaskan insiden dengan opsi Simpan ke Runbooks."}
-          </p>
-          {appliedQuery && (
-            <button
-              type="button"
-              onClick={handleResetSearch}
-              className="mt-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-bold uppercase shadow-[2px_2px_0_var(--color-charcoal)]"
-            >
-              Reset Pencarian
-            </button>
-          )}
-        </div>
+        <EmptyState title="No runbooks found">
+          {appliedQuery ? 'Try a different search or reset the filter.' : 'Runbooks appear here when a Tech Lead archives an incident resolution.'}
+          {appliedQuery && <button type="button" onClick={handleResetSearch} className="ml-2 underline">Clear search</button>}
+        </EmptyState>
       ) : (
         <div className="flex flex-col gap-5">
           {items.map((runbook, idx) => (
             <article
               key={runbook.id}
-              className="rounded-none border-2 border-[var(--color-charcoal)] bg-[var(--color-white)] shadow-[6px_6px_0_var(--color-charcoal)]"
+              className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
             >
-              <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-charcoal)] bg-[var(--color-paper)] px-5 py-4">
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-charcoal)] bg-[var(--color-paper)] px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <span className="border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-paper)]">
@@ -289,10 +250,10 @@ function RunbooksArchiveContent() {
                 </span>
               </header>
 
-              <div className="grid grid-cols-1 divide-y divide-[var(--color-charcoal)] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+              <div className="grid grid-cols-1 divide-y divide-[var(--color-charcoal)]/30 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
                 <section className="p-4 sm:p-5">
                   <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]">
-                    01 // Pola Gejala
+                    Symptoms
                   </h3>
                   <p className="m-0 whitespace-pre-line font-mono text-xs leading-relaxed text-[var(--color-charcoal)]">
                     {runbook.symptomPattern}
@@ -301,7 +262,7 @@ function RunbooksArchiveContent() {
 
                 <section className="p-4 sm:p-5">
                   <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]">
-                    02 // Ringkasan Akar Masalah
+                    Root cause
                   </h3>
                   <p className="m-0 text-xs leading-relaxed text-[var(--color-charcoal)]">
                     {runbook.rootCauseSummary}
@@ -310,7 +271,7 @@ function RunbooksArchiveContent() {
 
                 <section className="bg-[var(--color-paper)] p-4 sm:p-5">
                   <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-charcoal)]">
-                    03 // Langkah Resolusi
+                    Resolution steps
                   </h3>
                   <p className="m-0 whitespace-pre-line text-xs font-medium leading-relaxed text-[var(--color-charcoal)]">
                     {runbook.resolutionSteps}
