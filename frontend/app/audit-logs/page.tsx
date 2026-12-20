@@ -5,23 +5,20 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import {
-ArrowUpRight,
-ChevronDown,
-ChevronRight,
-Clock,
-FileClock,
-Filter,
-RefreshCw,
-User
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FileClock,
+  Filter,
+  RefreshCw,
+  User,
 } from "lucide-react";
-import {
-WorkspaceShell,
-useWorkspaceAuth,
-} from "@/components/workspace/workspace-shell";
+import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError,getAuthHeaders } from "@/lib/auth";
+import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 
 interface AuditLogItem {

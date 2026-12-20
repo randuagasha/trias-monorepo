@@ -4,25 +4,19 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
-import { IncidentCard,type IncidentListItem } from "@/components/incidents/incident-card";
+import { IncidentCard, type IncidentListItem } from "@/components/incidents/incident-card";
 import { IncidentFilters } from "@/components/incidents/incident-filters";
-import { SimulationToolbar,type SimulationScenario } from "@/components/incidents/simulation-toolbar";
+import {
+  SimulationToolbar,
+  type SimulationScenario,
+} from "@/components/incidents/simulation-toolbar";
 import Link from "next/link";
-import { useEffect,useState } from "react";
-import {
-AlertCircle,ArrowUpRight,
-Check
-} from "lucide-react";
-import {
-WorkspaceShell,
-useWorkspaceAuth,
-} from "@/components/workspace/workspace-shell";
+import { useEffect, useState } from "react";
+import { AlertCircle, ArrowUpRight, Check } from "lucide-react";
+import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError,getAuthHeaders } from "@/lib/auth";
-import {
-type IncidentSeverity,
-type IncidentStatus
-} from "@/lib/incident-ui";
+import { extractApiError, getAuthHeaders } from "@/lib/auth";
+import { type IncidentSeverity, type IncidentStatus } from "@/lib/incident-ui";
 
 interface BannerNotice {
   tone: "success" | "error";

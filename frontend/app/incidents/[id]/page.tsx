@@ -3,29 +3,23 @@
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import {
-AlertCircle,
-ArrowLeft,
-ArrowUpRight,
-BookOpen,
-CheckCircle2,
-RefreshCw,
+  AlertCircle,
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 import { HitlActionGate } from "@/components/incidents/hitl-action-gate";
 import { IncidentHeader } from "@/components/incidents/incident-header";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
 import { ResolvePanel } from "@/components/incidents/resolve-panel";
-import type {
-IncidentDetail,
-LiveEscalationOverride,
-} from "@/components/incidents/types";
-import {
-WorkspaceShell,
-useWorkspaceAuth,
-} from "@/components/workspace/workspace-shell";
+import type { IncidentDetail, LiveEscalationOverride } from "@/components/incidents/types";
+import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError,getAuthHeaders } from "@/lib/auth";
+import { extractApiError, getAuthHeaders } from "@/lib/auth";
 
 function IncidentDetailContent() {
   const params = useParams<{ id: string }>();

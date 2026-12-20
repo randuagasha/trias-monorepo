@@ -6,18 +6,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { ServiceForm } from "@/components/services/service-form";
 import { ServiceRow } from "@/components/services/service-row";
-import type { ServiceFields,ServiceItem } from "@/components/services/types";
-import { useEffect,useState } from "react";
-import {
-AlertCircle,Check,Lock,Plus,
-RefreshCw,X
-} from "lucide-react";
-import {
-WorkspaceShell,
-useWorkspaceAuth,
-} from "@/components/workspace/workspace-shell";
+import type { ServiceFields, ServiceItem } from "@/components/services/types";
+import { useEffect, useState } from "react";
+import { AlertCircle, Check, Lock, Plus, RefreshCw, X } from "lucide-react";
+import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError,getAuthHeaders } from "@/lib/auth";
+import { extractApiError, getAuthHeaders } from "@/lib/auth";
 
 interface NoticeBanner {
   tone: "success" | "error";
@@ -146,7 +140,7 @@ function ServicesRegistryContent() {
       setCreateOpen(false);
       setNotice({
         tone: "success",
-        message: `Services "${response.data.item.name}" (${response.data.item.slug}) was added to the registry.`,
+        message: `Service "${response.data.item.name}" (${response.data.item.slug}) was added to the registry.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {

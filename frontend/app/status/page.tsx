@@ -7,12 +7,10 @@ import { StatusTimeline } from "@/components/status/status-timeline";
 import { HEALTH_STYLE } from "@/components/status/health-style";
 import type { PublicStatusData } from "@/components/status/types";
 import Link from "next/link";
-import { useEffect,useState } from "react";
-import {
-Activity,ArrowRight,RefreshCw
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Activity, ArrowRight, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api-client";
-import { extractApiError,verifyStoredSession } from "@/lib/auth";
+import { extractApiError, verifyStoredSession } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 
 export default function PublicStatusPage() {

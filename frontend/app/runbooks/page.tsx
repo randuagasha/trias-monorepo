@@ -5,22 +5,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
-import { useEffect,useState,type FormEvent } from "react";
-import {
-ArrowUpRight,
-BookOpen,
-Clock,
-RefreshCw,
-Search,
-Server,
-X
-} from "lucide-react";
-import {
-WorkspaceShell,
-useWorkspaceAuth,
-} from "@/components/workspace/workspace-shell";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowUpRight, BookOpen, Clock, RefreshCw, Search, Server, X } from "lucide-react";
+import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError,getAuthHeaders } from "@/lib/auth";
+import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 
 interface RunbookItem {
@@ -172,7 +161,7 @@ function RunbooksArchiveContent() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
         <span>
-          Showing {items.length} runbook
+          Showing {items.length} {items.length === 1 ? "runbook" : "runbooks"}
           {appliedQuery ? ` matching "${appliedQuery}"` : ""}
         </span>
         <button
@@ -233,7 +222,7 @@ function RunbooksArchiveContent() {
                         href={`/incidents/${runbook.sourceIncidentId}`}
                         className="inline-flex items-center gap-1 border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-white)]"
                       >
-                        <span>Asal: {runbook.sourceIncidentCode}</span>
+                        <span>Source: {runbook.sourceIncidentCode}</span>
                         <ArrowUpRight size={11} aria-hidden="true" />
                       </Link>
                     )}

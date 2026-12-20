@@ -24,7 +24,7 @@
   --sans: var(--font-geist-sans), Arial, sans-serif;
   --mono: var(--font-geist-mono, ui-monospace), "Courier New", monospace;
 }
-html:has(> body > .landing-page) { scroll-behavior: smooth; background: var(--color-ivory); }
+html:has(> body > .landing-page) { scroll-behavior: smooth; background: var(--color-paper); }
 :where(.landing-page) button, :where(.landing-page) a { font: inherit; }
 :where(.landing-page) button { color: inherit; }
 :where(.landing-page) a { color: inherit; text-decoration: none; }
