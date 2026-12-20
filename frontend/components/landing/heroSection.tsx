@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { Activity, ArrowDown, ArrowUpRight, Radio } from "lucide-react";
 import { IncidentCore } from "@/components/landing/incidentCore";
 import styles from "./hero-entrance.module.css";
