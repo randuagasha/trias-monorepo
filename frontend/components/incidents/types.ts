@@ -5,6 +5,8 @@ import type {
   SlaState,
 } from "@/lib/incident-ui";
 
+import type { IncidentGithubEvidence, IncidentMatchedRunbook } from "../../../backend/src/types/incident";
+
 export type AgentStepStatus = "RUNNING" | "COMPLETE" | "FAILED" | "REVIEW";
 export type ApprovalStatus =
   | "PENDING"
@@ -88,6 +90,9 @@ export interface IncidentDetail {
   rootCause: string | null;
   confidence: number | null;
   proposedPatch: string | null;
+  immediateMitigation: string | null;
+  githubEvidence: IncidentGithubEvidence | null;
+  matchedRunbooks: IncidentMatchedRunbook[] | null;
   affectedRequests: number;
   escalatedAt: string | Date | null;
   escalationReason: string | null;

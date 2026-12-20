@@ -133,7 +133,7 @@ function HitlWorkspaceInner({
   }, []);
 
   const hasFixPromptData = Boolean(
-    incident.rootCause?.trim() || incident.proposedPatch?.trim(),
+    incident.rootCause?.trim() || incident.immediateMitigation?.trim() || incident.proposedPatch?.trim(),
   );
 
   const fixPromptText = useMemo(
@@ -425,9 +425,18 @@ function HitlWorkspaceInner({
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
+            <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
+              Immediate Mitigation (Containment)
+            </h3>
+            <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">
+              {incident.immediateMitigation ?? "No containment steps have been proposed."}
+            </p>
+          </div>
+
+          <div className="min-w-0">
             <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Proposed patch
+              Permanent Fix (Proposed Patch)
             </span>
             <pre className="min-w-0 max-w-full mt-1 mb-0 overflow-x-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
               <code>{incident.proposedPatch ?? "No patch has been proposed."}</code>

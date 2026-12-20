@@ -8,7 +8,7 @@ import {
   type CommitDiffResult,
   type CreatedGithubIssue,
 } from "../integrations/github";
-import type { IncidentSeverity, ServiceHealthStatus, StatusUpdateState } from "../types/incident";
+import type { IncidentMatchedRunbook, IncidentSeverity, ServiceHealthStatus, StatusUpdateState } from "../types/incident";
 
 export type AgentToolAccess = "read" | "write";
 
@@ -36,14 +36,7 @@ export interface ServiceRegistrySnapshot {
   services: ServiceRegistryItem[];
 }
 
-export interface MatchedRunbook {
-  id: string;
-  title: string;
-  serviceSlug: string | null;
-  symptomPattern: string;
-  rootCauseSummary: string;
-  resolutionSteps: string;
-}
+export type MatchedRunbook = IncidentMatchedRunbook;
 
 const KNOWN_SERVICE_PATTERNS: Array<{ slug: string; pattern: RegExp }> = [
   { slug: "checkout-api", pattern: /checkout|\/api\/checkout|order/i },

@@ -31,6 +31,8 @@ interface TraceRow {
 interface LiveAgentTraceProps {
   incident: IncidentDetail;
   onLiveEscalation: (escalation: LiveEscalationOverride) => void;
+  onInvestigationStart?: () => void;
+  onInvestigationError?: () => void;
   onInvestigationReady: () => void;
 }
 
@@ -79,6 +81,8 @@ function parseSseFrame(rawFrame: string): InvestigationSseEvent | null {
 export function LiveAgentTrace({
   incident,
   onLiveEscalation,
+  onInvestigationStart,
+  onInvestigationError,
   onInvestigationReady,
 }: LiveAgentTraceProps) {
   const [isStreaming, setIsStreaming] = useState(false);
@@ -142,6 +146,14 @@ export function LiveAgentTrace({
     setStreamSummary(null);
     setLiveSteps([]);
 
+    let receivedTerminalEvent = false;
+    const reportInvestigationError = (message: string) => {
+      if (receivedTerminalEvent) return;
+      receivedTerminalEvent = true;
+      setStreamError(message);
+      onInvestigationError?.();
+    };
+
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/incidents/${encodeURIComponent(incident.id)}/investigate`,
@@ -165,23 +177,20 @@ export function LiveAgentTrace({
         } catch {
           // Keep the HTTP status fallback for non-JSON responses.
         }
-        setStreamError(message);
         setLiveSteps(null);
-        if (response.status === 409) {
-          onInvestigationReady();
-        }
+        reportInvestigationError(message);
         return;
       }
 
       if (!response.body) {
-        setStreamError("The server did not return a readable event stream.");
+        reportInvestigationError("The server did not return a readable event stream.");
         return;
       }
 
       const reader = response.body.getReader();
+      onInvestigationStart?.();
       const decoder = new TextDecoder("utf-8");
       let buffer = "";
-      let readyReceived = false;
 
       const processEvent = (event: InvestigationSseEvent) => {
         switch (event.type) {
@@ -229,7 +238,7 @@ export function LiveAgentTrace({
             break;
 
           case "investigation_ready":
-            readyReceived = true;
+            receivedTerminalEvent = true;
             setStreamSummary(
               `Investigation complete (${event.severity}, confidence ${event.confidence}%, model ${event.modelUsed}). The approval package is ready to review.`,
             );
@@ -237,7 +246,7 @@ export function LiveAgentTrace({
             break;
 
           case "error":
-            setStreamError(event.message);
+            reportInvestigationError(event.message);
             break;
         }
       };
@@ -271,14 +280,12 @@ export function LiveAgentTrace({
         }
       }
 
-      if (!readyReceived) {
-        onInvestigationReady();
-      }
+      reportInvestigationError("The event stream ended before the investigation finished.");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      setStreamError(
+      reportInvestigationError(
         err instanceof Error
           ? err.message
           : "The event stream ended before the investigation finished.",
@@ -310,7 +317,7 @@ export function LiveAgentTrace({
               : `${displayedRows.length} / 5 STEPS`}
           </span>
 
-          {canStartInvestigation && (
+          {(canStartInvestigation || isStreaming) && (
             <button
               type="button"
               disabled={isStreaming}

@@ -93,3 +93,25 @@ export interface IncidentSlaInfo {
   isBreached: boolean;
   state: SlaState;
 }
+
+export interface IncidentGithubEvidence {
+  repository: string;
+  commitSha: string;
+  shortSha: string;
+  commitMessage: string;
+  author: string;
+  committedAt: string;
+  commitUrl: string;
+  matchedFile: string | null;
+  changedFiles: string[];
+  diffSnippet: string;
+}
+
+export interface IncidentMatchedRunbook {
+  id: string;
+  title: string;
+  serviceSlug: string | null;
+  symptomPattern: string;
+  rootCauseSummary: string;
+  resolutionSteps: string;
+}

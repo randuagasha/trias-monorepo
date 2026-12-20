@@ -191,6 +191,8 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         rootCause:
           "Kenaikan PAYMENT_WORKER_CONCURRENCY dari 8 ke 48 tanpa menyesuaikan batas koneksi pool menghabiskan seluruh slot koneksi db-primary.",
         confidence: 96,
+        immediateMitigation:
+          "Kembalikan concurrency payments-worker ke 8 sementara dan pantau slot koneksi db-primary hingga checkout-api stabil.",
         proposedPatch:
           "Turunkan PAYMENT_WORKER_CONCURRENCY ke 12 dan batasi max pool per instance worker menjadi 10 koneksi.",
         affectedRequests: 1420,
@@ -213,6 +215,8 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
         rootCause:
           "Antrean retry tanpa exponential backoff memicu retry storm saat relay SMTP mengalami peningkatan latensi sementara.",
         confidence: 92,
+        immediateMitigation:
+          "Jeda pemrosesan ulang email gagal sementara dan pertahankan antrean agar pengiriman dapat dilanjutkan saat latensi relay SMTP normal.",
         proposedPatch:
           "Aktifkan exponential backoff dengan jitter dan batas maksimum 3 percobaan pada queue notification-service.",
         affectedRequests: 318,

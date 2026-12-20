@@ -89,6 +89,7 @@ interface SynthesizedInvestigationOutput {
   rootCause: string;
   confidence: number;
   severity: IncidentSeverity;
+  immediateMitigation: string;
   proposedPatch: string;
   githubIssueTitle: string;
   githubIssueBody: string;
@@ -147,6 +148,7 @@ function validateSynthesizedOutput(
 
   const record = parsed as Record<string, unknown>;
   const rootCause = requireNonEmptyString(record, "rootCause");
+  const immediateMitigation = requireNonEmptyString(record, "immediateMitigation");
   const proposedPatch = requireNonEmptyString(record, "proposedPatch");
   const githubIssueTitle = requireNonEmptyString(record, "githubIssueTitle");
   const githubIssueBody = requireNonEmptyString(record, "githubIssueBody");
@@ -154,6 +156,9 @@ function validateSynthesizedOutput(
   const clientEmailDraft = requireNonEmptyString(record, "clientEmailDraft");
 
   if (!rootCause) return { ok: false, error: "Field rootCause wajib berupa string tidak kosong." };
+  if (!immediateMitigation) {
+    return { ok: false, error: "Field immediateMitigation wajib berupa string tidak kosong." };
+  }
   if (!proposedPatch) {
     return { ok: false, error: "Field proposedPatch wajib berupa string tidak kosong." };
   }
@@ -187,6 +192,7 @@ function validateSynthesizedOutput(
       rootCause,
       confidence,
       severity: rawSeverity,
+      immediateMitigation,
       proposedPatch,
       githubIssueTitle,
       githubIssueBody,
@@ -313,6 +319,9 @@ export async function runIncidentInvestigation(options: {
       .update(incidents)
       .set({
         status: "INVESTIGATING",
+        immediateMitigation: null,
+        githubEvidence: null,
+        matchedRunbooks: null,
         escalatedAt: null,
         escalationReason: null,
         escalationSource: null,
@@ -694,6 +703,9 @@ export async function runIncidentInvestigation(options: {
           rootCause: llmResult.data.rootCause,
           confidence: llmResult.data.confidence,
           proposedPatch: llmResult.data.proposedPatch,
+          immediateMitigation: llmResult.data.immediateMitigation,
+          githubEvidence: githubStepOutcome.diff ?? null,
+          matchedRunbooks,
           escalatedAt: autoEscalation ? now : null,
           escalationReason: autoEscalation ? autoEscalation.reason : null,
           escalationSource: autoEscalation ? autoEscalation.source : null,

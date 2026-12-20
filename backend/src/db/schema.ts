@@ -21,6 +21,8 @@ import {
   USER_ROLES,
   type ApprovalActionsConfig,
   type ApprovalExternalRefs,
+  type IncidentGithubEvidence,
+  type IncidentMatchedRunbook,
 } from "../types/incident";
 
 export const userRoleEnum = pgEnum("user_role", USER_ROLES);
@@ -84,6 +86,9 @@ export const incidents = pgTable("incidents", {
   rootCause: text("root_cause"),
   confidence: integer("confidence"),
   proposedPatch: text("proposed_patch"),
+  immediateMitigation: text("immediate_mitigation"),
+  githubEvidence: jsonb("github_evidence").$type<IncidentGithubEvidence>(),
+  matchedRunbooks: jsonb("matched_runbooks").$type<IncidentMatchedRunbook[]>(),
   affectedRequests: integer("affected_requests").default(0).notNull(),
   escalatedAt: timestamp("escalated_at", { withTimezone: true }),
   escalationReason: text("escalation_reason"),

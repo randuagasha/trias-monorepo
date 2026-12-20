@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { HitlActionGate } from "@/components/incidents/hitl-action-gate";
 import { IncidentHeader } from "@/components/incidents/incident-header";
+import { EvidencePanels } from "@/components/incidents/evidence-panels";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
 import { ResolvePanel } from "@/components/incidents/resolve-panel";
 import type { IncidentDetail, LiveEscalationOverride } from "@/components/incidents/types";
@@ -107,6 +108,27 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
 
   const triggerReload = () => {
     setReloadTick((prev) => prev + 1);
+  };
+
+  const handleInvestigationStart = () => {
+    setIncident((current) => {
+      if (!current) return current;
+
+      return {
+        ...current,
+        status: "INVESTIGATING",
+        immediateMitigation: null,
+        githubEvidence: null,
+        matchedRunbooks: null,
+        rootCause: null,
+        proposedPatch: null,
+        escalatedAt: null,
+        escalationReason: null,
+        escalationSource: null,
+      };
+    });
+    setLiveEscalation(null);
+    setResolvedNotice(null);
   };
 
   if (isLoading && !incident) {
@@ -210,8 +232,11 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           <LiveAgentTrace
             incident={incident}
             onLiveEscalation={setLiveEscalation}
+            onInvestigationStart={handleInvestigationStart}
+            onInvestigationError={triggerReload}
             onInvestigationReady={triggerReload}
           />
+          <EvidencePanels incident={incident} />
         </div>
         <div className="grid min-w-0 gap-4">
           {incident.status === "MITIGATED" && user.role === "TECH_LEAD" && (
@@ -224,11 +249,13 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
             />
           )}
 
-          <HitlActionGate
-            incident={incident}
-            userRole={user.role}
-            onReload={triggerReload}
-          />
+          {incident.status !== "INVESTIGATING" && (
+            <HitlActionGate
+              incident={incident}
+              userRole={user.role}
+              onReload={triggerReload}
+            />
+          )}
         </div>
       </div>
     </div>

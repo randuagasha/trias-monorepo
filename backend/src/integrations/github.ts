@@ -1,4 +1,5 @@
 import { Octokit } from "@octokit/rest";
+import type { IncidentGithubEvidence } from "../types/incident";
 
 const GITHUB_TIMEOUT_MS = 10_000;
 const DIFF_CACHE_TTL_MS = 60_000;
@@ -12,18 +13,7 @@ export interface GitHubConfig {
   sandboxRepo: string;
 }
 
-export interface CommitDiffResult {
-  repository: string;
-  commitSha: string;
-  shortSha: string;
-  commitMessage: string;
-  author: string;
-  committedAt: string;
-  commitUrl: string;
-  matchedFile: string | null;
-  changedFiles: string[];
-  diffSnippet: string;
-}
+export type CommitDiffResult = IncidentGithubEvidence;
 
 export interface CreatedGithubIssue {
   issueUrl: string;
