@@ -1,4 +1,11 @@
 import { Elysia, t } from "elysia";
+import {
+  MAX_DRAFT_BODY_LENGTH,
+  MAX_DRAFT_TITLE_LENGTH,
+  MAX_REPO_PATH_LENGTH,
+  MAX_TEST_FILE_BYTES,
+  MAX_UPDATED_FILE_BYTES,
+} from "../../lib/pr-draft";
 import { isValidUuid } from "../../lib/validation";
 import { requireSession, requireTechLead } from "../auth/guard";
 import {
@@ -11,6 +18,16 @@ const actionsConfigSchema = t.Object({
   createGithubIssue: t.Boolean(),
   updateStatusPage: t.Boolean(),
   sendClientEmail: t.Boolean(),
+  createDraftPr: t.Optional(t.Boolean()),
+});
+
+const prDraftSchema = t.Object({
+  title: t.String({ minLength: 1, maxLength: MAX_DRAFT_TITLE_LENGTH }),
+  body: t.String({ minLength: 1, maxLength: MAX_DRAFT_BODY_LENGTH }),
+  targetFilePath: t.String({ minLength: 1, maxLength: MAX_REPO_PATH_LENGTH }),
+  updatedFileContent: t.String({ minLength: 1, maxLength: MAX_UPDATED_FILE_BYTES }),
+  testFilePath: t.String({ minLength: 1, maxLength: MAX_REPO_PATH_LENGTH }),
+  testFileContent: t.String({ minLength: 1, maxLength: MAX_TEST_FILE_BYTES }),
 });
 
 export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approvals" })
@@ -65,6 +82,7 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
       body: t.Optional(
         t.Object({
           actionsConfig: t.Optional(actionsConfigSchema),
+          prDraft: t.Optional(prDraftSchema),
           githubIssueTitle: t.Optional(t.String({ minLength: 3, maxLength: 240 })),
           githubIssueBody: t.Optional(t.String({ minLength: 5, maxLength: 10000 })),
           statusPageDraft: t.Optional(t.String({ minLength: 5, maxLength: 2000 })),

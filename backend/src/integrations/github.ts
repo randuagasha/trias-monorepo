@@ -1,5 +1,15 @@
 import { Octokit } from "@octokit/rest";
-import type { IncidentGithubEvidence } from "../types/incident";
+import {
+  getIncidentBranchSlug,
+  getRegressionTestPath,
+  isApprovalPrDraft,
+  isSafeRepoPath,
+  MAX_SOURCE_FILE_BYTES,
+  MAX_TEST_FILE_BYTES,
+  MAX_UPDATED_FILE_BYTES,
+} from "../lib/pr-draft";
+import { isValidUuid } from "../lib/validation";
+import type { ApprovalPrDraft, IncidentGithubEvidence } from "../types/incident";
 
 const GITHUB_TIMEOUT_MS = 10_000;
 const DIFF_CACHE_TTL_MS = 60_000;
@@ -244,4 +254,227 @@ export async function createSandboxGithubIssue(input: {
     issueUrl: response.data.html_url,
     issueNumber: response.data.number,
   };
+}
+
+export interface RepoFileSnapshot {
+  path: string;
+  content: string;
+  sha: string;
+}
+
+type SandboxRepo = { owner: string; repo: string };
+
+function githubStatus(error: unknown): number | undefined {
+  if (error && typeof error === "object" && "status" in error && typeof error.status === "number") {
+    return error.status;
+  }
+  return undefined;
+}
+
+async function readSandboxFile(
+  octokit: Octokit,
+  repo: SandboxRepo,
+  path: string,
+  ref: string,
+  maxBytes: number,
+): Promise<RepoFileSnapshot | null> {
+  const directory = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+  const request = () => ({ signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) });
+  try {
+    // Contents dapat mengikuti symlink. Periksa entri direktori pada ref yang sama sebelum membaca file.
+    const listing = await octokit.repos.getContent({ ...repo, path: directory, ref, request: request() });
+    if (!Array.isArray(listing.data)) return null;
+
+    const entry = listing.data.find((item) => item.path === path);
+    if (!entry || entry.type !== "file" || entry.size > maxBytes) return null;
+    if ("submodule_git_url" in entry && entry.submodule_git_url) return null;
+
+    const { data } = await octokit.repos.getContent({ ...repo, path, ref, request: request() });
+    if (
+      Array.isArray(data) ||
+      data.type !== "file" ||
+      data.sha !== entry.sha ||
+      data.encoding !== "base64" ||
+      data.size > maxBytes
+    ) {
+      return null;
+    }
+
+    const bytes = Buffer.from(data.content, "base64");
+    if (bytes.length !== data.size || bytes.includes(0)) return null;
+
+    try {
+      const content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+      return { path, content, sha: data.sha };
+    } catch (error) {
+      if (error instanceof TypeError) return null;
+      throw error;
+    }
+  } catch (error) {
+    if (githubStatus(error) === 404) return null;
+    throw error;
+  }
+}
+
+export async function fetchRepoFileContent(filePath: string): Promise<RepoFileSnapshot | null> {
+  if (!isSafeRepoPath(filePath)) return null;
+
+  const { token, sandboxOwner: owner, sandboxRepo: repo } = getGitHubConfig();
+  const octokit = createOctokit(token);
+  const { data: repository } = await octokit.repos.get({
+    owner, repo, request: { signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) },
+  });
+  const { data: head } = await octokit.git.getRef({
+    owner, repo, ref: `heads/${repository.default_branch}`,
+    request: { signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) },
+  });
+  return readSandboxFile(octokit, { owner, repo }, filePath, head.object.sha, MAX_SOURCE_FILE_BYTES);
+}
+
+interface SandboxDraftPrInput extends ApprovalPrDraft {
+  incidentCode: string;
+  approvalId: string;
+  expectedRepository: string;
+  expectedSourceSha: string;
+}
+
+export async function createSandboxDraftPullRequest(
+  input: SandboxDraftPrInput,
+): Promise<{ prUrl: string; prNumber: number; branchName: string }> {
+  const slug = getIncidentBranchSlug(input.incidentCode);
+  if (
+    !slug || !isValidUuid(input.approvalId) ||
+    !isApprovalPrDraft(input) ||
+    input.testFilePath !== getRegressionTestPath(input.incidentCode)
+  ) {
+    throw new Error("Draf PR berisi path atau isi file yang tidak valid.");
+  }
+
+  const { token, sandboxOwner: owner, sandboxRepo: repo } = getGitHubConfig();
+  if (`${owner}/${repo}`.toLowerCase() !== input.expectedRepository.toLowerCase()) {
+    throw new Error("Repositori sandbox telah berubah. Jalankan kembali investigasi sebelum membuat PR.");
+  }
+
+  // UUID approval menjaga suffix tetap unik dan memungkinkan retry melanjutkan branch yang sama.
+  const branchName = `fix/triase-${slug}-${input.approvalId.replaceAll("-", "").slice(0, 12)}`;
+  const octokit = createOctokit(token);
+  const scope = { owner, repo };
+  const request = () => ({ signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) });
+  let operation = "mencari Draft PR yang sudah ada";
+  let branchStarted = false;
+
+  try {
+    const { data: existingPulls } = await octokit.pulls.list({
+      ...scope, state: "all", head: `${owner}:${branchName}`, per_page: 1, request: request(),
+    });
+    const existingPull = existingPulls[0];
+    if (existingPull) {
+      return { prUrl: existingPull.html_url, prNumber: existingPull.number, branchName };
+    }
+
+    operation = "membaca branch default";
+    const { data: repository } = await octokit.repos.get({ ...scope, request: request() });
+    const base = repository.default_branch;
+    const { data: baseHead } = await octokit.git.getRef({
+      ...scope, ref: `heads/${base}`, request: request(),
+    });
+
+    operation = "memeriksa versi file sumber";
+    const original = await readSandboxFile(
+      octokit, scope, input.targetFilePath, baseHead.object.sha, MAX_SOURCE_FILE_BYTES,
+    );
+    if (!original || original.sha !== input.expectedSourceSha) {
+      throw new Error("File sumber di branch default sudah berubah atau tidak tersedia. Jalankan kembali investigasi.");
+    }
+    if (original.content.trim() === input.updatedFileContent.trim()) {
+      throw new Error("Isi draf PR tidak mengubah file sumber.");
+    }
+
+    operation = "memeriksa path unit test";
+    const { data: testDirectory } = await octokit.repos.getContent({
+      ...scope, path: "tests", ref: baseHead.object.sha, request: request(),
+    }).catch((error: unknown) => {
+      if (githubStatus(error) !== 404) throw error;
+      return { data: [] };
+    });
+    if (!Array.isArray(testDirectory) || testDirectory.some((item) => item.path === input.testFilePath)) {
+      throw new Error("Path unit test sudah digunakan atau direktori tests tidak valid.");
+    }
+
+    operation = "membuat atau melanjutkan branch draf";
+    const branchRef = await octokit.git.getRef({
+      ...scope, ref: `heads/${branchName}`, request: request(),
+    }).catch((error: unknown) => {
+      if (githubStatus(error) !== 404) throw error;
+      return null;
+    });
+    let targetOnBranch = original;
+    if (branchRef) {
+      branchStarted = true;
+      const existingTarget = await readSandboxFile(
+        octokit, scope, input.targetFilePath, branchRef.data.object.sha, MAX_UPDATED_FILE_BYTES,
+      );
+      if (!existingTarget ||
+          (existingTarget.sha !== original.sha && existingTarget.content !== input.updatedFileContent)) {
+        throw new Error("File sumber di branch draf berbeda dari versi yang disetujui.");
+      }
+
+      targetOnBranch = existingTarget;
+      const existingTest = await octokit.repos.getContent({
+        ...scope, path: input.testFilePath, ref: branchRef.data.object.sha, request: request(),
+      }).catch((error: unknown) => {
+        if (githubStatus(error) !== 404) throw error;
+        return null;
+      });
+      if (existingTest) {
+        const savedTest = await readSandboxFile(
+          octokit, scope, input.testFilePath, branchRef.data.object.sha, MAX_TEST_FILE_BYTES,
+        );
+        if (savedTest?.content !== input.testFileContent || targetOnBranch.content !== input.updatedFileContent) {
+          throw new Error("Isi branch draf berbeda dari perubahan yang disetujui. Tinjau branch di GitHub.");
+        }
+        return await openDraftPull();
+      }
+    } else {
+      await octokit.git.createRef({ ...scope, ref: `refs/heads/${branchName}`, sha: baseHead.object.sha, request: request() });
+      branchStarted = true;
+    }
+
+    operation = "menyimpan perbaikan sumber";
+    if (targetOnBranch.content !== input.updatedFileContent) {
+      await octokit.repos.createOrUpdateFileContents({
+        ...scope, branch: branchName, path: input.targetFilePath, sha: targetOnBranch.sha,
+        message: `fix: mitigate incident ${slug}`,
+        content: Buffer.from(input.updatedFileContent, "utf8").toString("base64"), request: request(),
+      });
+    }
+
+    operation = "menyimpan unit test regresi";
+    await octokit.repos.createOrUpdateFileContents({
+      ...scope, branch: branchName, path: input.testFilePath,
+      message: `test: cover incident ${slug}`,
+      content: Buffer.from(input.testFileContent, "utf8").toString("base64"), request: request(),
+    });
+
+    return await openDraftPull();
+
+    async function openDraftPull() {
+      operation = "membuka Draft Pull Request";
+      const { data: pull } = await octokit.pulls.create({
+        ...scope, head: branchName, base, draft: true, title: input.title.trim(),
+        body: input.body.trim(), request: request(),
+      });
+      return { prUrl: pull.html_url, prNumber: pull.number, branchName };
+    }
+  } catch (error) {
+    const status = githubStatus(error);
+    const details = status === 403
+      ? "Periksa izin PAT Contents: Read and write dan Pull requests: Read and write pada repositori sandbox."
+      : status
+        ? `GitHub mengembalikan HTTP ${status}.`
+        : error instanceof Error ? error.message : "Operasi GitHub gagal.";
+    throw new Error(
+      `Gagal ${operation}. ${details}${branchStarted ? ` Branch ${branchName} mungkin berisi sebagian perubahan.` : ""}`,
+    );
+  }
 }

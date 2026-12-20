@@ -203,10 +203,16 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
 
       const encoder = new TextEncoder();
       let isClosed = false;
+      let keepAlive: ReturnType<typeof setInterval> | undefined;
+      const stopKeepAlive = () => {
+        clearInterval(keepAlive);
+        keepAlive = undefined;
+      };
 
       const stream = new ReadableStream<Uint8Array>({
         cancel() {
           isClosed = true;
+          stopKeepAlive();
         },
         async start(controller) {
           const send = (event: InvestigationSseEvent) => {
@@ -218,8 +224,19 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
             } catch {
               // Klien memutus koneksi SSE; biarkan investigasi tetap tuntas menyimpan hasil ke DB.
               isClosed = true;
+              stopKeepAlive();
             }
           };
+
+          keepAlive = setInterval(() => {
+            if (isClosed) return;
+            try {
+              controller.enqueue(encoder.encode(": keep-alive\n\n"));
+            } catch {
+              isClosed = true;
+              stopKeepAlive();
+            }
+          }, 10_000);
 
           try {
             await runIncidentInvestigation({
@@ -234,6 +251,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
                 : "Terjadi kesalahan tidak terduga saat investigasi.";
             send({ type: "error", incidentId: existing.id, message });
           } finally {
+            stopKeepAlive();
             if (!isClosed) {
               isClosed = true;
               try {

@@ -46,6 +46,7 @@ AI_BASE_URL=https://ai.example.test/v1
 AI_API_KEY=replace-with-ai-key
 AI_MODEL=example-primary-model
 AI_FALLBACK_MODEL=example-fallback-model
+AI_REQUEST_TIMEOUT_MS=45000
 AI_LOW_CONFIDENCE_THRESHOLD=70
 GITHUB_TOKEN=replace-with-github-token
 GITHUB_SANDBOX_OWNER=example-owner

@@ -1,5 +1,20 @@
-const AI_REQUEST_TIMEOUT_MS = 25_000;
+const AI_REQUEST_TIMEOUT_MS = 45_000;
 const DEFAULT_MAX_JSON_RETRIES = 2;
+
+interface CompletionOptions {
+  timeoutMs: number;
+  maxTokens?: number;
+}
+
+function isValidTimeout(value: number): boolean {
+  return Number.isInteger(value) && value >= 5_000 && value <= 120_000;
+}
+
+function resolveRequestTimeout(override?: number): number {
+  if (override !== undefined && isValidTimeout(override)) return override;
+  const configured = Number(process.env.AI_REQUEST_TIMEOUT_MS);
+  return isValidTimeout(configured) ? configured : AI_REQUEST_TIMEOUT_MS;
+}
 
 export interface AiClientConfig {
   baseUrl: string;
@@ -51,7 +66,7 @@ function getAiClientConfig(): AiClientConfig {
 
 function extractJsonText(rawContent: string): string {
   const trimmed = rawContent.trim();
-  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)```$/i);
   if (fencedMatch?.[1]) {
     return fencedMatch[1].trim();
   }
@@ -69,6 +84,7 @@ async function callChatCompletion(
   config: AiClientConfig,
   model: string,
   messages: ChatMessage[],
+  options: CompletionOptions,
 ): Promise<string> {
   const endpoint = `${config.baseUrl}/chat/completions`;
   const response = await fetch(endpoint, {
@@ -82,8 +98,9 @@ async function callChatCompletion(
       messages,
       temperature: 0.2,
       response_format: { type: "json_object" },
+      ...(options.maxTokens !== undefined ? { max_tokens: options.maxTokens } : {}),
     }),
-    signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(options.timeoutMs),
   });
 
   if (!response.ok) {
@@ -106,9 +123,10 @@ async function callChatCompletion(
 async function requestCompletionWithFallback(
   config: AiClientConfig,
   messages: ChatMessage[],
+  options: CompletionOptions,
 ): Promise<{ content: string; modelUsed: string }> {
   try {
-    const content = await callChatCompletion(config, config.model, messages);
+    const content = await callChatCompletion(config, config.model, messages, options);
     return { content, modelUsed: config.model };
   } catch (primaryError) {
     if (!config.fallbackModel || config.fallbackModel === config.model) {
@@ -116,7 +134,7 @@ async function requestCompletionWithFallback(
     }
 
     try {
-      const content = await callChatCompletion(config, config.fallbackModel, messages);
+      const content = await callChatCompletion(config, config.fallbackModel, messages, options);
       return { content, modelUsed: config.fallbackModel };
     } catch (fallbackError) {
       const primaryMsg = primaryError instanceof Error ? primaryError.message : String(primaryError);
@@ -134,9 +152,15 @@ export async function requestStructuredJson<T>(options: {
   userInput: string;
   validate: (parsed: unknown) => JsonValidationResult<T>;
   maxRetries?: number;
+  timeoutMs?: number;
+  maxTokens?: number;
 }): Promise<StructuredJsonResponse<T>> {
   const config = getAiClientConfig();
   const maxRetries = options.maxRetries ?? DEFAULT_MAX_JSON_RETRIES;
+  const completionOptions: CompletionOptions = {
+    timeoutMs: resolveRequestTimeout(options.timeoutMs),
+    maxTokens: options.maxTokens,
+  };
 
   const messages: ChatMessage[] = [
     { role: "system", content: options.systemInstruction },
@@ -147,7 +171,7 @@ export async function requestStructuredJson<T>(options: {
   let lastModelUsed = config.model;
 
   for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
-    const { content, modelUsed } = await requestCompletionWithFallback(config, messages);
+    const { content, modelUsed } = await requestCompletionWithFallback(config, messages, completionOptions);
     lastModelUsed = modelUsed;
 
     let parsed: unknown;

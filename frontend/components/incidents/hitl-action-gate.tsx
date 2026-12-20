@@ -12,6 +12,7 @@ Eye,
 EyeOff,
 FileText,
 GitBranch,
+GitPullRequest,
 Globe,
 Loader2,
 Lock,
@@ -25,10 +26,12 @@ import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
 import { formatTimestamp } from "@/lib/incident-ui";
+import { DraftPrEditor } from "./draft-pr-editor";
 import type {
 ApprovalActionError,
 ApprovalActionsConfig,
 ApprovalExternalRefs,
+ApprovalPrDraft,
 ApprovalRequestItem,
 ApprovalStatus,
 IncidentDetail,
@@ -73,6 +76,8 @@ interface HitlWorkspaceInnerProps {
   incident: IncidentDetail;
   approval: ApprovalRequestItem;
   historyApprovals: ApprovalRequestItem[];
+  actionErrors: ApprovalActionError[];
+  onActionErrors: (errors: ApprovalActionError[]) => void;
   userRole: UserRole;
   onReload: () => void;
 }
@@ -81,6 +86,8 @@ function HitlWorkspaceInner({
   incident,
   approval,
   historyApprovals,
+  actionErrors,
+  onActionErrors,
   userRole,
   onReload,
 }: HitlWorkspaceInnerProps) {
@@ -103,6 +110,8 @@ function HitlWorkspaceInner({
   const [clientEmailDraft, setClientEmailDraft] = useState(
     approval.clientEmailDraft,
   );
+  const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
+  const createDraftPr = Boolean(prDraft && actionsConfig.createDraftPr);
   const [activeDraft, setActiveDraft] = useState(0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
@@ -111,7 +120,6 @@ function HitlWorkspaceInner({
   const [rejectionReason, setRejectionReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
 
-  const [actionErrors, setActionErrors] = useState<ApprovalActionError[]>([]);
   const [liveExternalRefs, setLiveExternalRefs] =
     useState<ApprovalExternalRefs | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -189,14 +197,15 @@ function HitlWorkspaceInner({
 
     setIsApproving(true);
     setFeedback(null);
-    setActionErrors([]);
+    onActionErrors([]);
 
     try {
       const response = await api.api
         .approvals({ id: approval.id })
         .approve.post(
           {
-            actionsConfig,
+            actionsConfig: { ...actionsConfig, createDraftPr },
+            ...(createDraftPr && prDraft ? { prDraft } : {}),
             githubIssueTitle: githubIssueTitle.trim() || undefined,
             githubIssueBody: githubIssueBody.trim() || undefined,
             statusPageDraft: statusPageDraft.trim() || undefined,
@@ -221,7 +230,7 @@ function HitlWorkspaceInner({
       if (response.error || !response.data) {
         const failedActions = extractActionErrors(response.error);
         if (failedActions.length > 0) {
-          setActionErrors(failedActions);
+          onActionErrors(failedActions);
         }
         setFeedback({
           tone: "error",
@@ -236,7 +245,7 @@ function HitlWorkspaceInner({
 
       const returnedErrors = (response.data.actionErrors ??
         []) as ApprovalActionError[];
-      setActionErrors(returnedErrors);
+      onActionErrors(returnedErrors);
       setLiveExternalRefs(
         (response.data.externalRefs as ApprovalExternalRefs | undefined) ?? null,
       );
@@ -508,7 +517,7 @@ function HitlWorkspaceInner({
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
+        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 min-w-0">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
             <span>External action drafts</span>
             <span>{canEdit ? "EDITABLE" : "READ-ONLY"}</span>
@@ -583,10 +592,28 @@ function HitlWorkspaceInner({
               <Mail size={12} aria-hidden="true" />
               <span>Client Email</span>
             </label>
+
+            <label className={`flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${createDraftPr ? "bg-[var(--color-sage)]" : "bg-[var(--color-paper)]"}`}>
+              <input
+                type="checkbox"
+                checked={createDraftPr}
+                disabled={!prDraft || !canEdit || isBusy}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setActionsConfig((current) => ({ ...current, createDraftPr: checked }));
+                }}
+                className="h-4 w-4 shrink-0 accent-[var(--color-charcoal)]"
+              />
+              <GitPullRequest size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                Create Draft PR &amp; Regression Test
+                <span className="block text-[var(--color-muted-on-light)]">Draft PR · No auto-merge</span>
+              </span>
+            </label>
           </div>
 
           <div className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30" role="tablist" aria-label="Action drafts">
-            {["GitHub Issue", "Status Page", "Client Email"].map((label, index, tabs) => (
+            {["GitHub Issue", "Status Page", "Client Email", "Draft PR & Test"].map((label, index, tabs) => (
               <button
                 key={label}
                 type="button"
@@ -706,6 +733,16 @@ function HitlWorkspaceInner({
                 />
               </div>
           </div>
+
+          <div id="draft-panel-3" role="tabpanel" aria-labelledby="draft-tab-3" hidden={activeDraft !== 3} className="min-w-0">
+            {prDraft ? (
+              <DraftPrEditor draft={prDraft} readOnly={!canEdit || isBusy} onChange={setPrDraft} />
+            ) : (
+              <p className="text-sm text-[var(--color-muted-on-light)]">
+                No draft PR or regression test is available for this investigation.
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex flex-col justify-between gap-4 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
           <div className="flex flex-col gap-3.5">
@@ -792,7 +829,7 @@ function HitlWorkspaceInner({
                         {isRejecting && (
                           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                         )}
-                        <span>{isRejecting ? "Menolak..." : "Confirm rejection"}</span>
+                        <span>{isRejecting ? "Rejecting…" : "Confirm rejection"}</span>
                       </button>
                       <button
                         type="button"
@@ -817,6 +854,7 @@ function HitlWorkspaceInner({
 
             {effectiveExternalRefs &&
               (effectiveExternalRefs.githubIssueUrl ||
+                effectiveExternalRefs.githubPrUrl ||
                 effectiveExternalRefs.statusUpdateId ||
                 effectiveExternalRefs.clientEmailId) && (
                 <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3">
@@ -838,6 +876,22 @@ function HitlWorkspaceInner({
                           </span>
                           <ExternalLink size={11} aria-hidden="true" />
                         </a>
+                      </li>
+                    )}
+                    {effectiveExternalRefs.githubPrUrl && (
+                      <li className="min-w-0 border-b border-[var(--color-charcoal)]/25 pb-1.5">
+                        <a
+                          href={effectiveExternalRefs.githubPrUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold underline"
+                        >
+                          Draft PR{effectiveExternalRefs.githubPrNumber ? ` #${effectiveExternalRefs.githubPrNumber}` : ""}
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                        {effectiveExternalRefs.githubPrBranch && (
+                          <code className="mt-0.5 block wrap-anywhere">{effectiveExternalRefs.githubPrBranch}</code>
+                        )}
                       </li>
                     )}
                     {effectiveExternalRefs.statusUpdateId && (
@@ -872,7 +926,7 @@ function HitlWorkspaceInner({
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
                   {actionErrors.map((item) => (
                     <li key={item.action}>
-                      <strong>{item.action}:</strong> {item.error}
+                      <strong>{item.action === "create_draft_pr" ? "Create Draft PR" : item.action}:</strong> {item.error}
                     </li>
                   ))}
                 </ul>
@@ -927,6 +981,8 @@ export function HitlActionGate({
   userRole,
   onReload,
 }: HitlActionGateProps) {
+  const [errorsByApproval, setErrorsByApproval] = useState<Record<string, ApprovalActionError[]>>({});
+
   if (incident.approvalRequests.length === 0) {
     return null;
   }
@@ -945,6 +1001,8 @@ export function HitlActionGate({
       incident={incident}
       approval={activeApproval}
       historyApprovals={historyApprovals}
+      actionErrors={errorsByApproval[activeApproval.id] ?? []}
+      onActionErrors={(errors) => setErrorsByApproval((current) => ({ ...current, [activeApproval.id]: errors }))}
       userRole={userRole}
       onReload={onReload}
     />

@@ -21,6 +21,7 @@ import {
   USER_ROLES,
   type ApprovalActionsConfig,
   type ApprovalExternalRefs,
+  type ApprovalPrDraft,
   type IncidentGithubEvidence,
   type IncidentMatchedRunbook,
 } from "../types/incident";
@@ -123,6 +124,7 @@ export const approvalRequests = pgTable("approval_requests", {
   githubIssueBody: text("github_issue_body").notNull(),
   statusPageDraft: text("status_page_draft").notNull(),
   clientEmailDraft: text("client_email_draft").notNull(),
+  prDraft: jsonb("pr_draft").$type<ApprovalPrDraft>(),
   decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   rejectionReason: text("rejection_reason"),

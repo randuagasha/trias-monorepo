@@ -3,7 +3,9 @@ import { getDatabase } from "../db";
 import { runbooks, services, statusUpdates } from "../db/schema";
 import { sendClientNotificationEmail, type SentEmailResult } from "../integrations/email";
 import {
+  createSandboxDraftPullRequest,
   createSandboxGithubIssue,
+  fetchRepoFileContent,
   fetchRecentCommitDiffs,
   type CommitDiffResult,
   type CreatedGithubIssue,
@@ -202,7 +204,15 @@ export async function fetchGithubDiffTool(input: {
   return fetchRecentCommitDiffs(input.hintPath ?? undefined);
 }
 
+export function fetchRepoFileContentTool(filePath: string) {
+  return fetchRepoFileContent(filePath);
+}
+
 // --- WRITE / EXTERNAL TOOLS (HANYA BOLEH DIPANGGIL DARI approvals/service.ts) ---
+
+export function createDraftPrTool(input: Parameters<typeof createSandboxDraftPullRequest>[0]) {
+  return createSandboxDraftPullRequest(input);
+}
 
 export async function createGithubIssueTool(input: {
   title: string;

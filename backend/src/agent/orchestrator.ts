@@ -2,20 +2,24 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "../db";
 import { agentSteps, approvalRequests, incidents } from "../db/schema";
 import { sendEscalationAlertEmail } from "../integrations/email";
+import type { RepoFileSnapshot } from "../integrations/github";
+import { getRegressionTestPath, isApprovalPrDraft } from "../lib/pr-draft";
 import { computeIncidentSla } from "../lib/sla";
 import { createAuditLog } from "../modules/audit-logs/service";
 import {
   INCIDENT_SEVERITIES,
   type AgentStepStatus,
+  type ApprovalPrDraft,
   type EscalationSource,
   type IncidentSeverity,
   type IncidentStatus,
   type UserRole,
 } from "../types/incident";
 import { requestStructuredJson, type JsonValidationResult } from "./ai-client";
-import { buildInvestigationPrompt } from "./prompts";
+import { buildInvestigationPrompt, buildPrDraftPrompt } from "./prompts";
 import {
   fetchGithubDiffTool,
+  fetchRepoFileContentTool,
   parseStackTraceTool,
   queryServiceRegistryTool,
   searchRunbooksTool,
@@ -198,6 +202,36 @@ function validateSynthesizedOutput(
       githubIssueBody,
       statusPageDraft,
       clientEmailDraft,
+    },
+  };
+}
+
+function validatePrDraft(
+  parsed: unknown,
+  snapshot: RepoFileSnapshot,
+  regressionTestPath: string,
+): JsonValidationResult<ApprovalPrDraft> {
+  if (
+    !isApprovalPrDraft(parsed) ||
+    parsed.targetFilePath !== snapshot.path ||
+    parsed.testFilePath !== regressionTestPath ||
+    parsed.updatedFileContent.trim() === snapshot.content.trim()
+  ) {
+    return {
+      ok: false,
+      error: "Draf PR wajib memuat perubahan sumber dan unit test dengan path persis sesuai bukti.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      title: parsed.title.trim(),
+      body: parsed.body.trim(),
+      targetFilePath: parsed.targetFilePath,
+      updatedFileContent: parsed.updatedFileContent,
+      testFilePath: parsed.testFilePath,
+      testFileContent: parsed.testFileContent,
     },
   };
 }
@@ -562,14 +596,28 @@ export async function runIncidentInvestigation(options: {
       const started = Date.now();
       try {
         const diff = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
+        let snapshotError: string | null = null;
+        const targetFileSnapshot = diff.matchedFile
+          ? await fetchRepoFileContentTool(diff.matchedFile).catch((error: unknown) => {
+              snapshotError = "Snapshot file tidak tersedia (" +
+                (error instanceof Error ? error.name : "galat GitHub") + ").";
+              return null;
+            })
+          : null;
+        const snapshotSummary = targetFileSnapshot
+          ? " Snapshot file teks tersedia."
+          : ` ${snapshotError ?? "Snapshot file teks tidak tersedia."}`;
         const durationMs = Date.now() - started;
-        const summary = `Commit ${diff.shortSha} (${diff.commitMessage}) pada ${diff.repository}${diff.matchedFile ? `, file utama: ${diff.matchedFile}` : ""}.`;
+        const summary = `Commit ${diff.shortSha} (${diff.commitMessage}) pada ${diff.repository}${diff.matchedFile ? `, file utama: ${diff.matchedFile}` : ""}.${snapshotSummary}`;
 
         await persistAgentStep({
           incidentId: incident.id,
           stepOrder: 4,
           toolName: "fetch_github_diff",
-          inputArgs: { hintPath: parsedTrace.filePath },
+          inputArgs: {
+            hintPath: parsedTrace.filePath,
+            ...(targetFileSnapshot ? { targetFileSha: targetFileSnapshot.sha } : {}),
+          },
           outputSummary: summary,
           durationMs,
           status: "COMPLETE",
@@ -582,7 +630,7 @@ export async function runIncidentInvestigation(options: {
           durationMs,
           outputSummary: summary,
         });
-        return { diff, error: null as string | null };
+        return { diff, targetFileSnapshot, error: null as string | null };
       } catch (err) {
         const durationMs = Date.now() - started;
         const errorMessage =
@@ -604,7 +652,7 @@ export async function runIncidentInvestigation(options: {
           durationMs,
           error: errorMessage,
         });
-        return { diff: null, error: errorMessage };
+        return { diff: null, targetFileSnapshot: null, error: errorMessage };
       }
     })(),
   ]);
@@ -631,6 +679,7 @@ export async function runIncidentInvestigation(options: {
     message: "Menyintesis akar masalah dan menyusun draf aksi HITL...",
   });
   const step5Start = Date.now();
+  const regressionTestPath = getRegressionTestPath(incident.code);
 
   try {
     const prompt = buildInvestigationPrompt({
@@ -648,12 +697,38 @@ export async function runIncidentInvestigation(options: {
       toolFailures: failedTools,
     });
 
-    const llmResult = await requestStructuredJson({
-      systemInstruction: prompt.systemInstruction,
-      userInput: prompt.userInput,
+    const snapshot = githubStepOutcome.targetFileSnapshot;
+    const diagnosisPromise = requestStructuredJson({
+      ...prompt,
       validate: validateSynthesizedOutput,
       maxRetries: 2,
     });
+    const prPromise = snapshot
+      ? requestStructuredJson({
+          ...buildPrDraftPrompt({
+            incidentCode: incident.code,
+            incidentTitle: incident.title,
+            incidentDescription: incident.description,
+            parsedTrace,
+            githubDiff: githubStepOutcome.diff,
+            targetFileSnapshot: snapshot,
+            regressionTestPath,
+          }),
+          validate: (parsed) => validatePrDraft(parsed, snapshot, regressionTestPath),
+          maxRetries: 1,
+        }).then(
+          (result) => ({ draft: result.data, model: result.modelUsed, warning: null }),
+          (error: unknown) => ({
+            draft: null,
+            model: null,
+            warning: error instanceof Error && /timed?\s*out|timeout/i.test(error.message)
+              ? "Penyusunan Draft PR melewati batas waktu."
+              : "Penyusunan Draft PR gagal atau tidak memenuhi validasi.",
+          }),
+        )
+      : Promise.resolve({ draft: null, model: null, warning: "Snapshot file sumber tidak tersedia." });
+
+    const [llmResult, prResult] = await Promise.all([diagnosisPromise, prPromise]);
 
     const now = new Date();
     const finalSeverity = enforceServiceCriticalityFloor(
@@ -670,7 +745,7 @@ export async function runIncidentInvestigation(options: {
     });
 
     const step5Duration = Date.now() - step5Start;
-    const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD.`;
+    const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
 
     const resolvedServiceId = incident.serviceId ?? serviceRegistry.matchedService?.id ?? null;
     const resolvedCommitSha = githubStepOutcome.diff?.shortSha ?? incident.commitSha ?? null;
@@ -684,6 +759,8 @@ export async function runIncidentInvestigation(options: {
         inputArgs: {
           modelUsed: llmResult.modelUsed,
           attempts: llmResult.attempts,
+          prDraftModel: prResult.model,
+          prDraftWarning: prResult.warning,
           matchedRunbooksCount: matchedRunbooks.length,
           hasGithubDiff: Boolean(githubStepOutcome.diff),
           failedToolsCount: failedTools.length,
@@ -722,11 +799,13 @@ export async function runIncidentInvestigation(options: {
             createGithubIssue: true,
             updateStatusPage: true,
             sendClientEmail: true,
+            createDraftPr: Boolean(prResult.draft),
           },
           githubIssueTitle: llmResult.data.githubIssueTitle,
           githubIssueBody: llmResult.data.githubIssueBody,
           statusPageDraft: llmResult.data.statusPageDraft,
           clientEmailDraft: llmResult.data.clientEmailDraft,
+          prDraft: prResult.draft,
           updatedAt: now,
         })
         .returning({ id: approvalRequests.id });
@@ -804,6 +883,9 @@ export async function runIncidentInvestigation(options: {
         severity: finalSeverity,
         confidence: llmResult.data.confidence,
         modelUsed: llmResult.modelUsed,
+        prDraftAvailable: Boolean(prResult.draft),
+        prDraftModel: prResult.model,
+        prDraftWarning: prResult.warning,
         commitSha: resolvedCommitSha,
         autoEscalated: Boolean(autoEscalation),
         escalationSource: autoEscalation?.source ?? null,
@@ -825,8 +907,15 @@ export async function runIncidentInvestigation(options: {
     });
   } catch (err) {
     const step5Duration = Date.now() - step5Start;
-    const errorMessage =
-      err instanceof Error ? err.message : "Gagal menyusun diagnosis insiden via LLM.";
+    const errorMessage = err instanceof Error && err.message.startsWith("Failed query:")
+      ? "Gagal menyimpan hasil investigasi ke database."
+      : err instanceof Error ? err.message : "Gagal menyusun diagnosis insiden via LLM.";
+
+    if (err instanceof Error && err.message.startsWith("Failed query:")) {
+      const cause = err.cause;
+      const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+      console.error("Investigation persistence failed.", { code });
+    }
 
     await persistAgentStep({
       incidentId: incident.id,

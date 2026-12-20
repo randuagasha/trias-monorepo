@@ -66,11 +66,15 @@ export interface ApprovalActionsConfig {
   createGithubIssue: boolean;
   updateStatusPage: boolean;
   sendClientEmail: boolean;
+  createDraftPr?: boolean;
 }
 
 export interface ApprovalExternalRefs {
   githubIssueUrl?: string;
   githubIssueNumber?: number;
+  githubPrUrl?: string;
+  githubPrNumber?: number;
+  githubPrBranch?: string;
   statusUpdateId?: string;
   clientEmailId?: string;
 }
@@ -92,6 +96,15 @@ export interface IncidentSlaInfo {
   remainingSeconds: number;
   isBreached: boolean;
   state: SlaState;
+}
+
+export interface ApprovalPrDraft {
+  title: string;
+  body: string;
+  targetFilePath: string;
+  updatedFileContent: string;
+  testFilePath: string;
+  testFileContent: string;
 }
 
 export interface IncidentGithubEvidence {

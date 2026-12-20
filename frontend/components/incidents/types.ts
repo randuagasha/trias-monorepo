@@ -5,7 +5,15 @@ import type {
   SlaState,
 } from "@/lib/incident-ui";
 
-import type { IncidentGithubEvidence, IncidentMatchedRunbook } from "../../../backend/src/types/incident";
+import type {
+  ApprovalActionsConfig,
+  ApprovalExternalRefs,
+  ApprovalPrDraft,
+  IncidentGithubEvidence,
+  IncidentMatchedRunbook,
+} from "../../../backend/src/types/incident";
+
+export type { ApprovalActionsConfig, ApprovalExternalRefs, ApprovalPrDraft };
 
 export type AgentStepStatus = "RUNNING" | "COMPLETE" | "FAILED" | "REVIEW";
 export type ApprovalStatus =
@@ -38,19 +46,6 @@ export interface AgentStepItem {
   createdAt: string | Date;
 }
 
-export interface ApprovalActionsConfig {
-  createGithubIssue: boolean;
-  updateStatusPage: boolean;
-  sendClientEmail: boolean;
-}
-
-export interface ApprovalExternalRefs {
-  githubIssueUrl?: string;
-  githubIssueNumber?: number;
-  statusUpdateId?: string;
-  clientEmailId?: string;
-}
-
 export interface ApprovalRequestItem {
   id: string;
   incidentId: string;
@@ -60,6 +55,7 @@ export interface ApprovalRequestItem {
   githubIssueBody: string;
   statusPageDraft: string;
   clientEmailDraft: string;
+  prDraft: ApprovalPrDraft | null;
   decidedBy: string | null;
   decidedAt: string | Date | null;
   rejectionReason: string | null;
@@ -165,6 +161,6 @@ export type InvestigationSseEvent =
     };
 
 export interface ApprovalActionError {
-  action: "create_github_issue" | "publish_status_update" | "send_client_email";
+  action: "create_github_issue" | "publish_status_update" | "send_client_email" | "create_draft_pr";
   error: string;
 }

@@ -1,16 +1,19 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, exists } from "drizzle-orm";
 import {
+  createDraftPrTool,
   createGithubIssueTool,
   publishStatusUpdateTool,
   sendClientEmailTool,
 } from "../../agent/tools";
 import { getDatabase } from "../../db";
-import { approvalRequests, incidents, services, users } from "../../db/schema";
+import { agentSteps, approvalRequests, incidents, services, users } from "../../db/schema";
 import { getDefaultClientEmail } from "../../integrations/email";
+import { getRegressionTestPath, isApprovalPrDraft } from "../../lib/pr-draft";
 import { computeIncidentSla } from "../../lib/sla";
 import type {
   ApprovalActionsConfig,
   ApprovalExternalRefs,
+  ApprovalPrDraft,
   UserRole,
 } from "../../types/incident";
 import { createAuditLog } from "../audit-logs/service";
@@ -22,6 +25,7 @@ export interface ApprovalActor {
 
 export interface ApproveActionInput {
   actionsConfig?: ApprovalActionsConfig;
+  prDraft?: ApprovalPrDraft;
   githubIssueTitle?: string;
   githubIssueBody?: string;
   statusPageDraft?: string;
@@ -30,7 +34,7 @@ export interface ApproveActionInput {
 }
 
 export interface ApprovalActionError {
-  action: "create_github_issue" | "publish_status_update" | "send_client_email";
+  action: "create_github_issue" | "publish_status_update" | "send_client_email" | "create_draft_pr";
   error: string;
 }
 
@@ -96,6 +100,14 @@ export async function approveAndExecuteRequest(
   actor: ApprovalActor,
   input: ApproveActionInput,
 ) {
+  if (actor.role !== "TECH_LEAD") {
+    return {
+      ok: false as const,
+      statusCode: 403 as const,
+      error: "Aksi ini hanya diizinkan untuk role TECH_LEAD.",
+    };
+  }
+
   const { db } = getDatabase();
 
   const [existingRow] = await db
@@ -116,8 +128,61 @@ export async function approveAndExecuteRequest(
     };
   }
 
+  if (existingRow.approval.status !== "PENDING" || existingRow.incident.status !== "WAITING_APPROVAL") {
+    return {
+      ok: false as const,
+      statusCode: 409 as const,
+      error: "Permintaan persetujuan sudah diproses atau sedang dieksekusi.",
+    };
+  }
+
   const nextActionsConfig: ApprovalActionsConfig =
     input.actionsConfig ?? existingRow.approval.actionsConfig;
+  const savedPrDraft = existingRow.approval.prDraft;
+  let nextPrDraft = savedPrDraft;
+  let prSource: { expectedRepository: string; expectedSourceSha: string } | null = null;
+
+  if (nextActionsConfig.createDraftPr) {
+    const candidate = input.prDraft ?? savedPrDraft;
+    const evidence = existingRow.incident.githubEvidence;
+    if (
+      !savedPrDraft ||
+      !isApprovalPrDraft(candidate) ||
+      !evidence ||
+      candidate.targetFilePath !== savedPrDraft.targetFilePath ||
+      candidate.targetFilePath !== evidence.matchedFile ||
+      candidate.testFilePath !== savedPrDraft.testFilePath ||
+      candidate.testFilePath !== getRegressionTestPath(existingRow.incident.code)
+    ) {
+      return {
+        ok: false as const,
+        statusCode: 400 as const,
+        error: "Draf PR tidak tersedia atau path file berbeda dari hasil investigasi.",
+      };
+    }
+
+    const [sourceStep] = await db
+      .select({ inputArgs: agentSteps.inputArgs })
+      .from(agentSteps)
+      .where(and(
+        eq(agentSteps.incidentId, existingRow.incident.id),
+        eq(agentSteps.stepOrder, 4),
+        eq(agentSteps.toolName, "fetch_github_diff"),
+        eq(agentSteps.status, "COMPLETE"),
+      ))
+      .limit(1);
+    const snapshotSha = sourceStep?.inputArgs.targetFileSha;
+    if (typeof snapshotSha !== "string" || !/^[0-9a-f]{40}$/i.test(snapshotSha)) {
+      return {
+        ok: false as const,
+        statusCode: 400 as const,
+        error: "Versi file sumber untuk draf PR tidak tersedia. Jalankan kembali investigasi.",
+      };
+    }
+
+    nextPrDraft = candidate;
+    prSource = { expectedRepository: evidence.repository, expectedSourceSha: snapshotSha };
+  }
   const nextGithubTitle =
     input.githubIssueTitle?.trim() || existingRow.approval.githubIssueTitle;
   const nextGithubBody =
@@ -139,10 +204,18 @@ export async function approveAndExecuteRequest(
         githubIssueBody: nextGithubBody,
         statusPageDraft: nextStatusDraft,
         clientEmailDraft: nextEmailDraft,
+        prDraft: nextPrDraft,
         updatedAt: now,
       })
       .where(
-        and(eq(approvalRequests.id, approvalId), eq(approvalRequests.status, "PENDING")),
+        and(
+          eq(approvalRequests.id, approvalId),
+          eq(approvalRequests.status, "PENDING"),
+          exists(tx.select({ id: incidents.id }).from(incidents).where(and(
+            eq(incidents.id, approvalRequests.incidentId),
+            eq(incidents.status, "WAITING_APPROVAL"),
+          ))),
+        ),
       )
       .returning();
 
@@ -230,6 +303,27 @@ export async function approveAndExecuteRequest(
       actionErrors.push({
         action: "send_client_email",
         error: err instanceof Error ? err.message : "Gagal mengirim email notifikasi klien.",
+      });
+    }
+  }
+
+  if (nextActionsConfig.createDraftPr && nextPrDraft && prSource) {
+    selectedCount += 1;
+    try {
+      const draftPr = await createDraftPrTool({
+        ...nextPrDraft,
+        ...prSource,
+        approvalId,
+        incidentCode: existingRow.incident.code,
+      });
+      externalRefs.githubPrUrl = draftPr.prUrl;
+      externalRefs.githubPrNumber = draftPr.prNumber;
+      externalRefs.githubPrBranch = draftPr.branchName;
+      succeededCount += 1;
+    } catch (error) {
+      actionErrors.push({
+        action: "create_draft_pr",
+        error: error instanceof Error ? error.message : "Gagal membuat Draft Pull Request.",
       });
     }
   }
