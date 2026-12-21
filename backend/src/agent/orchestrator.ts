@@ -353,6 +353,9 @@ export async function runIncidentInvestigation(options: {
       .update(incidents)
       .set({
         status: "INVESTIGATING",
+        rootCause: null,
+        confidence: null,
+        proposedPatch: null,
         mitigatedAt: null,
         resolvedAt: null,
         recoveryCheck: null,

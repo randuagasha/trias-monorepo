@@ -124,6 +124,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         githubEvidence: null,
         matchedRunbooks: null,
         rootCause: null,
+        confidence: null,
         proposedPatch: null,
         escalatedAt: null,
         escalationReason: null,

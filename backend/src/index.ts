@@ -21,7 +21,7 @@ function normalizeOrigin(origin: string | undefined): string | null {
 }
 
 const allowedOrigins = new Set(
-  ["http://localhost:3000", process.env.FRONTEND_URL]
+  ["http://localhost:3000", ...(process.env.FRONTEND_URL ?? "").split(",")]
     .map(normalizeOrigin)
     .filter((origin): origin is string => origin !== null),
 );
