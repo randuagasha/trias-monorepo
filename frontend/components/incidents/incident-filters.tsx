@@ -2,7 +2,7 @@ import { Filter, RefreshCw } from "lucide-react";
 import type { IncidentSeverity,IncidentStatus } from "@/lib/incident-ui";
 
 const STATUS_OPTIONS: Array<{ value: "" | IncidentStatus; label: string }> = [
-  { value: "", label: "All statuses" },
+  { value: "", label: "Semua status" },
   { value: "OPEN", label: "OPEN" },
   { value: "INVESTIGATING", label: "INVESTIGATING" },
   { value: "WAITING_APPROVAL", label: "WAITING_APPROVAL" },
@@ -13,11 +13,11 @@ const STATUS_OPTIONS: Array<{ value: "" | IncidentStatus; label: string }> = [
 ];
 
 const SEVERITY_OPTIONS: Array<{ value: "" | IncidentSeverity; label: string }> = [
-  { value: "", label: "All severities" },
-  { value: "P0", label: "P0 — Critical" },
-  { value: "P1", label: "P1 — High" },
-  { value: "P2", label: "P2 — Medium" },
-  { value: "P3", label: "P3 — Low" },
+  { value: "", label: "Semua tingkat" },
+  { value: "P0", label: "P0 · Kritis" },
+  { value: "P1", label: "P1 · Tinggi" },
+  { value: "P2", label: "P2 · Sedang" },
+  { value: "P3", label: "P3 · Rendah" },
 ];
 
 export function IncidentFilters({
@@ -35,21 +35,22 @@ export function IncidentFilters({
   handleRefresh: () => void;
 }) {
   return (
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-[var(--color-charcoal)]/30 bg-[var(--color-white)] p-3.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]">
+      <section className="register-controls" aria-label="Filter dan ringkasan insiden">
+        <div className="register-filters">
+          <span className="case-label register-filter-label">
             <Filter size={13} aria-hidden="true" />
-            <span>Filter</span>
+            <span>Filter kasus</span>
           </span>
 
           <label className="flex items-center gap-2">
-            <span className="sr-only">Filter by status</span>
+            <span className="sr-only">Filter menurut status</span>
             <select
               value={statusFilter}
+              data-filtered={Boolean(statusFilter)}
               onChange={(event) =>
                 setStatusFilter(event.target.value as "" | IncidentStatus)
               }
-              className="h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-[11px] font-semibold text-[var(--color-charcoal)] outline-none focus:bg-[var(--color-white)]"
+              className="case-select"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value || "ALL"} value={opt.value}>
@@ -60,13 +61,14 @@ export function IncidentFilters({
           </label>
 
           <label className="flex items-center gap-2">
-            <span className="sr-only">Filter by severity</span>
+            <span className="sr-only">Filter menurut tingkat keparahan</span>
             <select
               value={severityFilter}
+              data-filtered={Boolean(severityFilter)}
               onChange={(event) =>
                 setSeverityFilter(event.target.value as "" | IncidentSeverity)
               }
-              className="h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-[11px] font-semibold text-[var(--color-charcoal)] outline-none focus:bg-[var(--color-white)]"
+              className="case-select"
             >
               {SEVERITY_OPTIONS.map((opt) => (
                 <option key={opt.value || "ALL"} value={opt.value}>
@@ -83,38 +85,31 @@ export function IncidentFilters({
                 setStatusFilter("");
                 setSeverityFilter("");
               }}
-              className="min-h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
+              className="case-button"
             >
-              Clear filters
+              Hapus filter
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
-            <span className="px-1 py-1">
-              Total: {total}
-            </span>
-            <span className="px-1 py-1">
-              Awaiting approval: {waitingApprovalCount}
-            </span>
-            <span className="px-1 py-1">
-              Active escalations: {activeEscalatedCount}
-            </span>
-          </div>
+        <div className="register-controls-end">
+          <dl className="register-summary" aria-label={`Ringkasan dari ${total} insiden`}>
+            <div><dt>Menunggu persetujuan</dt><dd>{isLoading ? "—" : waitingApprovalCount}</dd></div>
+            <div><dt>Eskalasi aktif</dt><dd>{isLoading ? "—" : activeEscalatedCount}</dd></div>
+          </dl>
 
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
+            className="case-button"
           >
             <RefreshCw
               size={12}
               className={isLoading ? "animate-spin" : ""}
               aria-hidden="true"
             />
-            <span>Refresh</span>
+            <span>Muat ulang</span>
           </button>
         </div>
       </section>

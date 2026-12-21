@@ -296,25 +296,25 @@ export function LiveAgentTrace({
   };
 
   return (
-    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-3 text-[var(--color-paper)] sm:px-5">
+    <section className="case-timeline" aria-labelledby="case-timeline-title">
+      <div className="case-timeline-header">
         <div className="flex items-center gap-2.5">
           <Cpu size={16} strokeWidth={2} aria-hidden="true" />
           <div>
-            <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              Live investigation
+            <h2 id="case-timeline-title" className="case-section-title">
+              Linimasa investigasi
             </h2>
-            <span className="font-mono text-[10px] text-[var(--color-soft-gray)]">
-              Five investigation steps. External actions require approval.
+            <span className="case-timeline-note">
+              Langkah agen, durasi, dan hasil yang tercatat.
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="border border-[var(--color-paper)] px-2 py-1 font-mono text-[10px] font-bold uppercase">
+          <span className="case-label">
             {isStreaming
-              ? "LIVE"
-              : `${displayedRows.length} / 5 STEPS`}
+              ? "● LIVE"
+              : `${displayedRows.length} / 5 langkah`}
           </span>
 
           {(canStartInvestigation || isStreaming) && (
@@ -322,7 +322,7 @@ export function LiveAgentTrace({
               type="button"
               disabled={isStreaming}
               onClick={handleStartInvestigation}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-none border border-[var(--color-paper)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+              className="case-button case-button-primary"
             >
               {isStreaming ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -343,7 +343,8 @@ export function LiveAgentTrace({
         </div>
       </div>
 
-      <div className="p-4 sm:p-5">
+      <progress className="case-trace-progress" max={5} value={displayedRows.length} aria-label="Langkah investigasi tercatat" />
+      <div className="case-timeline-body">
         {streamError && (
           <div
             role="alert"
@@ -376,7 +377,7 @@ export function LiveAgentTrace({
         )}
 
         {displayedRows.length === 0 ? (
-          <div className="rounded-none border border-dashed border-[var(--color-charcoal)] bg-[var(--color-paper)] p-6 text-center">
+          <div className="case-trace-empty">
             <p className="m-0 font-mono text-xs font-bold uppercase tracking-[0.1em]">
               {isStreaming
                 ? "Connecting to the live investigation…"
@@ -389,39 +390,36 @@ export function LiveAgentTrace({
             </p>
           </div>
         ) : (
-          <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ol className="case-trace-list">
             {displayedRows.map((step) => (
               <li
                 key={`${step.stepOrder}-${step.toolName}`}
-                className="grid grid-cols-1 gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3.5 md:grid-cols-[44px_210px_1fr_auto] md:items-start"
+                className="case-trace-step"
+                data-step-state={step.status}
               >
-                <div className="flex items-center gap-2 font-mono text-xs font-extrabold">
-                  <span className="grid h-7 w-7 place-items-center border border-[var(--color-charcoal)] bg-[var(--color-white)]">
-                    0{step.stepOrder}
-                  </span>
-                </div>
+                <span className="case-step-number">{String(step.stepOrder).padStart(2, "0")}</span>
 
-                <div className="min-w-0">
-                  <code className="max-w-full wrap-anywhere block truncate font-mono text-xs font-bold text-[var(--color-charcoal)]">
+                <div className="case-step-tool">
+                  <code>
                     {step.toolName}
                   </code>
-                  <span className="mt-1 inline-block border border-[var(--color-charcoal)] bg-[var(--color-white)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em]">
+                  <span className="case-label">
                     ACCESS: {step.access}
                   </span>
                 </div>
 
-                <p className="m-0 text-xs leading-relaxed text-[var(--color-charcoal)]">
+                <p className="case-step-result">
                   {step.outputSummary}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                <div className="case-step-state">
                   {step.durationMs !== null && (
                     <span className="font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
                       {step.durationMs}ms
                     </span>
                   )}
                   <span
-                    className={`inline-flex items-center gap-1 rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${STEP_STATUS_STYLE[step.status]}`}
+                    className={`inline-flex items-center gap-1 case-marker ${STEP_STATUS_STYLE[step.status]}`}
                   >
                     {step.status === "RUNNING" ? (
                       <Loader2 size={11} className="animate-spin" aria-hidden="true" />

@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { IncidentCard, type IncidentListItem } from "@/components/incidents/incident-card";
@@ -156,10 +155,18 @@ function IncidentsInboxContent() {
   ).length;
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Incident Inbox" description="Triage active incidents and track SLA deadlines.">
-        <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
-      </PageHeader>
+    <div className="register">
+      <header className="register-masthead">
+        <div className="register-intro">
+          <h1>Incident<br />Register</h1>
+          <p>Tinjau insiden produksi, pantau tenggat SLA, dan buka investigasi dari satu register.</p>
+        </div>
+        <div className="register-total">
+          <span className="case-label">Insiden pada tampilan ini</span>
+          <strong>{isLoading ? "—" : items.length}</strong>
+          <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
+        </div>
+      </header>
 
       {banner && (
         <div
@@ -215,13 +222,18 @@ function IncidentsInboxContent() {
       )}
 
       {isLoading ? (
-        <LoadingSkeleton />
+        <div className="register-state"><LoadingSkeleton label="Memuat daftar insiden" /></div>
       ) : items.length === 0 ? (
-        <EmptyState title="No incidents match these filters">Change the filters or simulate an incident.</EmptyState>
-      ) : (
-        <div className="flex flex-col gap-3.5">
-          {items.map((item) => <IncidentCard key={item.id} item={item} />)}
+        <div className="register-state">
+          <EmptyState title="Tidak ada insiden yang cocok">Ubah filter atau jalankan simulasi insiden.</EmptyState>
         </div>
+      ) : (
+        <section className="register-list" aria-label="Daftar insiden">
+          <div className="register-column-head" aria-hidden="true">
+            <span>Kasus / SLA</span><span>Insiden</span><span>Dampak / Bukti</span><span>Tindakan</span>
+          </div>
+          {items.map((item) => <IncidentCard key={item.id} item={item} />)}
+        </section>
       )}
     </div>
   );

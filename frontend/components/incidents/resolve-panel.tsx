@@ -120,9 +120,9 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
 
   return (
     <div className="grid min-w-0 gap-4">
-      <section aria-labelledby="recovery-heading" className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 sm:p-5">
+      <section aria-labelledby="recovery-heading" className="case-surface">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
-          <h2 id="recovery-heading" className="flex items-center gap-2 text-base font-bold">
+          <h2 id="recovery-heading" className="case-section-title flex items-center gap-2">
             <Activity size={16} aria-hidden="true" />
             Post-Fix Recovery Check
           </h2>
@@ -177,9 +177,9 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
       </section>
 
       {isTechLead && (
-        <section aria-labelledby="resolve-heading" className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 sm:p-5">
+        <section aria-labelledby="resolve-heading" className="case-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
-            <h2 id="resolve-heading" className="flex items-center gap-2 text-base font-bold">
+            <h2 id="resolve-heading" className="case-section-title flex items-center gap-2">
               <CheckCircle2 size={16} aria-hidden="true" /> Resolve Incident
             </h2>
             <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}>

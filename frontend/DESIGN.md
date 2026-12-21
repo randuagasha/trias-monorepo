@@ -417,6 +417,12 @@ Apabila sebuah keputusan desain berubah, perbarui dokumen ini pada pekerjaan yan
 
 **`DESIGN.md` adalah sumber acuan utama untuk keputusan desain visual frontend TRIASE.**
 
+## Incident Register dan Forensic Case File
+
+Rute `/incidents` dan `/incidents/[id]` memakai IBM Plex Sans Condensed untuk judul dan angka utama, IBM Plex Sans untuk antarmuka, serta IBM Plex Mono untuk identitas kasus, SLA, commit, dan jejak agen. Paper menjadi latar utama. Charcoal menandai aksi primer, Sage menandai pilihan atau hasil positif, Powder Blue memberi konteks teknis, dan Dusty Rose menandai kegagalan atau eskalasi.
+
+Incident Register menempatkan jumlah hasil filter dan kontrol simulasi di kepala halaman. Baris kasus memisahkan identitas dan SLA, ringkasan insiden, bukti teknis, serta tautan detail. Forensic Case File menempatkan judul dan SLA di kepala halaman, diikuti kisi konteks asimetris. Linimasa memakai urutan dan status langkah yang sudah diterima dari backend. Bukti mentah, draf, dan keputusan manusia memiliki area tersendiri. Pada layar sempit, kolom disusun vertikal dan jejak teknis panjang tetap dapat dibaca dengan pembungkusan atau gulir lokal.
+
 ## TRIASE Landing Page
 
 TRIASE uses Pastel Industrial Neo-Brutalism for its landing-page section rhythm, with hard Charcoal borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Paper, Sage, and Powder Blue surfaces. The Hero uses a softer industrial instrument treatment: a quiet Sage grid, muted circular segments, warm Ivory center, and fine Charcoal measurement lines. Dusty Rose marks incidents and critical failures; Powder Blue marks secondary technical information and degraded services; Sage marks healthy services and approval states. The system topology uses Sage with a Paper graph field, the investigation stage panel uses Powder Blue, the trace console uses Charcoal, human approval uses a Powder Blue field with a Paper workspace, and the final CTA returns to Sage.

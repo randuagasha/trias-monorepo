@@ -199,8 +199,8 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
 
   return (
     <WorkspaceContext.Provider value={contextValue}>
-      <div className="flex min-h-svh flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] text-[var(--color-charcoal)]">
-        <header className="sticky top-0 z-40 border-b border-[var(--color-charcoal)]/30 bg-[var(--color-paper)]">
+      <div className="workspace-shell flex min-h-svh flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] text-[var(--color-charcoal)]">
+        <header className="workspace-header sticky top-0 z-40 border-b border-[var(--color-charcoal)]/30 bg-[var(--color-paper)]">
           <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-5">
               <Link
@@ -235,6 +235,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={isActive ? "page" : undefined}
                       className={`inline-flex min-h-9 items-center gap-1.5 rounded-none border px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] no-underline transition-colors duration-120 ease-out motion-reduce:transition-none ${
                         isActive
                           ? "border-[var(--color-charcoal)] bg-[var(--color-sage)] text-[var(--color-charcoal)]"
@@ -337,6 +338,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={isActive ? "page" : undefined}
                       onClick={() => setMobileNavOpen(false)}
                       className={`inline-flex min-h-9 items-center gap-2 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] no-underline ${
                         isActive ? "bg-[var(--color-sage)]" : "bg-[var(--color-paper)]"

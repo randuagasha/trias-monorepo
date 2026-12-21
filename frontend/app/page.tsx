@@ -1,4 +1,5 @@
 import "./landing.css";
+import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ApprovalSection } from "@/components/landing/approvalSection";
@@ -9,9 +10,30 @@ import { ProblemSection } from "@/components/landing/problemSection";
 import { AgentTraceSection } from "@/components/landing/agentTraceSection";
 import { InteractiveTopology } from "@/components/landing/interactiveTopology";
 
+const plexDisplay = IBM_Plex_Sans_Condensed({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-plex-display",
+  display: "swap",
+});
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  variable: "--font-plex-sans",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-mono",
+  display: "swap",
+  preload: false,
+});
+
 export default function Home() {
   return (
-    <div className="landing-page contents">
+    <div className={`landing-page contents ${plexDisplay.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <Navbar />
       <main>
         <HeroSection />

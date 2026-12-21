@@ -340,16 +340,16 @@ function HitlWorkspaceInner({
   };
 
   return (
-    <section className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-charcoal)] pb-3">
+    <section className="case-decision" aria-labelledby="case-decision-title">
+      <div className="case-decision-header">
         <div className="flex items-center gap-2.5">
           <ShieldCheck size={18} strokeWidth={2.2} aria-hidden="true" />
           <div>
-            <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-              Review and decide
+            <h2 id="case-decision-title" className="case-section-title">
+              Keputusan manusia
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              A Tech Lead must approve external actions
+              Tindakan eksternal memerlukan persetujuan Tech Lead.
             </span>
           </div>
         </div>
@@ -391,10 +391,10 @@ function HitlWorkspaceInner({
         </div>
       )}
 
-      <div className="grid min-w-0 grid-cols-1 gap-4">
-        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
+      <div className="case-decision-sections">
+        <div className="case-decision-findings">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-            <span>Diagnosis</span>
+            <h3>Temuan AI</h3>
             <span>{incident.severity}</span>
           </div>
 
@@ -523,9 +523,9 @@ function HitlWorkspaceInner({
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-3.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 min-w-0">
+        <div className="case-decision-drafts">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-            <span>External action drafts</span>
+            <h3>Draf tindakan eksternal</h3>
             <span>{canEdit ? "EDITABLE" : "READ-ONLY"}</span>
           </div>
 
@@ -750,10 +750,10 @@ function HitlWorkspaceInner({
             )}
           </div>
         </div>
-        <div className="flex flex-col justify-between gap-4 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4">
+        <div className="case-decision-checkpoint">
           <div className="flex flex-col gap-3.5">
             <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-              <span>Decision</span>
+              <h3>Otorisasi</h3>
               <span>{userRole}</span>
             </div>
 
@@ -775,7 +775,7 @@ function HitlWorkspaceInner({
                   type="button"
                   disabled={!isTechLead || isBusy || !hasSelectedAction}
                   onClick={handleApprove}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[11px] font-extrabold uppercase tracking-[0.1em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none motion-reduce:transition-none"
+                  className="case-button case-button-primary min-h-11 w-full justify-between"
                 >
                   <span>
                     {isApproving

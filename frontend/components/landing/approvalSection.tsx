@@ -49,13 +49,13 @@ export function ApprovalSection() {
                   <button type="button" className="approve-button" onClick={() => setStatus("approved")}>
                     APPROVE SIMULATION <ArrowRight size={13} />
                   </button>
-                  <button type="button" className="approve-button" onClick={() => setStatus("rejected")}>
+                  <button type="button" className="approve-button approve-button-secondary" onClick={() => setStatus("rejected")}>
                     <X size={13} /> REJECT
                   </button>
                 </>
               )}
               {isTerminal && (
-                <button type="button" className="approve-button" onClick={() => setStatus("waiting")}>
+                <button type="button" className="approve-button approve-button-secondary" onClick={() => setStatus("waiting")}>
                   <RotateCcw size={13} /> REPLAY
                 </button>
               )}

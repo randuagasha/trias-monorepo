@@ -198,30 +198,17 @@ export function IncidentHeader({
   };
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="case-header">
+      <div className="case-toolbar">
         <Link
           href="/incidents"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline transition-colors duration-120 ease-out hover:bg-[var(--color-sage)] motion-reduce:transition-none"
+          className="case-back"
         >
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-          <span>Back to Incident Inbox</span>
+          <span>Kembali ke Incident Register</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className={`inline-flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] ${SLA_BADGE_CLASS[liveSla.state]}`}
-            aria-live="off"
-          >
-            <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
-            <span>{SLA_STATE_LABEL[liveSla.state]}</span>
-            <span className="border-l border-[var(--color-charcoal)] pl-2">
-              {liveSla.state === "MET"
-                ? `TARGET ${incident.sla.targetMinutes}M TARGET MET`
-                : formatRemainingDuration(liveSla.remainingSeconds)}
-            </span>
-          </div>
-
+        <div>
           {canEscalateManually && (
             <button
               type="button"
@@ -229,7 +216,7 @@ export function IncidentHeader({
                 setEscalateFormOpen((prev) => !prev);
                 setFeedback(null);
               }}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none"
+              className="case-button case-button-warning" aria-expanded={escalateFormOpen}
             >
               <BellRing size={13} strokeWidth={2.2} aria-hidden="true" />
               <span>Escalate to Tech Lead</span>
@@ -350,100 +337,50 @@ export function IncidentHeader({
         </div>
       )}
 
-      <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-2.5 py-1 font-mono text-xs font-extrabold tracking-[0.08em] text-[var(--color-paper)]">
-            {incident.code}
-          </span>
-          <span
-            className={`rounded-none border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold uppercase ${SEVERITY_BADGE_CLASS[incident.severity]}`}
-          >
-            {incident.severity}
-          </span>
-          <span
-            className={`rounded-none border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold uppercase ${STATUS_BADGE_CLASS[incident.status]}`}
-          >
-            {incident.status}
-          </span>
-          <span className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 py-1 font-mono text-[10px] font-bold uppercase">
-            SOURCE: {incident.source}
-          </span>
-        </div>
-
-        <h1 className="m-0 font-sans text-2xl sm:text-3xl font-[850] leading-[1.1] tracking-[-0.03em] wrap-anywhere">
-          {incident.title}
-        </h1>
-
-
-        <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[var(--color-charcoal)] pt-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Affected service
-            </span>
-            <strong className="mt-1 flex items-center gap-1.5 font-mono text-xs font-bold">
-              <Server size={12} aria-hidden="true" />
-              <span className="truncate">
-                {incident.service ? incident.service.name : "Unmapped"}
-              </span>
-            </strong>
-            {incident.service && (
-              <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--color-muted-on-light)]">
-                {incident.service.endpointPath}
-              </span>
-            )}
-          </div>
-
-          <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Affected Requests
-            </span>
-            <strong className="mt-1 block font-mono text-sm font-extrabold">
-              {incident.affectedRequests}
-            </strong>
-            <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Recorded failed requests
-            </span>
-          </div>
-
-          <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Correlated commit
-            </span>
-            <strong className="mt-1 flex items-center gap-1 font-mono text-xs font-bold">
-              <GitCommitHorizontal size={13} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 wrap-anywhere">{incident.commitSha ?? "—"}</span>
-            </strong>
-            <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Sandbox repository
-            </span>
-          </div>
-
-          <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              AI Confidence
-            </span>
-            <strong className="mt-1 block font-mono text-sm font-extrabold">
-              {incident.confidence !== null ? `${incident.confidence}%` : "—"}
-            </strong>
-            <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Confidence in the diagnosis
-            </span>
-          </div>
-
-          <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              SLA target ({incident.severity})
-            </span>
-            <strong className="mt-1 block font-mono text-xs font-bold">
-              {incident.sla.targetMinutes} minutes
-            </strong>
-            <span className="mt-0.5 block font-mono text-[10px] text-[var(--color-muted-on-light)]">
-              Reported {formatTimestamp(incident.createdAt)}
-            </span>
+      <header className="case-identity">
+        <div className="case-title">
+          <div className="case-label">Forensic case file <span aria-hidden="true">/</span> {incident.code}</div>
+          <h1>{incident.title}</h1>
+          <div className="case-markers">
+            <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>{incident.severity}</span>
+            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>{incident.status}</span>
+            <span className="case-source">Sumber · {incident.source}</span>
           </div>
         </div>
 
-      </div>
+        <div className={`case-clock ${SLA_BADGE_CLASS[liveSla.state]}`} aria-live="off">
+          <span className="case-label"><Clock size={15} aria-hidden="true" /> {SLA_STATE_LABEL[liveSla.state]}</span>
+          <strong>
+            {liveSla.state === "MET" ? `${incident.sla.targetMinutes}m` : formatRemainingDuration(liveSla.remainingSeconds)}
+          </strong>
+          <span>Target {incident.sla.targetMinutes} menit · {incident.severity}</span>
+          <span>Tenggat {formatTimestamp(incident.sla.deadlineAt)}</span>
+        </div>
+      </header>
+
+      <dl className="case-context">
+        <div className="case-impact">
+          <dt>Permintaan terdampak</dt>
+          <dd>{incident.affectedRequests}</dd>
+        </div>
+        <div className="case-service">
+          <dt>Layanan terdampak</dt>
+          <dd><Server size={15} aria-hidden="true" /> {incident.service?.name ?? "Belum dipetakan"}</dd>
+          {incident.service && <dd className="case-context-note">{incident.service.endpointPath}</dd>}
+        </div>
+        <div className="case-commit">
+          <dt>Commit terkait</dt>
+          <dd><GitCommitHorizontal size={15} aria-hidden="true" /> {incident.commitSha ?? "—"}</dd>
+        </div>
+        <div className="case-confidence">
+          <dt>Keyakinan AI</dt>
+          <dd>{incident.confidence === null ? "—" : `${incident.confidence}%`}</dd>
+        </div>
+        <div className="case-reported">
+          <dt>Dilaporkan</dt>
+          <dd>{formatTimestamp(incident.createdAt)}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

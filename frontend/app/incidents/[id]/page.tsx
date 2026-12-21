@@ -141,7 +141,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
 
   if (loadError || !incident) {
     return (
-      <div className="mx-auto max-w-xl rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-6">
+      <div className="case-load-error" role="alert">
         <div className="mb-3 flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-[0.12em]">
           <AlertCircle size={16} aria-hidden="true" />
           <span>
@@ -159,7 +159,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
             className="inline-flex min-h-10 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline"
           >
             <ArrowLeft size={13} aria-hidden="true" />
-            <span>Back to Incident Inbox</span>
+            <span>Kembali ke Incident Register</span>
           </Link>
           <button
             type="button"
@@ -179,7 +179,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="case-file">
       <IncidentHeader
         incident={incident}
         liveEscalation={liveEscalation}
@@ -224,10 +224,20 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         </div>
       )}
 
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <div className="grid min-w-0 gap-4">
-          <section className="min-w-0 border border-[var(--color-charcoal)] bg-white p-4 sm:p-5" aria-labelledby="incident-evidence">
-            <h2 id="incident-evidence" className="text-base font-bold">Incident evidence</h2>
+      <div className="case-workspace">
+        <div className="case-workspace-column">
+          <LiveAgentTrace
+            incident={incident}
+            onLiveEscalation={setLiveEscalation}
+            onInvestigationStart={handleInvestigationStart}
+            onInvestigationError={triggerReload}
+            onInvestigationReady={triggerReload}
+          />
+          <EvidencePanels incident={incident} />
+        </div>
+        <div className="case-workspace-column">
+          <section className="case-evidence case-surface" aria-labelledby="incident-evidence">
+            <h2 id="incident-evidence" className="case-section-title">Bukti insiden</h2>
             <p className="mt-2 wrap-anywhere text-sm leading-relaxed">{incident.description}</p>
             {incident.stackTrace && (
               <details className="mt-4 min-w-0 border-t border-[var(--color-charcoal)]/30 pt-3">
@@ -238,16 +248,6 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
               </details>
             )}
           </section>
-          <LiveAgentTrace
-            incident={incident}
-            onLiveEscalation={setLiveEscalation}
-            onInvestigationStart={handleInvestigationStart}
-            onInvestigationError={triggerReload}
-            onInvestigationReady={triggerReload}
-          />
-          <EvidencePanels incident={incident} />
-        </div>
-        <div className="grid min-w-0 gap-4">
           {incident.status === "MITIGATED" && (
             <ResolvePanel
               incident={incident}
