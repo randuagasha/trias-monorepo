@@ -266,18 +266,17 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
               </div>
             </div>
           )}
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            {typeof children === "function" ? children(contextValue) : children}
+          </main>
+
+          <footer className="border-t border-[rgba(52,58,54,0.2)] bg-[var(--color-paper)]">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8">
+              <span>TRIASE // OPERATIONS WORKSPACE</span>
+              <span>HUMAN-IN-THE-LOOP AUTHORITY GATE</span>
+            </div>
+          </footer>
         </WorkspaceNavigation>
-
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {typeof children === "function" ? children(contextValue) : children}
-        </main>
-
-        <footer className="border-t border-[rgba(52,58,54,0.2)] bg-[var(--color-paper)]">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8">
-            <span>TRIASE // OPERATIONS WORKSPACE</span>
-            <span>HUMAN-IN-THE-LOOP AUTHORITY GATE</span>
-          </div>
-        </footer>
       </div>
     </WorkspaceContext.Provider>
   );

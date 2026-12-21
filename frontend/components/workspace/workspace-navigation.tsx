@@ -1,9 +1,13 @@
+
 "use client";
 
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
-import { LogOut, Menu, RotateCcw, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Activity, AlertTriangle, BookOpen, ChevronDown, FileClock, Layers,
+  LogOut, Menu, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, X,
+} from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AuthUser } from "@/lib/auth";
 import "./workspace-navigation.css";
 
@@ -19,20 +23,59 @@ const mono = IBM_Plex_Mono({
   preload: false,
 });
 
-const NAV_ITEMS = [
-  { href: "/incidents", label: "Incidents", exact: false },
-  { href: "/services", label: "Services", exact: false },
-  { href: "/runbooks", label: "Runbooks", exact: false },
-  { href: "/audit-logs", label: "Audit Logs", exact: false },
-  { href: "/status", label: "Public Status", exact: true },
+const NAV_GROUPS = [
+  {
+    label: "Monitor",
+    links: [
+      { href: "/incidents", label: "Incidents", icon: AlertTriangle, exact: false },
+      { href: "/status", label: "Public Status", icon: Activity, exact: true },
+    ],
+  },
+  {
+    label: "Infrastructure",
+    links: [{ href: "/services", label: "Services", icon: Server, exact: false }],
+  },
+  {
+    label: "Operations",
+    links: [
+      { href: "/runbooks", label: "Runbooks", icon: BookOpen, exact: false },
+      { href: "/audit-logs", label: "Audit Logs", icon: FileClock, exact: false },
+    ],
+  },
 ] as const;
+
+const MOBILE = "(width <= 45rem)";
+const COMPACT_ONLY = "(width < 68rem)";
+const TABLET = "(width < 80rem)";
+const railEvents = new EventTarget();
+let railPreference: boolean | null = null;
+
+function subscribeRail(notify: () => void) {
+  const queries = [MOBILE, COMPACT_ONLY, TABLET].map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener("change", notify);
+  railEvents.addEventListener("change", notify);
+  return () => {
+    for (const query of queries) query.removeEventListener("change", notify);
+    railEvents.removeEventListener("change", notify);
+  };
+}
+
+function getRailMode() {
+  if (window.matchMedia(MOBILE).matches) return "drawer";
+  if (window.matchMedia(COMPACT_ONLY).matches) return "tablet";
+  return (railPreference ?? window.matchMedia(TABLET).matches) ? "compact" : "expanded";
+}
+
+function getServerRailMode() {
+  return "auto" as const;
+}
 
 interface WorkspaceNavigationProps {
   pathname: string;
   user: AuthUser;
   isSigningOut: boolean;
   resetOpen: boolean;
-  onRequestReset: (fromMenu: boolean) => void;
+  onRequestReset: (fromDrawer: boolean) => void;
   onSignOut: () => void;
   children: ReactNode;
 }
@@ -46,98 +89,231 @@ export function WorkspaceNavigation({
   onSignOut,
   children,
 }: WorkspaceNavigationProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const mode = useSyncExternalStore<"auto" | "drawer" | "tablet" | "compact" | "expanded">(
+    subscribeRail, getRailMode, getServerRailMode,
+  );
+  const mobile = mode === "drawer";
+  const compact = mode === "compact";
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  const context = useRef<HTMLDivElement>(null);
+  const contextTrigger = useRef<HTMLButtonElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const resetWasOpen = useRef(resetOpen);
 
   useEffect(() => {
+    if (!mobile) drawer.current?.close();
+  }, [mobile]);
+
+  useEffect(() => {
     if (resetWasOpen.current && !resetOpen) {
-      const trigger = resetTrigger.current?.offsetWidth ? resetTrigger.current : menuTrigger.current;
+      const trigger = drawer.current?.open || !mobile ? resetTrigger.current : drawerTrigger.current;
       trigger?.focus();
     }
     resetWasOpen.current = resetOpen;
-  }, [resetOpen]);
+  }, [mobile, resetOpen]);
 
-  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!contextOpen) return;
 
-  const handleEscape = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Escape" || !menuOpen || !menuTrigger.current?.offsetWidth) return;
-    event.preventDefault();
-    closeMenu();
-    menuTrigger.current.focus();
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !context.current?.contains(event.target)) setContextOpen(false);
+    };
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setContextOpen(false);
+      contextTrigger.current?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [contextOpen]);
+
+  const closeDrawer = () => {
+    setContextOpen(false);
+    if (drawer.current?.open) {
+      drawer.current.close();
+      drawerTrigger.current?.focus();
+    }
+    setDrawerOpen(false);
   };
 
-  return (
-    <header
-      className={`workspace-command ${sans.variable} ${mono.variable}`}
-      onKeyDown={handleEscape}
-    >
-      <div className="workspace-command-bar">
-        <Link href="/incidents" className="workspace-command-brand" aria-label="TRIASE OPS — Incidents" onClick={closeMenu}>
-          <span className="workspace-command-mark" aria-hidden="true">T</span>
-          <span>TRIASE <small>OPS</small></span>
-        </Link>
+  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const collapseLabel = compact ? "Perluas navigasi" : "Ciutkan navigasi";
+  const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
 
-        <button
-          ref={menuTrigger}
-          type="button"
-          className="workspace-command-toggle"
-          aria-controls="workspace-command-menu"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span>Menu</span>
-          {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-        </button>
+  const rail = (
+    <>
+      <div className="workspace-rail-head">
+        <div className="workspace-rail-brand-row">
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Incidents" onClick={closeDrawer}>
+            <span className="workspace-rail-mark" aria-hidden="true">T</span>
+            <span className="workspace-rail-wordmark workspace-rail-label">TRIASE <small>OPS</small></span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">TRIASE OPS</span>
+          </Link>
+          {mobile ? (
+            <button className="workspace-rail-close" type="button" onClick={closeDrawer} aria-label="Tutup navigasi">
+              <X size={19} aria-hidden="true" />
+            </button>
+          ) : mode !== "tablet" && (
+            <button
+              className="workspace-rail-collapse"
+              type="button"
+              aria-label={collapseLabel}
+              onClick={() => {
+                railPreference = !compact;
+                setContextOpen(false);
+                railEvents.dispatchEvent(new Event("change"));
+              }}
+            >
+              <CollapseIcon size={18} aria-hidden="true" />
+              <span className="workspace-rail-tooltip" aria-hidden="true">{collapseLabel}</span>
+            </button>
+          )}
+        </div>
 
-        <div id="workspace-command-menu" className="workspace-command-menu" data-open={menuOpen}>
-          <nav className="workspace-command-links" aria-label="Navigasi workspace">
-            {NAV_ITEMS.map(({ href, label, exact }) => {
-              const active = pathname === href || (!exact && pathname.startsWith(`${href}/`));
-
-              return (
-                <Link key={href} href={href} onClick={closeMenu} aria-current={active ? "page" : undefined}>
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="workspace-command-utilities">
-            <div className="workspace-command-identity">
-              <strong title={user.name}>{user.name}</strong>
-              <span className="workspace-command-role">{user.role}</span>
-              <span className="workspace-command-email">{user.email}</span>
-            </div>
-
-            <div className="workspace-command-actions" role="group" aria-label="Utilitas workspace">
-              <Link href="/" onClick={closeMenu} aria-current={pathname === "/" ? "page" : undefined}>Home</Link>
-              {user.role === "TECH_LEAD" && (
-                <button
-                  ref={resetTrigger}
-                  type="button"
-                  aria-expanded={resetOpen}
-                  aria-controls={resetOpen ? "workspace-demo-confirmation" : undefined}
-                  onClick={() => {
-                    const fromMenu = menuOpen && Boolean(menuTrigger.current?.offsetWidth);
-                    closeMenu();
-                    onRequestReset(fromMenu);
-                  }}
-                >
-                  <RotateCcw size={14} aria-hidden="true" />
-                  <span>Reset Demo</span>
-                </button>
-              )}
-              <button type="button" onClick={onSignOut} disabled={isSigningOut}>
-                <LogOut size={14} aria-hidden="true" />
-                <span>{isSigningOut ? "Signing out…" : "Sign Out"}</span>
-              </button>
-            </div>
+        <div className="workspace-rail-context" ref={context}>
+          <button
+            className="workspace-rail-context-trigger"
+            ref={contextTrigger}
+            type="button"
+            aria-label="Konteks workspace TRIASE"
+            aria-expanded={contextOpen}
+            aria-controls="workspace-installation"
+            onClick={() => setContextOpen((open) => !open)}
+          >
+            <Layers size={17} aria-hidden="true" />
+            <span className="workspace-rail-label"><small>Workspace</small><strong>TRIASE</strong></span>
+            <ChevronDown className="workspace-rail-chevron" size={14} aria-hidden="true" />
+            <span className="workspace-rail-tooltip" aria-hidden="true">Workspace TRIASE</span>
+          </button>
+          <div id="workspace-installation" className="workspace-rail-context-panel" hidden={!contextOpen}>
+            <span>Instalasi aktif</span>
+            <strong>TRIASE</strong>
           </div>
         </div>
       </div>
-      {children}
-    </header>
+
+      <nav id="workspace-rail-destinations" className="workspace-rail-links" aria-label="Navigasi workspace">
+        {NAV_GROUPS.map(({ label, links }) => (
+          <section key={label} className="workspace-rail-group" aria-label={label}>
+            <h2 className="workspace-rail-heading">{label}</h2>
+            {links.map(({ href, label, icon: Icon, exact }) => {
+              const active = pathname === href || (!exact && pathname.startsWith(href + "/"));
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className="workspace-rail-item"
+                  aria-current={active ? "page" : undefined}
+                  aria-label={label}
+                  onClick={closeDrawer}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span className="workspace-rail-label">{label}</span>
+                  <span className="workspace-rail-tooltip" aria-hidden="true">{label}</span>
+                </Link>
+              );
+            })}
+          </section>
+        ))}
+      </nav>
+
+      <div className="workspace-rail-foot">
+        <div className="workspace-rail-identity">
+          <span className="workspace-rail-avatar" aria-hidden="true">{initials}</span>
+          <span className="workspace-rail-label">
+            <strong title={user.name}>{user.name}</strong>
+            <small>{user.role}</small>
+            {mobile && <small className="workspace-rail-email">{user.email}</small>}
+          </span>
+        </div>
+
+        {user.role === "TECH_LEAD" && (
+          <button
+            ref={resetTrigger}
+            type="button"
+            className="workspace-rail-item workspace-rail-reset"
+            aria-label="Reset Demo"
+            aria-expanded={resetOpen}
+            aria-controls={resetOpen ? "workspace-demo-confirmation" : undefined}
+            onClick={() => {
+              closeDrawer();
+              onRequestReset(mobile);
+            }}
+          >
+            <RotateCcw size={17} aria-hidden="true" />
+            <span className="workspace-rail-label">Reset Demo</span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">Reset Demo</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className="workspace-rail-item"
+          aria-label={isSigningOut ? "Signing out…" : "Sign Out"}
+          disabled={isSigningOut}
+          onClick={onSignOut}
+        >
+          <LogOut size={17} aria-hidden="true" />
+          <span className="workspace-rail-label">{isSigningOut ? "Signing out…" : "Sign Out"}</span>
+          <span className="workspace-rail-tooltip" aria-hidden="true">Sign Out</span>
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className={"workspace-frame " + sans.variable + " " + mono.variable} data-rail={mode}>
+      <dialog
+        ref={drawer}
+        id="workspace-drawer"
+        className="workspace-rail workspace-drawer"
+        aria-label="Navigasi TRIASE"
+        onClose={() => setDrawerOpen(false)}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDrawer();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDrawer();
+        }}
+      >
+        {mobile && <div className="workspace-drawer-body">{rail}</div>}
+      </dialog>
+      {!mobile && (
+        <aside className="workspace-rail" aria-label="Sidebar TRIASE">{rail}</aside>
+      )}
+
+      <div className="workspace-frame-content">
+        <header className="workspace-mobile-bar">
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Incidents">
+            <span className="workspace-rail-mark" aria-hidden="true">T</span>
+            <span className="workspace-rail-wordmark">TRIASE <small>OPS</small></span>
+          </Link>
+          <button
+            type="button"
+            ref={drawerTrigger}
+            className="workspace-mobile-trigger"
+            aria-controls="workspace-drawer"
+            aria-expanded={mobile && drawerOpen}
+            onClick={() => {
+              drawer.current?.showModal();
+              setDrawerOpen(true);
+            }}
+          >
+            <Menu size={19} aria-hidden="true" />
+            <span>Menu</span>
+          </button>
+        </header>
+
+        {children}
+      </div>
+    </div>
   );
 }
