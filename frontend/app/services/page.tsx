@@ -1,13 +1,12 @@
 "use client";
 
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { ServiceDistribution } from "@/components/services/service-distribution";
 import { ServiceForm } from "@/components/services/service-form";
 import { ServiceRow } from "@/components/services/service-row";
 import type { ServiceFields, ServiceItem } from "@/components/services/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, Lock, Plus, RefreshCw, X } from "lucide-react";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
@@ -215,122 +214,162 @@ function ServicesRegistryContent() {
     (item) => item.healthStatus !== "OPERATIONAL",
   ).length;
 
+  const selectedService = isTechLead && !isLoading
+    ? items.find((item) => item.id === editingId)
+    : undefined;
+  const countsPending = isLoading || (loadError !== null && items.length === 0);
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const createPanel = useRef<HTMLElement>(null);
+  const inspector = useRef<HTMLElement>(null);
+  const previousCreateOpen = useRef(false);
+  const previousEdit = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (createOpen) {
+      createPanel.current?.focus();
+    } else if (previousCreateOpen.current) {
+      createTrigger.current?.focus();
+    }
+    previousCreateOpen.current = createOpen;
+  }, [createOpen]);
+
+  useEffect(() => {
+    if (editingId) {
+      inspector.current?.focus();
+    } else if (previousEdit.current) {
+      document.getElementById(`atlas-edit-${previousEdit.current}`)?.focus();
+    }
+    previousEdit.current = editingId;
+  }, [editingId]);
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Service Impact Registry" description="Manage service criticality and health.">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase">
-            Services: {items.length} · P0: {p0Count} · Disruptions: {degradedOrOutageCount}
-          </span>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isLoading}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
-          >
-            <RefreshCw
-              size={12}
-              className={isLoading ? "animate-spin" : ""}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </button>
-
-          {isTechLead && (
-            <button
-              type="button"
-              onClick={() => {
-                setCreateOpen((prev) => !prev);
-                setNotice(null);
-              }}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] motion-reduce:transition-none"
-            >
-              {createOpen ? (
-                <X size={13} aria-hidden="true" />
-              ) : (
-                <Plus size={13} aria-hidden="true" />
-              )}
-              <span>{createOpen ? "Close form" : "Add service"}</span>
+    <div className="service-atlas">
+      <header className="atlas-masthead">
+        <div className="atlas-intro">
+          <h1>Service Atlas <span>/ 02</span></h1>
+          <p>Inventaris layanan produksi untuk meninjau kritikalitas, kesehatan, dan endpoint saat investigasi.</p>
+          <div className="atlas-actions">
+            <button type="button" onClick={handleRefresh} disabled={isLoading} className="atlas-button">
+              <RefreshCw size={15} className={isLoading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+              Muat ulang
             </button>
-          )}
+            {isTechLead && (
+              <button
+                ref={createTrigger}
+                type="button"
+                onClick={() => {
+                  setCreateOpen((prev) => !prev);
+                  setNotice(null);
+                }}
+                aria-expanded={createOpen}
+                aria-controls="atlas-create"
+                className="atlas-button atlas-button-primary"
+              >
+                {createOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+                {createOpen ? "Tutup formulir" : "Tambah layanan"}
+              </button>
+            )}
+          </div>
         </div>
-      </PageHeader>
+
+        <dl className="atlas-summary" aria-label="Ringkasan inventaris">
+          <div className="atlas-total">
+            <dt>Total layanan</dt>
+            <dd>{countsPending ? "—" : items.length}</dd>
+          </div>
+          <div>
+            <dt>Kritikalitas P0</dt>
+            <dd>{countsPending ? "—" : p0Count}</dd>
+          </div>
+          <div>
+            <dt>Mengalami gangguan</dt>
+            <dd>{countsPending ? "—" : degradedOrOutageCount}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <ServiceDistribution services={items} pending={countsPending} />
 
       {!isTechLead && (
-        <div className="flex items-center gap-2.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] px-4 py-3 font-mono text-xs font-semibold">
-          <Lock size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
-          <span>
-            Read-only. Only Tech Leads can add or edit services.
-          </span>
-        </div>
+        <p className="atlas-notice atlas-readonly">
+          <Lock size={15} aria-hidden="true" />
+          Mode baca. Hanya Tech Lead yang dapat menambah atau mengedit layanan.
+        </p>
       )}
 
       {notice && (
-        <div
-          role={notice.tone === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] px-4 py-3 font-mono text-xs font-semibold ${
-            notice.tone === "success"
-              ? "bg-[var(--color-sage)]"
-              : "bg-[var(--color-dusty-rose)]"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notice.tone === "success" ? (
-              <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-            ) : (
-              <AlertCircle size={15} aria-hidden="true" />
-            )}
-            <span>{notice.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Dismiss notification"
-            className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
-          >
-            <X size={12} />
+        <div role={notice.tone === "error" ? "alert" : "status"} className="atlas-notice" data-tone={notice.tone}>
+          {notice.tone === "success" ? <Check size={16} aria-hidden="true" /> : <AlertCircle size={16} aria-hidden="true" />}
+          <p>{notice.message}</p>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Tutup pemberitahuan" className="atlas-icon-button">
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       )}
 
       {isTechLead && (
-        <div hidden={!createOpen} className="border border-[var(--color-charcoal)] bg-white p-4 sm:p-5">
+        <section id="atlas-create" ref={createPanel} tabIndex={-1} aria-label="Tambah layanan" hidden={!createOpen} className="atlas-editor atlas-create">
           <ServiceForm key={createFormVersion} busy={isCreating} onSave={handleCreateSubmit} onCancel={() => setCreateOpen(false)} />
-        </div>
+        </section>
       )}
 
-      {loadError && (
-        <AlertBanner action={
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
-          >
-            Retry
-          </button>
-        }>{loadError}</AlertBanner>
-      )}
+      <div className="atlas-inventory" data-editing={Boolean(selectedService)}>
+        <section className="atlas-register" aria-labelledby="atlas-register-title" aria-busy={isLoading}>
+          <div className="atlas-register-heading">
+            <h2 id="atlas-register-title">Register layanan</h2>
+            {!countsPending && <span className="atlas-kicker">{items.length} entri</span>}
+          </div>
 
-      {isLoading ? (
-        <LoadingSkeleton />
-      ) : items.length === 0 ? (
-        <EmptyState title="No services registered" />
-      ) : (
-        <div className="flex flex-col border border-[var(--color-charcoal)] bg-[var(--color-white)]">
-          {items.map((service) => (
-            <div key={service.id} className="min-w-0 border-b border-[var(--color-charcoal)]/30 p-4 last:border-b-0 sm:p-5">
-              {editingId === service.id && isTechLead ? (
-                <ServiceForm service={service} busy={isSavingEdit}
-                  onSave={(fields) => handleEditSubmit(fields, service.id)}
-                  onCancel={() => setEditingId(null)} />
-              ) : (
-                <ServiceRow service={service} isTechLead={isTechLead} onEdit={() => startEditing(service)} />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+          {loadError && (
+            <AlertBanner action={
+              <button type="button" onClick={handleRefresh} className="atlas-button">
+                Coba lagi
+              </button>
+            }>{loadError}</AlertBanner>
+          )}
+
+          {isLoading ? (
+            <div className="atlas-loading"><LoadingSkeleton label="Memuat register layanan" /></div>
+          ) : items.length === 0 ? (
+            !loadError && (
+              <div className="atlas-empty">
+                <p>Belum ada layanan terdaftar.</p>
+                {isTechLead && <p>Gunakan Tambah layanan untuk membuat entri pertama.</p>}
+              </div>
+            )
+          ) : (
+            <>
+              <div className="atlas-register-columns" aria-hidden="true">
+                <span>Indeks</span><span>Identitas layanan</span><span>Status operasional</span>
+              </div>
+              <ol className="atlas-rows">
+                {items.map((service, index) => (
+                  <ServiceRow
+                    key={service.id}
+                    service={service}
+                    index={index}
+                    isTechLead={isTechLead}
+                    selected={editingId === service.id}
+                    onEdit={() => startEditing(service)}
+                  />
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+
+        {selectedService && (
+          <aside id="atlas-service-inspector" ref={inspector} tabIndex={-1} aria-label="Editor layanan" className="atlas-editor atlas-inspector">
+            <ServiceForm
+              key={selectedService.id}
+              service={selectedService}
+              busy={isSavingEdit}
+              onSave={(fields) => handleEditSubmit(fields, selectedService.id)}
+              onCancel={() => setEditingId(null)}
+            />
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

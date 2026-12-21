@@ -1,8 +1,7 @@
 import { useId, type FormEvent } from "react";
 import { Loader2, Plus, Save, X } from "lucide-react";
-import type { ServiceFields,ServiceItem } from "./types";
+import type { ServiceFields, ServiceItem } from "./types";
 
-const FIELD_CLASS = "min-w-0 w-full border border-[var(--color-charcoal)]/30 bg-[var(--color-paper)] px-2.5 py-2 text-sm focus:bg-white disabled:opacity-70";
 const CRITICALITIES = ["P0", "P1", "P2", "P3"] as const;
 const HEALTH_STATUSES = ["OPERATIONAL", "DEGRADED", "OUTAGE"] as const;
 
@@ -30,48 +29,62 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
   }
 
   return (
-    <form aria-labelledby={titleId} className="grid min-w-0 gap-4" onSubmit={handleSubmit} noValidate>
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={titleId} className="font-semibold wrap-anywhere">{service ? `Edit ${service.slug}` : "Add a service"}</h2>
-        <button type="button" aria-label="Cancel" disabled={busy} onClick={onCancel} className="grid h-8 w-8 shrink-0 place-items-center border border-[var(--color-charcoal)]">
-          <X size={14} aria-hidden="true" />
+    <form aria-labelledby={titleId} className="atlas-form" onSubmit={handleSubmit} noValidate>
+      <header className="atlas-form-heading">
+        <div>
+          <span className="atlas-kicker">{service ? "Edit layanan" : "Entri baru"}</span>
+          <h2 id={titleId}>{service?.name ?? "Tambah layanan"}</h2>
+          {service && <code>{service.slug}</code>}
+        </div>
+        <button type="button" aria-label="Tutup editor" disabled={busy} onClick={onCancel} className="atlas-icon-button">
+          <X size={18} aria-hidden="true" />
         </button>
-      </div>
-      <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-        {!service && (
-          <label className="grid gap-1 text-xs font-medium">
-            Service slug
-            <input name="slug" required placeholder="checkout-api" className={FIELD_CLASS} />
+      </header>
+
+      <fieldset disabled={busy} className="atlas-form-fields">
+        <fieldset className="atlas-form-group">
+          <legend>Identitas layanan</legend>
+          {!service && (
+            <label>
+              Slug
+              <input name="slug" required placeholder="checkout-api" className="atlas-technical-input" />
+            </label>
+          )}
+          <label>
+            Nama layanan
+            <input name="name" required defaultValue={service?.name} />
           </label>
-        )}
-        <label className="grid gap-1 text-xs font-medium">
-          Service name
-          <input name="name" required defaultValue={service?.name} className={FIELD_CLASS} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium">
-          Endpoint path
-          <input name="endpointPath" required defaultValue={service?.endpointPath} placeholder="/api/checkout" className={FIELD_CLASS} />
-        </label>
-        <label className="grid gap-1 text-xs font-medium">
-          Criticality
-          <select name="criticality" defaultValue={service?.criticality ?? "P1"} className={FIELD_CLASS}>
-            {CRITICALITIES.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium">
-          Health status
-          <select name="healthStatus" defaultValue={service?.healthStatus ?? "OPERATIONAL"} className={FIELD_CLASS}>
-            {HEALTH_STATUSES.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium sm:col-span-2">
-          Description
-          <textarea required name="description" rows={3} defaultValue={service?.description} className={FIELD_CLASS} />
+          <label>
+            Endpoint
+            <input name="endpointPath" required defaultValue={service?.endpointPath} placeholder="/api/checkout" className="atlas-technical-input" />
+          </label>
+        </fieldset>
+
+        <fieldset className="atlas-form-group atlas-form-classification">
+          <legend>Klasifikasi operasional</legend>
+          <label>
+            Kritikalitas
+            <select name="criticality" defaultValue={service?.criticality ?? "P1"} className="atlas-technical-input">
+              {CRITICALITIES.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>
+            Status kesehatan
+            <select name="healthStatus" defaultValue={service?.healthStatus ?? "OPERATIONAL"} className="atlas-technical-input">
+              {HEALTH_STATUSES.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+        </fieldset>
+
+        <label className="atlas-form-description">
+          Deskripsi
+          <textarea required name="description" rows={3} defaultValue={service?.description} />
         </label>
       </fieldset>
-      <button type="submit" disabled={busy} className="inline-flex min-h-9 justify-self-start items-center gap-2 border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-3 text-sm font-semibold shadow-[3px_3px_0_var(--color-charcoal)] disabled:opacity-60">
-        {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <SubmitIcon size={14} aria-hidden="true" />}
-        {busy ? "Saving…" : service ? "Save changes" : "Add service"}
+
+      <button type="submit" disabled={busy} className="atlas-button atlas-button-primary atlas-form-submit">
+        {busy ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden="true" /> : <SubmitIcon size={15} aria-hidden="true" />}
+        {busy ? "Menyimpan…" : service ? "Simpan perubahan" : "Tambah layanan"}
       </button>
     </form>
   );
