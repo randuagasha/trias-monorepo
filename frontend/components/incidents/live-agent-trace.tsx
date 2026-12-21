@@ -12,6 +12,7 @@ RotateCcw,
 XCircle,
 } from "lucide-react";
 import { getAuthToken } from "@/lib/auth";
+import { formatTimestamp } from "@/lib/incident-ui";
 import type {
 AgentStepStatus,
 IncidentDetail,
@@ -26,6 +27,7 @@ interface TraceRow {
   status: AgentStepStatus;
   durationMs: number | null;
   outputSummary: string;
+  createdAt?: string | Date;
 }
 
 interface LiveAgentTraceProps {
@@ -111,6 +113,7 @@ export function LiveAgentTrace({
       status: step.status,
       durationMs: step.durationMs,
       outputSummary: step.outputSummary,
+      createdAt: step.createdAt,
     }));
 
   const displayedRows = liveSteps ?? persistedRows;
@@ -313,8 +316,8 @@ export function LiveAgentTrace({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="case-label">
             {isStreaming
-              ? "● LIVE"
-              : `${displayedRows.length} / 5 langkah`}
+              ? "Siaran langsung"
+              : `${displayedRows.length} langkah tercatat`}
           </span>
 
           {(canStartInvestigation || isStreaming) && (
@@ -333,17 +336,19 @@ export function LiveAgentTrace({
               )}
               <span>
                 {isStreaming
-                  ? "Investigating…"
+                  ? "Menginvestigasi…"
                   : incident.status === "REJECTED"
-                    ? "Investigate again"
-                    : "Start investigation"}
+                    ? "Investigasi ulang"
+                    : "Mulai investigasi"}
               </span>
             </button>
           )}
         </div>
       </div>
 
-      <progress className="case-trace-progress" max={5} value={displayedRows.length} aria-label="Langkah investigasi tercatat" />
+      {isStreaming && (
+        <progress className="case-trace-progress" max={5} value={displayedRows.length} aria-label="Progres investigasi" />
+      )}
       <div className="case-timeline-body">
         {streamError && (
           <div
@@ -380,13 +385,13 @@ export function LiveAgentTrace({
           <div className="case-trace-empty">
             <p className="m-0 font-mono text-xs font-bold uppercase tracking-[0.1em]">
               {isStreaming
-                ? "Connecting to the live investigation…"
-                : "No investigation activity yet"}
+                ? "Menghubungkan ke investigasi langsung…"
+                : "Belum ada langkah investigasi tercatat"}
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
               {canStartInvestigation
-                ? "Start the investigation to collect evidence and prepare a diagnosis."
-                : "Investigation steps appear here as they run."}
+                ? "Mulai investigasi untuk mengumpulkan bukti dan menyusun diagnosis."
+                : "Langkah akan tampil saat hasil sudah tercatat."}
             </p>
           </div>
         ) : (
@@ -403,9 +408,12 @@ export function LiveAgentTrace({
                   <code>
                     {step.toolName}
                   </code>
-                  <span className="case-label">
-                    ACCESS: {step.access}
-                  </span>
+                  <span className="case-label">Akses · {step.access}</span>
+                  {step.createdAt && (
+                    <time className="case-step-time" dateTime={new Date(step.createdAt).toJSON() ?? undefined}>
+                      {formatTimestamp(step.createdAt)}
+                    </time>
+                  )}
                 </div>
 
                 <p className="case-step-result">

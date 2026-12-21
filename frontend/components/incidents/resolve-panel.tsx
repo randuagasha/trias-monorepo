@@ -22,6 +22,36 @@ interface ResolvePanelProps {
   onReload: () => void;
 }
 
+export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck }) {
+  const pr = recovery.prStatus;
+  return (
+    <>
+      <p className="case-label mt-3" data-recovery={recovery.status}>
+        {recovery.status === "PASSED" ? "Pemeriksaan berhasil" : "Pemeriksaan gagal"}
+      </p>
+      <div className="mt-3 space-y-3 min-w-0">
+        <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
+          <div className="min-w-0"><dt className="text-[var(--color-muted-on-light)]">Target</dt><dd className="mt-1 font-mono font-semibold wrap-anywhere">GET {recovery.targetPath}</dd></div>
+          <div><dt className="text-[var(--color-muted-on-light)]">Samples</dt><dd className="mt-1 font-mono font-semibold">{recovery.passedSamples}/{recovery.totalSamples} passed</dd></div>
+          <div><dt className="text-[var(--color-muted-on-light)]">Last HTTP response</dt><dd className="mt-1 font-mono font-semibold">{recovery.httpStatus ?? "No response"}</dd></div>
+          <div><dt className="text-[var(--color-muted-on-light)]">Average latency</dt><dd className="mt-1 font-mono font-semibold">{recovery.avgLatencyMs === null ? "Unavailable" : `${recovery.avgLatencyMs} ms`}</dd></div>
+        </dl>
+        <p className="text-xs text-[var(--color-muted-on-light)]">Checked {formatTimestamp(recovery.checkedAt)}. {recovery.summary}</p>
+        {recovery.error && <p role="alert" className="border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{recovery.error}</p>}
+      </div>
+      {pr && (
+        <div className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}>
+          <a href={pr.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
+            PR #{pr.prNumber} <ExternalLink size={12} aria-hidden="true" />
+          </a>
+          <span className="ml-2">{pr.merged ? "Merged" : pr.draft ? "Draft" : pr.state === "closed" ? "Closed" : "Open"}</span>
+          {pr.warning && <p className="mt-2 wrap-anywhere">{pr.warning}</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved, onReload }: ResolvePanelProps) {
   const [saveAsRunbook, setSaveAsRunbook] = useState(true);
   const [runbookTitle, setRunbookTitle] = useState("");
@@ -45,12 +75,6 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
   const confirmedUnverified = confirmedEvidence === evidenceKey;
   const busy = isChecking || isResolving;
   const isTechLead = userRole === "TECH_LEAD";
-
-  const recoveryState = recovery?.status === "PASSED"
-    ? { label: "Recovery Verified", color: "bg-[var(--color-sage)]" }
-    : recovery?.status === "FAILED"
-      ? { label: "Verification Failed", color: "bg-[var(--color-dusty-rose)]" }
-      : { label: "Not Verified", color: "bg-[var(--color-soft-gray)]" };
 
   const handleRecoveryCheck = async () => {
     if (busy) return;
@@ -124,37 +148,17 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
           <h2 id="recovery-heading" className="case-section-title flex items-center gap-2">
             <Activity size={16} aria-hidden="true" />
-            Post-Fix Recovery Check
+            Verifikasi pemulihan
           </h2>
-          <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${recoveryState.color}`}>
-            {recoveryState.label}
-          </span>
+          {!recovery && <span className="case-label">Belum diperiksa</span>}
         </div>
 
         {recovery ? (
-          <div className="mt-3 space-y-3 min-w-0">
-            <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
-              <div className="min-w-0"><dt className="text-[var(--color-muted-on-light)]">Target</dt><dd className="mt-1 font-mono font-semibold wrap-anywhere">GET {recovery.targetPath}</dd></div>
-              <div><dt className="text-[var(--color-muted-on-light)]">Samples</dt><dd className="mt-1 font-mono font-semibold">{recovery.passedSamples}/{recovery.totalSamples} passed</dd></div>
-              <div><dt className="text-[var(--color-muted-on-light)]">Last HTTP response</dt><dd className="mt-1 font-mono font-semibold">{recovery.httpStatus ?? "No response"}</dd></div>
-              <div><dt className="text-[var(--color-muted-on-light)]">Average latency</dt><dd className="mt-1 font-mono font-semibold">{recovery.avgLatencyMs === null ? "Unavailable" : `${recovery.avgLatencyMs} ms`}</dd></div>
-            </dl>
-            <p className="text-xs text-[var(--color-muted-on-light)]">Checked {formatTimestamp(recovery.checkedAt)}. {recovery.summary}</p>
-            {recovery.error && <p role="alert" className="border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{recovery.error}</p>}
-          </div>
+          <RecoveryDetails recovery={recovery} />
         ) : (
           <p className="mt-3 text-sm">Run a live health check against the configured sandbox before resolving this incident.</p>
         )}
 
-        {pr && (
-          <div className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}>
-            <a href={pr.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
-              PR #{pr.prNumber} <ExternalLink size={12} aria-hidden="true" />
-            </a>
-            <span className="ml-2">{pr.merged ? "Merged" : pr.draft ? "Draft" : pr.state === "closed" ? "Closed" : "Open"}</span>
-            {pr.warning && <p className="mt-2 wrap-anywhere">{pr.warning}</p>}
-          </div>
-        )}
         {prUnverified && !pr?.warning && (
           <p className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs">
             The linked PR has not been verified as merged.

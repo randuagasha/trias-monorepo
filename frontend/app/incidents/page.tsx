@@ -29,8 +29,9 @@ function IncidentsInboxContent() {
 
   const [statusFilter, setStatusFilter] = useState<"" | IncidentStatus>("");
   const [severityFilter, setSeverityFilter] = useState<"" | IncidentSeverity>("");
+  const [search, setSearch] = useState("");
   const [items, setItems] = useState<IncidentListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [settledRequest, setSettledRequest] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [simulatingScenario, setSimulatingScenario] = useState<
     SimulationScenario | null
@@ -38,6 +39,8 @@ function IncidentsInboxContent() {
   const [banner, setBanner] = useState<BannerNotice | null>(null);
 
   const [reloadTick, setReloadTick] = useState(0);
+  const requestKey = [statusFilter, severityFilter, demoResetVersion, reloadTick].join(":");
+  const isLoading = settledRequest !== requestKey;
 
   useEffect(() => {
     let active = true;
@@ -56,7 +59,7 @@ function IncidentsInboxContent() {
 
         if (response.error || !response.data?.items) {
           setErrorMessage(
-            extractApiError(response.error, "Could not load incidents."),
+            extractApiError(response.error, "Daftar insiden tidak dapat dimuat."),
           );
           return;
         }
@@ -65,11 +68,11 @@ function IncidentsInboxContent() {
         setItems(response.data.items as IncidentListItem[]);
       } catch {
         if (active) {
-          setErrorMessage("Could not reach the TRIASE server.");
+          setErrorMessage("Server TRIASE tidak dapat dihubungi.");
         }
       } finally {
         if (active) {
-          setIsLoading(false);
+          setSettledRequest(requestKey);
         }
       }
     }
@@ -78,11 +81,9 @@ function IncidentsInboxContent() {
     return () => {
       active = false;
     };
-  }, [statusFilter, severityFilter, demoResetVersion, reloadTick]);
+  }, [statusFilter, severityFilter, requestKey]);
 
   const handleRefresh = () => {
-    setIsLoading(true);
-    setErrorMessage(null);
     setReloadTick((prev) => prev + 1);
   };
 
@@ -142,7 +143,17 @@ function IncidentsInboxContent() {
     }
   };
 
-  const activeEscalatedCount = items.filter(
+  const searchTerm = search.trim().toLocaleLowerCase("id");
+  const hasFilters = Boolean(searchTerm || statusFilter || severityFilter);
+  const visibleItems = searchTerm
+    ? items.filter((item) => [item.code, item.title, item.service?.name, item.service?.slug]
+        .some((field) => field?.toLocaleLowerCase("id").includes(searchTerm)))
+    : items;
+  const canShowResults = !isLoading && !errorMessage;
+  const activeCount = visibleItems.filter(
+    (item) => item.status !== "RESOLVED" && item.status !== "REJECTED",
+  ).length;
+  const activeEscalatedCount = visibleItems.filter(
     (item) =>
       item.escalatedAt !== null &&
       (item.status === "OPEN" ||
@@ -150,23 +161,33 @@ function IncidentsInboxContent() {
         item.status === "WAITING_APPROVAL"),
   ).length;
 
-  const waitingApprovalCount = items.filter(
+  const waitingApprovalCount = visibleItems.filter(
     (item) => item.status === "WAITING_APPROVAL",
   ).length;
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setSeverityFilter("");
+    if (statusFilter || severityFilter) handleRefresh();
+  };
 
   return (
     <div className="register">
       <header className="register-masthead">
         <div className="register-intro">
-          <h1>Incident<br />Register</h1>
-          <p>Tinjau insiden produksi, pantau tenggat SLA, dan buka investigasi dari satu register.</p>
+          <h1>Incident Inbox</h1>
+          <p>Tinjau insiden produksi dan prioritaskan penanganan berdasarkan keparahan, SLA, dan eskalasi.</p>
         </div>
-        <div className="register-total">
-          <span className="case-label">Insiden pada tampilan ini</span>
-          <strong>{isLoading ? "—" : items.length}</strong>
-          <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
-        </div>
+        <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
+          <div><dt>Insiden aktif</dt><dd>{canShowResults ? activeCount : "—"}</dd></div>
+          <div><dt>Menunggu persetujuan</dt><dd>{canShowResults ? waitingApprovalCount : "—"}</dd></div>
+          <div><dt>Eskalasi aktif</dt><dd>{canShowResults ? activeEscalatedCount : "—"}</dd></div>
+        </dl>
       </header>
+
+      <div className="register-operations">
+        <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
+      </div>
 
       {banner && (
         <div
@@ -190,7 +211,7 @@ function IncidentsInboxContent() {
               href={`/incidents/${banner.incidentId}`}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-paper)] no-underline"
             >
-              <span>Open investigation {banner.incidentCode}</span>
+              <span>Buka investigasi {banner.incidentCode}</span>
               <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           )}
@@ -198,41 +219,59 @@ function IncidentsInboxContent() {
       )}
 
       <IncidentFilters
+        search={search}
+        setSearch={setSearch}
         statusFilter={statusFilter}
         severityFilter={severityFilter}
-        setStatusFilter={setStatusFilter}
-        setSeverityFilter={setSeverityFilter}
-        total={items.length}
-        waitingApprovalCount={waitingApprovalCount}
-        activeEscalatedCount={activeEscalatedCount}
+        setStatusFilter={(value) => {
+          setStatusFilter(value);
+          handleRefresh();
+        }}
+        setSeverityFilter={(value) => {
+          setSeverityFilter(value);
+          handleRefresh();
+        }}
+        hasFilters={hasFilters}
+        onReset={clearFilters}
         isLoading={isLoading}
         handleRefresh={handleRefresh}
       />
 
-      {errorMessage && (
+      {isLoading ? (
+        <div className="register-state"><LoadingSkeleton label="Memuat daftar insiden" /></div>
+      ) : errorMessage ? (
         <AlertBanner action={
           <button
             type="button"
             onClick={handleRefresh}
             className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
           >
-            Retry
+            Coba lagi
           </button>
         }>{errorMessage}</AlertBanner>
-      )}
-
-      {isLoading ? (
-        <div className="register-state"><LoadingSkeleton label="Memuat daftar insiden" /></div>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <div className="register-state">
-          <EmptyState title="Tidak ada insiden yang cocok">Ubah filter atau jalankan simulasi insiden.</EmptyState>
+          <EmptyState title={hasFilters ? "Tidak ada hasil yang cocok" : "Belum ada insiden"}>
+            {hasFilters ? (
+              <>
+                <p>Ubah kata kunci atau kosongkan filter untuk melihat insiden lain.</p>
+                <button type="button" className="case-button mt-3" onClick={clearFilters}>Reset pencarian dan filter</button>
+              </>
+            ) : "Insiden yang dilaporkan atau dibuat melalui simulasi akan muncul di sini."}
+          </EmptyState>
         </div>
       ) : (
-        <section className="register-list" aria-label="Daftar insiden">
-          <div className="register-column-head" aria-hidden="true">
-            <span>Kasus / SLA</span><span>Insiden</span><span>Dampak / Bukti</span><span>Tindakan</span>
+        <section className="register-list" aria-labelledby="inbox-results">
+          <div className="register-results">
+            <h2 id="inbox-results">Daftar insiden</h2>
+            <p role="status">{visibleItems.length} insiden{hasFilters ? " sesuai pencarian dan filter" : ""}</p>
           </div>
-          {items.map((item) => <IncidentCard key={item.id} item={item} />)}
+          <div className="register-column-head" aria-hidden="true">
+            <span>Insiden</span><span>Keparahan / Status</span><span>Layanan</span><span>SLA</span><span>Dilaporkan</span>
+          </div>
+          <ul role="list">
+            {visibleItems.map((item) => <IncidentCard key={item.id} item={item} />)}
+          </ul>
         </section>
       )}
     </div>

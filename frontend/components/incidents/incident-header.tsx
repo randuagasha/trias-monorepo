@@ -9,7 +9,6 @@ ArrowLeft,
 BellRing,
 Check,
 Clock,
-GitCommitHorizontal,
 Loader2,
 Mail,
 Server,X
@@ -205,7 +204,7 @@ export function IncidentHeader({
           className="case-back"
         >
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-          <span>Kembali ke Incident Register</span>
+          <span>Kembali ke Incident Inbox</span>
         </Link>
 
         <div>
@@ -219,7 +218,7 @@ export function IncidentHeader({
               className="case-button case-button-warning" aria-expanded={escalateFormOpen}
             >
               <BellRing size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>Escalate to Tech Lead</span>
+              <span>Eskalasi ke Tech Lead</span>
             </button>
           )}
         </div>
@@ -339,11 +338,11 @@ export function IncidentHeader({
 
       <header className="case-identity">
         <div className="case-title">
-          <div className="case-label">Forensic case file <span aria-hidden="true">/</span> {incident.code}</div>
+          <div className="case-label case-code">{incident.code}</div>
           <h1>{incident.title}</h1>
           <div className="case-markers">
             <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>{incident.severity}</span>
-            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>{incident.status}</span>
+            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>{incident.status.replaceAll("_", " ")}</span>
             <span className="case-source">Sumber · {incident.source}</span>
           </div>
         </div>
@@ -366,15 +365,12 @@ export function IncidentHeader({
         <div className="case-service">
           <dt>Layanan terdampak</dt>
           <dd><Server size={15} aria-hidden="true" /> {incident.service?.name ?? "Belum dipetakan"}</dd>
-          {incident.service && <dd className="case-context-note">{incident.service.endpointPath}</dd>}
-        </div>
-        <div className="case-commit">
-          <dt>Commit terkait</dt>
-          <dd><GitCommitHorizontal size={15} aria-hidden="true" /> {incident.commitSha ?? "—"}</dd>
-        </div>
-        <div className="case-confidence">
-          <dt>Keyakinan AI</dt>
-          <dd>{incident.confidence === null ? "—" : `${incident.confidence}%`}</dd>
+          {incident.service && (
+            <dd className="case-context-note">
+              <code>{incident.service.endpointPath}</code>
+              <Link href="/services">Buka Service Atlas</Link>
+            </dd>
+          )}
         </div>
         <div className="case-reported">
           <dt>Dilaporkan</dt>

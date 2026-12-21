@@ -417,11 +417,13 @@ Apabila sebuah keputusan desain berubah, perbarui dokumen ini pada pekerjaan yan
 
 **`DESIGN.md` adalah sumber acuan utama untuk keputusan desain visual frontend TRIASE.**
 
-## Incident Register dan Forensic Case File
+## Incident Inbox dan Detail Insiden
 
 Rute `/incidents` dan `/incidents/[id]` memakai IBM Plex Sans Condensed untuk judul dan angka utama, IBM Plex Sans untuk antarmuka, serta IBM Plex Mono untuk identitas kasus, SLA, commit, dan jejak agen. Paper menjadi latar utama. Charcoal menandai aksi primer, Sage menandai pilihan atau hasil positif, Powder Blue memberi konteks teknis, dan Dusty Rose menandai kegagalan atau eskalasi.
 
-Incident Register menempatkan jumlah hasil filter dan kontrol simulasi di kepala halaman. Baris kasus memisahkan identitas dan SLA, ringkasan insiden, bukti teknis, serta tautan detail. Forensic Case File menempatkan judul dan SLA di kepala halaman, diikuti kisi konteks asimetris. Linimasa memakai urutan dan status langkah yang sudah diterima dari backend. Bukti mentah, draf, dan keputusan manusia memiliki area tersendiri. Pada layar sempit, kolom disusun vertikal dan jejak teknis panjang tetap dapat dibaca dengan pembungkusan atau gulir lokal.
+Incident Inbox memakai kepala halaman ringkas dengan metrik dari hasil saat ini. Pencarian kode, judul, dan layanan berdampingan dengan filter status dan keparahan. Baris daftar memisahkan identitas insiden, keparahan dan status, layanan, SLA, serta waktu laporan dan tautan detail.
+
+Detail Insiden menempatkan judul, SLA, dan layanan terdampak sebelum ringkasan dan diagnosis awal AI. Tautan bagian hanya muncul untuk konten yang tersedia. Linimasa menampilkan urutan, waktu yang tercatat, dan hasil langkah. Bukti GitHub dan kecocokan runbook memakai label yang menunjukkan sifat temuannya. Persetujuan dan pemulihan memiliki area tersendiri. Pada layar sempit, kolom disusun vertikal dan jejak teknis panjang memakai pembungkusan atau gulir lokal.
 
 ## TRIASE Landing Page
 

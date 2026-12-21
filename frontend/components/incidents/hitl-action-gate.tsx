@@ -346,7 +346,7 @@ function HitlWorkspaceInner({
           <ShieldCheck size={18} strokeWidth={2.2} aria-hidden="true" />
           <div>
             <h2 id="case-decision-title" className="case-section-title">
-              Keputusan manusia
+              Persetujuan tindakan
             </h2>
             <span className="font-mono text-[10px] font-semibold">
               Tindakan eksternal memerlukan persetujuan Tech Lead.
@@ -392,137 +392,70 @@ function HitlWorkspaceInner({
       )}
 
       <div className="case-decision-sections">
-        <div className="case-decision-findings">
-          <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
-            <h3>Temuan AI</h3>
-            <span>{incident.severity}</span>
-          </div>
-
-          <div>
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Root Cause Analysis
-            </span>
-            <p className="mt-1 mb-0 rounded-none border-l-4 border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs leading-relaxed">
-              {incident.rootCause ?? "No root cause summary is available."}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-              <span className="block font-mono text-[9px] font-bold uppercase text-[var(--color-muted-on-light)]">
-                Confidence
+        {hasFixPromptData && (
+          <div className="case-decision-findings">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
+                <Sparkles size={11} aria-hidden="true" />
+                <span>Coding Agent Fix Prompt</span>
               </span>
-              <strong className="mt-0.5 block font-mono text-base font-extrabold">
-                {incident.confidence !== null ? `${incident.confidence}%` : "—"}
-              </strong>
-              <div className="mt-1.5 h-2 w-full border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)]">
-                <div
-                  className={`h-full ${
-                    (incident.confidence ?? 0) < 70
-                      ? "bg-[var(--color-dusty-rose)]"
-                      : "bg-[var(--color-sage)]"
-                  }`}
-                  style={{ width: `${Math.min(100, Math.max(0, incident.confidence ?? 0))}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5">
-              <span className="block font-mono text-[9px] font-bold uppercase text-[var(--color-muted-on-light)]">
-                Commit SHA
-              </span>
-              <strong className="mt-0.5 block font-mono text-sm font-extrabold wrap-anywhere">
-                {incident.commitSha ?? "—"}
-              </strong>
-              <span className="mt-1 block truncate font-mono text-[10px] text-[var(--color-muted-on-light)]">
-                {incident.service ? incident.service.slug : "Unmapped service"}
+              <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
+                READ-ONLY
               </span>
             </div>
-          </div>
 
-          <div className="min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
-            <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
-              Immediate Mitigation (Containment)
-            </h3>
-            <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">
-              {incident.immediateMitigation ?? "No containment steps have been proposed."}
-            </p>
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyFixPrompt}
+                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none ${
+                  promptCopied
+                    ? "bg-[var(--color-sage)]"
+                    : "bg-[var(--color-white)] hover:bg-[var(--color-sage)]"
+                }`}
+              >
+                {promptCopied ? (
+                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <Copy size={12} aria-hidden="true" />
+                )}
+                <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
+              </button>
 
-          <div className="min-w-0">
-            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--color-muted-on-light)]">
-              Permanent Fix (Proposed Patch)
-            </span>
-            <pre className="min-w-0 max-w-full mt-1 mb-0 overflow-x-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
-              <code>{incident.proposedPatch ?? "No patch has been proposed."}</code>
-            </pre>
-          </div>
-
-          {hasFixPromptData && (
-            <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
-                  <Sparkles size={11} aria-hidden="true" />
-                  <span>Coding Agent Fix Prompt</span>
+              <button
+                type="button"
+                onClick={() => setPromptPreviewOpen((prev) => !prev)}
+                aria-expanded={promptPreviewOpen}
+                className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-powder-blue)]"
+              >
+                {promptPreviewOpen ? (
+                  <EyeOff size={12} aria-hidden="true" />
+                ) : (
+                  <Eye size={12} aria-hidden="true" />
+                )}
+                <span>
+                  {promptPreviewOpen ? "Hide preview" : "Show preview"}
                 </span>
-                <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
-                  READ-ONLY
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyFixPrompt}
-                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none ${
-                    promptCopied
-                      ? "bg-[var(--color-sage)]"
-                      : "bg-[var(--color-white)] hover:bg-[var(--color-sage)]"
-                  }`}
-                >
-                  {promptCopied ? (
-                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                  ) : (
-                    <Copy size={12} aria-hidden="true" />
-                  )}
-                  <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setPromptPreviewOpen((prev) => !prev)}
-                  aria-expanded={promptPreviewOpen}
-                  className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-powder-blue)]"
-                >
-                  {promptPreviewOpen ? (
-                    <EyeOff size={12} aria-hidden="true" />
-                  ) : (
-                    <Eye size={12} aria-hidden="true" />
-                  )}
-                  <span>
-                    {promptPreviewOpen ? "Hide preview" : "Show preview"}
-                  </span>
-                </button>
-              </div>
-
-              {promptCopyError && (
-                <p
-                  role="alert"
-                  className="mt-2 mb-0 flex items-start gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 py-1.5 font-mono text-[10px] font-semibold"
-                >
-                  <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{promptCopyError}</span>
-                </p>
-              )}
-
-              {promptPreviewOpen && (
-                <pre className="min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
-                  <code>{fixPromptText}</code>
-                </pre>
-              )}
+              </button>
             </div>
-          )}
-        </div>
+
+            {promptCopyError && (
+              <p
+                role="alert"
+                className="mt-2 mb-0 flex items-start gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 py-1.5 font-mono text-[10px] font-semibold"
+              >
+                <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{promptCopyError}</span>
+              </p>
+            )}
+
+            {promptPreviewOpen && (
+              <pre className="min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
+                <code>{fixPromptText}</code>
+              </pre>
+            )}
+          </div>
+        )}
         <div className="case-decision-drafts">
           <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
             <h3>Draf tindakan eksternal</h3>
