@@ -2,7 +2,7 @@
 
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
+  type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode,
 } from "react";
 import { Focus, Minus, Plus, RotateCcw } from "lucide-react";
 import { SEVERITY_BADGE_CLASS } from "@/lib/incident-ui";
@@ -13,6 +13,7 @@ import {
 import { layoutTopology, relationshipPath } from "./topology-layout";
 
 const MAX_ZOOM = 2;
+const NODE_DRAG_THRESHOLD = 7;
 
 export function IncidentNode({ incident, selected, related, position, mirrored, onSelect }: {
   incident: TopologyIncident;
@@ -46,6 +47,8 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
+  const nodePress = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const previousHome = useRef<{ view: HTMLDivElement; left: number; top: number } | null>(null);
   const nextScroll = useRef<{ left: number; top: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -54,8 +57,10 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
   const { clusters, height: boardHeight } = useMemo(
     () => layoutTopology(layoutGroups, boardWidth), [layoutGroups, boardWidth],
   );
-  const worldWidth = Math.max(size.width, boardWidth * zoom);
-  const worldHeight = Math.max(size.height, boardHeight * zoom);
+  const homeLeft = Math.round(size.width * .4);
+  const homeTop = Math.round(size.height * .4);
+  const worldWidth = Math.max(size.width, boardWidth * zoom) + 2 * homeLeft;
+  const worldHeight = Math.max(size.height, boardHeight * zoom) + 2 * homeTop;
   const centerX = (worldWidth - boardWidth * zoom) / 2;
   const centerY = (worldHeight - boardHeight * zoom) / 2;
   const hasNodes = groups.length > 0;
@@ -95,24 +100,37 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
   }, [visibleServices]);
 
   useLayoutEffect(() => {
-    if (!nextScroll.current) return;
-    viewport.current?.scrollTo(nextScroll.current);
+    const view = viewport.current;
+    if (!view) {
+      previousHome.current = null;
+      return;
+    }
+    if (!homeLeft || !homeTop) return;
+    const oldHome = previousHome.current;
+    if (nextScroll.current) {
+      view.scrollTo(nextScroll.current);
+    } else if (oldHome?.view === view) {
+      view.scrollBy(homeLeft - oldHome.left, homeTop - oldHome.top);
+    } else {
+      view.scrollTo(homeLeft, homeTop);
+    }
     nextScroll.current = null;
-  }, [zoom]);
+    previousHome.current = { view, left: homeLeft, top: homeTop };
+  }, [hasNodes, homeLeft, homeTop, zoom]);
 
   function changeZoom(target: number, reset = false) {
     const view = viewport.current;
     if (!view) return;
     const nextZoom = Math.max(minZoom, Math.min(MAX_ZOOM, target));
     if (nextZoom === zoom) {
-      if (reset) view.scrollTo(0, 0);
+      if (reset) view.scrollTo(homeLeft, homeTop);
       return;
     }
     const x = (view.scrollLeft + size.width / 2 - centerX) / zoom;
     const y = (view.scrollTop + size.height / 2 - centerY) / zoom;
-    const offsetX = Math.max(0, (size.width - boardWidth * nextZoom) / 2);
-    const offsetY = Math.max(0, (size.height - boardHeight * nextZoom) / 2);
-    nextScroll.current = reset ? { left: 0, top: 0 } : {
+    const offsetX = homeLeft + Math.max(0, (size.width - boardWidth * nextZoom) / 2);
+    const offsetY = homeTop + Math.max(0, (size.height - boardHeight * nextZoom) / 2);
+    nextScroll.current = reset ? { left: homeLeft, top: homeTop } : {
       left: x * nextZoom + offsetX - size.width / 2,
       top: y * nextZoom + offsetY - size.height / 2,
     };
@@ -123,21 +141,45 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
     changeZoom(fitZoom, true);
   }
 
-  function startPan(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "touch" || event.button !== 0
-      || !(event.target instanceof Element) || event.target.closest("button")) return;
+  function startPointer(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
+    nodePress.current = null;
+    if (event.pointerType !== "mouse") return;
+    const start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.target.closest("button")) {
+      nodePress.current = { ...start, moved: false };
+      return;
+    }
     const view = event.currentTarget;
+    const bounds = view.getBoundingClientRect();
+    if (event.clientX >= bounds.left + view.clientWidth || event.clientY >= bounds.top + view.clientHeight) return;
+    event.preventDefault();
+    view.focus({ preventScroll: true });
     view.setPointerCapture(event.pointerId);
     drag.current = {
-      id: event.pointerId, x: event.clientX, y: event.clientY,
-      left: view.scrollLeft, top: view.scrollTop,
+      ...start, left: view.scrollLeft, top: view.scrollTop,
     };
     setDragging(true);
   }
 
-  function movePan(event: PointerEvent<HTMLDivElement>) {
+  function trackNodeMovement(event: PointerEvent<HTMLDivElement>) {
+    const press = nodePress.current;
+    if (press?.id === event.pointerId && !press.moved) {
+      press.moved = Math.hypot(event.clientX - press.x, event.clientY - press.y) >= NODE_DRAG_THRESHOLD;
+    }
+  }
+
+  function movePointer(event: PointerEvent<HTMLDivElement>) {
+    trackNodeMovement(event);
     const start = drag.current;
     if (!start || start.id !== event.pointerId) return;
+    if (!(event.buttons & 1)) {
+      endPan(event);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      return;
+    }
     event.currentTarget.scrollTo(
       start.left + start.x - event.clientX,
       start.top + start.y - event.clientY,
@@ -148,6 +190,24 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
     if (drag.current?.id !== event.pointerId) return;
     drag.current = null;
     setDragging(false);
+  }
+
+  function finishPointer(event: PointerEvent<HTMLDivElement>) {
+    trackNodeMovement(event);
+    endPan(event);
+  }
+
+  function cancelPointer(event: PointerEvent<HTMLDivElement>) {
+    if (nodePress.current?.id === event.pointerId) nodePress.current = null;
+    endPan(event);
+  }
+
+  function guardNodeClick(event: MouseEvent<HTMLDivElement>) {
+    const draggedNode = nodePress.current?.moved;
+    nodePress.current = null;
+    if (!draggedNode || event.detail === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function handleMapKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -181,11 +241,12 @@ export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallbac
       {hasNodes ? (
         <div ref={viewport} className="topology-viewport" data-dragging={dragging} role="region"
           aria-label="Kanvas peta layanan" aria-describedby="topology-map-help" tabIndex={0}
-          onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan}
-          onPointerCancel={endPan} onLostPointerCapture={endPan} onKeyDown={handleMapKeys}>
+          onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={finishPointer}
+          onPointerCancel={cancelPointer} onLostPointerCapture={endPan} onClickCapture={guardNodeClick}
+          onKeyDown={handleMapKeys}>
           <div className="topology-world" style={{ width: worldWidth, height: worldHeight }}>
             <div className="topology-board" data-compact={boardWidth < 680}
-              data-overview={zoom < .58} style={{
+              data-overview={zoom < .58} data-focused={Boolean(selection)} style={{
               width: boardWidth, height: boardHeight, left: centerX, top: centerY, transform: `scale(${zoom})`,
             }}>
               {groups.map(({ service, incidents, totalIncidents }) => {
