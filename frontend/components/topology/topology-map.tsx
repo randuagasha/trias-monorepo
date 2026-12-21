@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  useEffect, useLayoutEffect, useRef, useState,
-  type KeyboardEvent, type PointerEvent, type ReactNode,
+  useEffect, useLayoutEffect, useMemo, useRef, useState,
+  type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from "react";
 import { Focus, Minus, Plus, RotateCcw } from "lucide-react";
 import { SEVERITY_BADGE_CLASS } from "@/lib/incident-ui";
@@ -10,68 +10,89 @@ import {
   HEALTH_LABEL, INCIDENT_STATUS_LABEL,
   type ServiceGroup, type TopologyIncident, type TopologySelection,
 } from "./topology-data";
+import { layoutTopology, relationshipPath } from "./topology-layout";
 
 const MAX_ZOOM = 2;
 
-export function IncidentNode({ incident, selected, related, onSelect }: {
+export function IncidentNode({ incident, selected, related, position, mirrored, onSelect }: {
   incident: TopologyIncident;
   selected: boolean;
   related?: boolean;
+  position?: { x: number; y: number };
+  mirrored?: boolean;
   onSelect: () => void;
 }) {
+  const status = INCIDENT_STATUS_LABEL[incident.status];
+  const label = `${incident.code} · ${incident.severity} · ${status}`;
   return (
-    <button type="button" className="topology-incident-node" aria-pressed={selected} data-related={related}
-      data-incident-id={incident.id} onClick={onSelect}>
-      <span className="topology-incident-code">{incident.code}</span>
-      <span className={`topology-priority ${SEVERITY_BADGE_CLASS[incident.severity]}`}>{incident.severity}</span>
-      <span className="topology-incident-state">{INCIDENT_STATUS_LABEL[incident.status]}</span>
+    <button type="button" className="topology-incident-node" aria-pressed={selected} aria-label={label} title={label}
+      data-related={related} data-mirrored={mirrored} data-incident-id={incident.id} onClick={onSelect}
+      style={position && { left: position.x, top: position.y }}>
+      <span className={`topology-incident-face ${SEVERITY_BADGE_CLASS[incident.severity]}`} aria-hidden="true">{incident.severity}</span>
+      <span className="topology-incident-label" aria-hidden="true">
+        <strong>{incident.code}</strong>
+        <span className="topology-node-detail">{status}</span>
+      </span>
     </button>
   );
 }
 
-export function TopologyMap({ groups, selection, onSelect, fallback }: {
+export function TopologyMap({ groups, layoutGroups, selection, onSelect, fallback }: {
   groups: ServiceGroup[];
+  layoutGroups: ServiceGroup[];
   selection: TopologySelection | null;
   onSelect: (node: TopologySelection) => void;
   fallback: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
-  const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
   const nextScroll = useRef<{ left: number; top: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [size, setSize] = useState({ width: 0, height: 0, boardHeight: 0 });
-  const columns = size.width >= 670 ? 3 : size.width >= 440 ? 2 : 1;
-  const boardWidth = Math.max(238, size.width);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const boardWidth = Math.max(297, size.width);
+  const { clusters, height: boardHeight } = useMemo(
+    () => layoutTopology(layoutGroups, boardWidth), [layoutGroups, boardWidth],
+  );
   const worldWidth = Math.max(size.width, boardWidth * zoom);
-  const worldHeight = Math.max(size.height, size.boardHeight * zoom);
+  const worldHeight = Math.max(size.height, boardHeight * zoom);
   const centerX = (worldWidth - boardWidth * zoom) / 2;
-  const centerY = (worldHeight - size.boardHeight * zoom) / 2;
+  const centerY = (worldHeight - boardHeight * zoom) / 2;
   const hasNodes = groups.length > 0;
-  const fitZoom = size.boardHeight && size.width
-    ? Math.min(1, size.width / boardWidth, size.height / size.boardHeight) : 1;
+  const fitZoom = size.height && size.width
+    ? Math.min(1, size.width / boardWidth, size.height / boardHeight) : 1;
   const minZoom = Math.min(.3, fitZoom);
+  const visibleServices = groups.map(({ service }) => service.id).join(",");
 
   useEffect(() => {
     const view = viewport.current;
-    const scene = board.current;
-    if (!view || !scene) return;
+    if (!view) return;
     const measure = () => {
       const width = view.clientWidth;
       const height = view.clientHeight;
-      const boardHeight = scene.offsetHeight;
       setSize((current) =>
-        current.width === width && current.height === height && current.boardHeight === boardHeight
-          ? current : { width, height, boardHeight },
+        current.width === width && current.height === height ? current : { width, height },
       );
     };
     const observer = new ResizeObserver(measure);
     observer.observe(view);
-    observer.observe(scene);
     measure();
     return () => observer.disconnect();
   }, [hasNodes]);
+
+  useEffect(() => {
+    if (!visibleServices) return;
+    const view = viewport.current;
+    if (!view) return;
+    const bounds = view.getBoundingClientRect();
+    const nodes = Array.from(view.querySelectorAll<HTMLElement>(".topology-service-node"));
+    const positions = nodes.map((node) => node.getBoundingClientRect());
+    if (positions.some(({ left, right, top, bottom }) =>
+      left < bounds.right && right > bounds.left && top < bounds.bottom && bottom > bounds.top,
+    )) return;
+    const first = positions[0];
+    if (first) view.scrollBy(first.left - bounds.left - 20, first.top - bounds.top - 20);
+  }, [visibleServices]);
 
   useLayoutEffect(() => {
     if (!nextScroll.current) return;
@@ -90,7 +111,7 @@ export function TopologyMap({ groups, selection, onSelect, fallback }: {
     const x = (view.scrollLeft + size.width / 2 - centerX) / zoom;
     const y = (view.scrollTop + size.height / 2 - centerY) / zoom;
     const offsetX = Math.max(0, (size.width - boardWidth * nextZoom) / 2);
-    const offsetY = Math.max(0, (size.height - size.boardHeight * nextZoom) / 2);
+    const offsetY = Math.max(0, (size.height - boardHeight * nextZoom) / 2);
     nextScroll.current = reset ? { left: 0, top: 0 } : {
       left: x * nextZoom + offsetX - size.width / 2,
       top: y * nextZoom + offsetY - size.height / 2,
@@ -99,7 +120,6 @@ export function TopologyMap({ groups, selection, onSelect, fallback }: {
   }
 
   function fitBoard() {
-    if (!size.boardHeight) return;
     changeZoom(fitZoom, true);
   }
 
@@ -164,45 +184,59 @@ export function TopologyMap({ groups, selection, onSelect, fallback }: {
           onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan}
           onPointerCancel={endPan} onLostPointerCapture={endPan} onKeyDown={handleMapKeys}>
           <div className="topology-world" style={{ width: worldWidth, height: worldHeight }}>
-            <div className="topology-board" ref={board} style={{
-              width: boardWidth, left: centerX, top: centerY, transform: `scale(${zoom})`,
-              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+            <div className="topology-board" data-compact={boardWidth < 680}
+              data-overview={zoom < .58} style={{
+              width: boardWidth, height: boardHeight, left: centerX, top: centerY, transform: `scale(${zoom})`,
             }}>
               {groups.map(({ service, incidents, totalIncidents }) => {
+                const cluster = clusters.get(service.id);
+                if (!cluster) return null;
                 const selectedService = selection?.kind === "service" && selection.id === service.id;
                 const relatedService = selection?.kind === "incident" && incidents.some(({ id }) => id === selection.id);
+                const count = totalIncidents === undefined ? "Relasi belum tersedia"
+                  : totalIncidents === 0 ? "Tanpa insiden"
+                    : incidents.length === totalIncidents ? `${totalIncidents} insiden`
+                      : `${incidents.length} dari ${totalIncidents} insiden`;
+                const label = `${service.name} · ${HEALTH_LABEL[service.healthStatus]} · ${service.criticality} · ${count}`;
                 return (
-                  <div className="topology-service-group" key={service.id} data-service-group={service.id}>
+                  <div className="topology-service-group" key={service.id} data-service-group={service.id}
+                    style={{ left: cluster.x, top: cluster.y, width: cluster.width, height: cluster.height }}>
+                    {incidents.length > 0 && (
+                      <svg className="topology-edges" aria-hidden="true" width={cluster.width} height={cluster.height}>
+                        {incidents.map((incident) => {
+                          const point = cluster.incidentPoints.get(incident.id);
+                          return point && <path key={incident.id} data-incident-link={incident.id}
+                            data-related={selectedService || (relatedService && selection?.id === incident.id)}
+                            d={relationshipPath(cluster.service, cluster.radius, point, boardWidth < 680)} />;
+                        })}
+                      </svg>
+                    )}
                     <button
-                      type="button" className="topology-service-node" aria-pressed={selectedService}
+                      type="button" className="topology-service-node" aria-pressed={selectedService} aria-label={label} title={label}
                       data-related={relatedService} data-health={service.healthStatus} data-service-id={service.id}
+                      data-linked={Boolean(totalIncidents)}
+                      style={{
+                        left: cluster.service.x, top: cluster.service.y, "--node-size": `${cluster.radius * 2}px`,
+                      } as CSSProperties}
                       onClick={() => onSelect({ kind: "service", id: service.id })}
                     >
-                      <span className="topology-node-meta">
-                        <span className="topology-health">{HEALTH_LABEL[service.healthStatus]}</span>
-                        <span className={`topology-priority ${SEVERITY_BADGE_CLASS[service.criticality]}`}>{service.criticality}</span>
-                      </span>
-                      <strong>{service.name}</strong>
-                      <span className="topology-node-count">
-                        {totalIncidents === undefined ? "Relasi belum tersedia"
-                          : totalIncidents === 0 ? "Tanpa insiden tercatat"
-                            : incidents.length === totalIncidents ? `${totalIncidents} insiden terkait`
-                              : `${incidents.length} dari ${totalIncidents} insiden terkait`}
+                      <span className="topology-service-mark" aria-hidden="true">{service.criticality}</span>
+                      <span className="topology-service-label" aria-hidden="true">
+                        <strong>{service.name}</strong>
+                        <span className="topology-node-detail">{HEALTH_LABEL[service.healthStatus]}</span>
+                        <span className="topology-node-detail topology-node-count">{count}</span>
                       </span>
                     </button>
                     {incidents.length > 0 && (
-                      <ul className="topology-branches" aria-label={`Insiden terkait ${service.name}`}>
+                      <div role="group" aria-label={`Insiden terkait ${service.name}`}>
                         {incidents.map((incident) => {
-                          const selectedIncident = selection?.kind === "incident" && selection.id === incident.id;
-                          return (
-                            <li key={incident.id} data-related={selectedService || selectedIncident}
-                              data-incident-link={incident.id}>
-                              <IncidentNode incident={incident} selected={selectedIncident} related={selectedService}
-                                onSelect={() => onSelect({ kind: "incident", id: incident.id })} />
-                            </li>
-                          );
+                          const point = cluster.incidentPoints.get(incident.id);
+                          return point && <IncidentNode key={incident.id} incident={incident}
+                            selected={relatedService && selection?.id === incident.id} related={selectedService}
+                            position={point} mirrored={cluster.mirrored}
+                            onSelect={() => onSelect({ kind: "incident", id: incident.id })} />;
                         })}
-                      </ul>
+                      </div>
                     )}
                   </div>
                 );
@@ -213,7 +247,9 @@ export function TopologyMap({ groups, selection, onSelect, fallback }: {
       ) : <div className="topology-map-state">{fallback}</div>}
       <div className="topology-map-footer">
         <span className="topology-edge-key"><i aria-hidden="true" /> Insiden → layanan terdampak</span>
-        {hasNodes && <span id="topology-map-help">Geser kanvas atau fokuskan dan gunakan tombol panah.</span>}
+        {hasNodes && <span id="topology-map-help">{zoom < .58
+          ? "Perbesar peta untuk membaca semua label."
+          : "Geser kanvas atau fokuskan dan gunakan tombol panah."}</span>}
       </div>
     </section>
   );

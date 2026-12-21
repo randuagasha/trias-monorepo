@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,6 +12,7 @@ import {
   DEFAULT_FILTERS, HEALTH_LABEL, INCIDENT_STATUS_LABEL,
   filterTopology, useTopologyData, type TopologyFilters, type TopologySelection,
 } from "@/components/topology/topology-data";
+import type { ServiceItem } from "@/components/services/types";
 
 function FilterSelect<T extends string>({ label, value, options, disabled, onChange }: {
   label: string;
@@ -34,6 +35,7 @@ function FilterSelect<T extends string>({ label, value, options, disabled, onCha
 
 const priorities = { P0: "P0", P1: "P1", P2: "P2", P3: "P3" } as const;
 const associationOptions = { with: "Ada insiden", without: "Tanpa insiden" } as const;
+const EMPTY_SERVICES: ServiceItem[] = [];
 
 function TopologyContent() {
   const { demoResetVersion } = useWorkspaceAuth();
@@ -41,7 +43,7 @@ function TopologyContent() {
   const [filters, setFilters] = useState<TopologyFilters>(DEFAULT_FILTERS);
   const [selection, setSelection] = useState<TopologySelection | null>(null);
   const { services, incidents, runbooks, updates } = useTopologyData(`${demoResetVersion}:${revision}`);
-  const serviceItems = services.state === "ready" ? services.items : [];
+  const serviceItems = services.state === "ready" ? services.items : EMPTY_SERVICES;
   const incidentItems = incidents.state === "ready" ? incidents.items : undefined;
   const appliedFilters = {
     ...filters,
@@ -49,6 +51,10 @@ function TopologyContent() {
     ...(incidents.state !== "ready" && { severity: "" as const, status: "" as const, association: "" as const }),
   };
   const { groups, unplaced } = filterTopology(serviceItems, incidentItems, appliedFilters);
+  const layoutGroups = useMemo(
+    () => filterTopology(serviceItems, incidentItems, DEFAULT_FILTERS).groups,
+    [serviceItems, incidentItems],
+  );
   const visibleIncidents = [...groups.flatMap((group) => group.incidents), ...unplaced];
   const selectedGroup = selection?.kind === "service"
     ? groups.find(({ service }) => service.id === selection.id) : undefined;
@@ -145,7 +151,8 @@ function TopologyContent() {
 
       <div className="topology-layout">
         <div className="topology-map-column">
-          <TopologyMap groups={groups} selection={effectiveSelection} onSelect={selectNode} fallback={
+          <TopologyMap groups={groups} layoutGroups={layoutGroups}
+            selection={effectiveSelection} onSelect={selectNode} fallback={
             services.state === "loading" || (isLoading && groups.length === 0) ? (
               <LoadingSkeleton count={3} label="Memuat peta layanan" />
             ) : services.state === "error" ? (

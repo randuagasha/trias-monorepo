@@ -427,7 +427,7 @@ Detail Insiden menempatkan judul, SLA, dan layanan terdampak sebelum ringkasan d
 
 ## Topology
 
-Rute `/topology` menempatkan ringkasan data dan filter di atas kanvas yang dapat digeser dan diperbesar. Layanan adalah simpul utama. Warna dan teks pada simpul menandai kesehatan layanan, sementara kode P0–P3 menunjukkan kritikalitas. Garis siku menghubungkan insiden hanya ke layanan yang dirujuk oleh `serviceId`. Panel inspeksi menampilkan detail pilihan serta runbook dan pembaruan status yang memiliki referensi terkait. Pada layar sempit, panel muncul di bawah peta.
+Rute `/topology` menempatkan ringkasan data dan filter di atas kanvas yang dapat digeser dan diperbesar. Layanan tampil sebagai simpul lingkaran berlabel di luar, dengan warna kesehatan dan kode kritikalitas P0–P3. Simpul insiden lebih kecil, bercabang dari layanan yang dirujuk oleh `serviceId`. Layanan tanpa insiden berdiri sendiri. Posisi dihitung dari data lengkap agar simpul yang terlihat tetap di tempatnya saat filter berubah. Pada skala rendah, label sekunder disembunyikan untuk menjaga peta terbaca. Panel inspeksi menampilkan detail dan referensi operasional terkait, di bawah peta pada layar sempit.
 
 ## TRIASE Landing Page
 
