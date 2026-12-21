@@ -1,0 +1,265 @@
+.workspace-command {
+  --command-rule: color-mix(in srgb, var(--color-charcoal) 22%, transparent);
+  --command-hover: color-mix(in srgb, var(--color-sage) 42%, var(--color-paper));
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  color: var(--color-charcoal);
+  background: var(--color-paper);
+  border-block-end: 1px solid var(--command-rule);
+  font-family: var(--workspace-nav-sans), sans-serif;
+}
+
+.workspace-command-bar, .workspace-command-feedback {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 2.25vw, 32px);
+}
+
+.workspace-command-bar {
+  display: grid;
+  grid-template-columns: minmax(125px, 1fr) auto minmax(max-content, 1.35fr);
+  grid-template-areas: "brand links utilities";
+  align-items: center;
+  column-gap: clamp(18px, 2vw, 28px);
+  min-height: 68px;
+}
+
+.workspace-command-brand {
+  grid-area: brand;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .065em;
+  white-space: nowrap;
+}
+
+.workspace-command-mark {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  background: var(--color-sage);
+  border: 1px solid var(--color-charcoal);
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.workspace-command-brand small, .workspace-command-role {
+  color: var(--color-muted-on-light);
+  font: 500 11px/1.4 var(--workspace-nav-mono), monospace;
+}
+
+.workspace-command-brand small { margin-inline-start: 2px; }
+.workspace-command-menu { display: contents; }
+.workspace-command-email { display: none; }
+
+.workspace-command-links {
+  grid-area: links;
+  display: flex;
+  gap: clamp(17px, 1.8vw, 28px);
+  align-self: stretch;
+}
+
+.workspace-command-links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-muted-on-light);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color .16s ease-out;
+}
+
+.workspace-command-links a:hover, .workspace-command-links a[aria-current] {
+  color: var(--color-charcoal);
+}
+
+.workspace-command-links a[aria-current] { font-weight: 600; }
+
+.workspace-command-links a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 14px;
+  border-bottom: 2px solid var(--color-charcoal);
+}
+
+.workspace-command-utilities {
+  grid-area: utilities;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.45vw, 21px);
+  min-width: 0;
+}
+
+.workspace-command-identity {
+  display: grid;
+  min-width: 0;
+  max-width: 145px;
+  padding-inline-start: clamp(12px, 1.45vw, 21px);
+  border-inline-start: 1px solid var(--command-rule);
+  line-height: 1.3;
+}
+
+.workspace-command-identity strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-command-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.workspace-command-actions > :is(a, button), .workspace-command-toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 7px;
+  color: var(--color-muted-on-light);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .16s ease-out, color .16s ease-out;
+}
+
+.workspace-command-actions > button, .workspace-command-toggle { cursor: pointer; }
+.workspace-command-toggle { display: none; }
+.workspace-command-actions > button:disabled { cursor: wait; opacity: .65; }
+.workspace-command-actions svg, .workspace-command-toggle svg { flex: none; }
+
+.workspace-command-actions > :is(a, button:not(:disabled)):hover,
+.workspace-command-toggle:hover {
+  background: var(--command-hover);
+  color: var(--color-charcoal);
+}
+
+.workspace-command :is(a, button, [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--color-charcoal);
+  outline-offset: 2px;
+}
+
+.workspace-command-confirmation {
+  border-block-start: 1px solid var(--command-rule);
+  background: color-mix(in srgb, var(--color-dusty-rose) 40%, var(--color-paper));
+}
+
+.workspace-command-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding-block: 8px;
+}
+
+.workspace-command-feedback-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.workspace-command-feedback-copy svg { flex: none; }
+.workspace-command-actions > .workspace-command-confirm {
+  color: var(--color-paper);
+  background: var(--color-charcoal);
+  padding-inline: 11px;
+}
+.workspace-command-actions > .workspace-command-confirm:not(:disabled):hover {
+  color: var(--color-paper);
+  background: color-mix(in srgb, var(--color-charcoal) 88%, var(--color-paper));
+}
+
+@media (max-width: 71rem) {
+  .workspace-command-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand utilities" "links links";
+    grid-template-rows: minmax(57px, auto) auto;
+  }
+  .workspace-command-links {
+    justify-content: space-between;
+    border-block-start: 1px solid var(--command-rule);
+  }
+  .workspace-command-links a[aria-current]::after { bottom: 5px; }
+}
+
+@media (max-width: 46rem) {
+  .workspace-command-bar {
+    grid-template-areas: "brand toggle" "menu menu";
+    column-gap: 10px;
+  }
+  .workspace-command-toggle {
+    grid-area: toggle;
+    display: inline-flex;
+    color: var(--color-charcoal);
+    padding-inline: 8px;
+  }
+  .workspace-command-menu {
+    grid-area: menu;
+    display: none;
+    min-width: 0;
+    max-height: calc(100dvh - 58px);
+    overflow-y: auto;
+    padding: 4px 3px 12px;
+    border-block-start: 1px solid var(--command-rule);
+  }
+  .workspace-command-menu[data-open="true"] { display: grid; }
+  .workspace-command-links {
+    grid-area: auto;
+    display: grid;
+    gap: 0;
+    border: 0;
+  }
+  .workspace-command-links a {
+    padding-inline: 6px;
+    font-size: 16px;
+  }
+  .workspace-command-links a[aria-current]::after {
+    right: auto;
+    bottom: 4px;
+    left: 6px;
+    width: 22px;
+  }
+  .workspace-command-utilities {
+    grid-area: auto;
+    display: grid;
+    justify-self: stretch;
+    gap: 8px;
+    padding-top: 13px;
+    border-block-start: 1px solid var(--command-rule);
+  }
+  .workspace-command-identity {
+    max-width: none;
+    padding-inline: 6px;
+    border: 0;
+  }
+  .workspace-command-identity strong { white-space: normal; overflow-wrap: anywhere; }
+  .workspace-command-email {
+    display: block;
+    color: var(--color-muted-on-light);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-command :is(a, button) { transition: none; }
+  .workspace-command .animate-spin { animation: none; }
+}
