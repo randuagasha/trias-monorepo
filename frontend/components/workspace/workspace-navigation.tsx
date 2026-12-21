@@ -5,7 +5,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import {
   Activity, AlertTriangle, BookOpen, ChevronDown, FileClock, Layers,
-  LogOut, Menu, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, X,
+  LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AuthUser } from "@/lib/auth";
@@ -33,7 +33,10 @@ const NAV_GROUPS = [
   },
   {
     label: "Infrastructure",
-    links: [{ href: "/services", label: "Services", icon: Server, exact: false }],
+    links: [
+      { href: "/services", label: "Services", icon: Server, exact: false },
+      { href: "/topology", label: "Topology", icon: Network, exact: true },
+    ],
   },
   {
     label: "Operations",

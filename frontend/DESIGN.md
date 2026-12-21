@@ -425,6 +425,10 @@ Incident Inbox memakai kepala halaman ringkas dengan metrik dari hasil saat ini.
 
 Detail Insiden menempatkan judul, SLA, dan layanan terdampak sebelum ringkasan dan diagnosis awal AI. Tautan bagian hanya muncul untuk konten yang tersedia. Linimasa menampilkan urutan, waktu yang tercatat, dan hasil langkah. Bukti GitHub dan kecocokan runbook memakai label yang menunjukkan sifat temuannya. Persetujuan dan pemulihan memiliki area tersendiri. Pada layar sempit, kolom disusun vertikal dan jejak teknis panjang memakai pembungkusan atau gulir lokal.
 
+## Topology
+
+Rute `/topology` menempatkan ringkasan data dan filter di atas kanvas yang dapat digeser dan diperbesar. Layanan adalah simpul utama. Warna dan teks pada simpul menandai kesehatan layanan, sementara kode P0–P3 menunjukkan kritikalitas. Garis siku menghubungkan insiden hanya ke layanan yang dirujuk oleh `serviceId`. Panel inspeksi menampilkan detail pilihan serta runbook dan pembaruan status yang memiliki referensi terkait. Pada layar sempit, panel muncul di bawah peta.
+
 ## TRIASE Landing Page
 
 TRIASE uses Pastel Industrial Neo-Brutalism for its landing-page section rhythm, with hard Charcoal borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Paper, Sage, and Powder Blue surfaces. The Hero uses a softer industrial instrument treatment: a quiet Sage grid, muted circular segments, warm Ivory center, and fine Charcoal measurement lines. Dusty Rose marks incidents and critical failures; Powder Blue marks secondary technical information and degraded services; Sage marks healthy services and approval states. The system topology uses Sage with a Paper graph field, the investigation stage panel uses Powder Blue, the trace console uses Charcoal, human approval uses a Powder Blue field with a Paper workspace, and the final CTA returns to Sage.
