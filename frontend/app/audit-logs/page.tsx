@@ -1,323 +1,228 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  FileClock,
-  Filter,
-  RefreshCw,
-  User,
-} from "lucide-react";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
+import { actorLabel, eventIcon, eventLabel, eventSeverity, type AuditEvent } from "./audit-event";
+import { EventInspector } from "./event-inspector";
 
-interface AuditLogItem {
-  id: string;
-  actorId: string | null;
-  actorRole: string;
-  actorName: string | null;
-  actorEmail: string | null;
-  incidentId: string | null;
-  incidentCode: string | null;
-  action: string;
-  metadata: Record<string, unknown>;
-  createdAt: string | Date;
-}
+type LoadResult = { key: string } & ({ events: AuditEvent[] } | { error: string });
+type IncidentOption = { id: string; code: string | null; title?: string };
+const EMPTY_EVENTS: AuditEvent[] = [];
+const LINKED = "linked";
+const UNLINKED = "unlinked";
 
-interface IncidentOption {
-  id: string;
-  code: string;
-  title: string;
-  status: string;
-}
-
-function getActionBadgeStyle(action: string): string {
-  const upper = action.toUpperCase();
-  if (
-    upper.includes("ESCALAT") ||
-    upper.includes("FAIL") ||
-    upper.includes("REJECT")
-  ) {
-    return "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]";
-  }
-  if (
-    upper.includes("RESOLVED") ||
-    upper.includes("EXECUTED") ||
-    upper.includes("ARCHIVED")
-  ) {
-    return "bg-[var(--color-sage)] text-[var(--color-charcoal)]";
-  }
-  if (
-    upper.includes("INVESTIGAT") ||
-    upper.includes("SIMULAT") ||
-    upper.includes("SERVICE")
-  ) {
-    return "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]";
-  }
-  return "bg-[var(--color-paper)] text-[var(--color-charcoal)]";
-}
-
-function getRoleBadgeStyle(role: string): string {
-  if (role === "TECH_LEAD") {
-    return "bg-[var(--color-sage)]";
-  }
-  if (role === "DEVELOPER") {
-    return "bg-[var(--color-powder-blue)]";
-  }
-  return "bg-[var(--color-soft-gray)]";
-}
-
-function AuditLogsConsoleContent() {
+function AuditLedgerContent() {
   const { demoResetVersion } = useWorkspaceAuth();
-
-  const [incidentFilter, setIncidentFilter] = useState("");
+  const [association, setAssociation] = useState("");
   const [incidentOptions, setIncidentOptions] = useState<IncidentOption[]>([]);
-  const [logs, setLogs] = useState<AuditLogItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [reloadTick, setReloadTick] = useState(0);
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [result, setResult] = useState<LoadResult>();
+  const [revision, setRevision] = useState(0);
+  const [search, setSearch] = useState("");
+  const [action, setAction] = useState("");
+  const [actor, setActor] = useState<{ id: string; label: string }>();
+  const [selectedId, setSelectedId] = useState<string>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const returnFocus = useRef<string | undefined>(undefined);
+
+  const incidentId = association === LINKED || association === UNLINKED ? "" : association;
+  const key = JSON.stringify([incidentId, demoResetVersion, revision]);
 
   useEffect(() => {
     let active = true;
-
-    async function fetchIncidentOptions() {
-      try {
-        const response = await api.api.incidents.get({
-          headers: getAuthHeaders(),
-        });
-        if (!active || response.error || !response.data?.items) {
-          return;
+    void api.api.incidents.get({ headers: getAuthHeaders(), query: {} }).then(
+      ({ data, error }) => {
+        if (active && !error && data?.items) {
+          setIncidentOptions(data.items.map(({ id, code, title }) => ({ id, code, title })));
         }
-        const mapped: IncidentOption[] = response.data.items.map((item) => ({
-          id: item.id,
-          code: item.code,
-          title: item.title,
-          status: item.status,
-        }));
-        setIncidentOptions(mapped);
-      } catch {
-        // The incident filter is optional. Audit logs remain available.
-      }
-    }
-
-    void fetchIncidentOptions();
-    return () => {
-      active = false;
-    };
-  }, [demoResetVersion, reloadTick]);
+      },
+      () => { /* The ledger can use references in its own records. */ },
+    );
+    return () => { active = false; };
+  }, [demoResetVersion, revision]);
 
   useEffect(() => {
     let active = true;
-
-    async function fetchAuditLogs() {
+    async function load() {
       try {
         const response = await api.api["audit-logs"].get({
           headers: getAuthHeaders(),
-          query: incidentFilter ? { incidentId: incidentFilter } : {},
+          query: incidentId ? { incidentId } : {},
         });
-
         if (!active) return;
-
-        if (response.error || !response.data?.items) {
-          setLoadError(
-            extractApiError(response.error, "Could not load audit logs."),
-          );
-          return;
-        }
-
-        setLoadError(null);
-        setLogs(response.data.items as AuditLogItem[]);
+        setResult(response.error || !response.data?.items
+          ? { key, error: extractApiError(response.error, "Ledger aktivitas tidak dapat dimuat.") }
+          : { key, events: response.data.items });
       } catch {
-        if (active) {
-          setLoadError("Could not reach the TRIASE server.");
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
+        if (active) setResult({ key, error: "Server TRIASE tidak dapat dihubungi." });
       }
     }
+    void load();
+    return () => { active = false; };
+  }, [incidentId, key]);
 
-    void fetchAuditLogs();
-    return () => {
-      active = false;
-    };
-  }, [incidentFilter, demoResetVersion, reloadTick]);
+  const current = result?.key === key ? result : undefined;
+  const loaded = current && "events" in current ? current.events : EMPTY_EVENTS;
+  const error = current && "error" in current ? current.error : undefined;
+  const loading = !current;
+  const term = search.trim().toLowerCase();
+  const hasFilters = Boolean(term || action || actor || association);
+  const actors = new Map<string, string>();
+  const incidents = new Map(incidentOptions.map((incident) => [incident.id, incident]));
+  const actions = new Set<string>();
+  for (const event of loaded) {
+    if (event.actorId) actors.set(event.actorId, actorLabel(event));
+    if (event.incidentId && !incidents.has(event.incidentId)) {
+      incidents.set(event.incidentId, { id: event.incidentId, code: event.incidentCode });
+    }
+    actions.add(event.action);
+  }
+  const actorCount = actors.size;
+  if (actor && !actors.has(actor.id)) actors.set(actor.id, actor.label);
+  if (action) actions.add(action);
+  if (incidentId && !incidents.has(incidentId)) incidents.set(incidentId, { id: incidentId, code: null });
 
-  const handleRefresh = () => {
-    setIsLoading(true);
-    setLoadError(null);
-    setReloadTick((prev) => prev + 1);
-  };
+  const events = loaded.filter((event) =>
+    (!action || event.action === action) &&
+    (!actor || event.actorId === actor.id) &&
+    (association !== LINKED || Boolean(event.incidentId)) &&
+    (association !== UNLINKED || !event.incidentId) &&
+    [event.action, eventLabel(event.action), event.actorName, event.actorEmail, event.actorId, event.incidentCode]
+      .some((value) => value?.toLowerCase().includes(term)),
+  );
+  const selected = events.find((event) => event.id === selectedId);
+  const activeId = selected?.id;
 
-  const toggleMetadata = (id: string) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  useEffect(() => {
+    if (activeId) {
+      const title = heading.current;
+      const back = title?.closest(".ledger-inspector")?.querySelector(".ledger-back");
+      if (back?.getClientRects().length) title?.focus();
+    } else if (returnFocus.current) {
+      (document.getElementById("audit-event-" + returnFocus.current) ?? searchField.current)?.focus();
+      returnFocus.current = undefined;
+    }
+  }, [activeId]);
+
+  function refresh() { setRevision((value) => value + 1); }
+  function clearFilters() {
+    setSearch("");
+    setAction("");
+    setActor(undefined);
+    setAssociation("");
+    searchField.current?.focus();
+  }
+  function closeInspector() {
+    returnFocus.current = activeId;
+    setSelectedId(undefined);
+  }
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Audit Logs" description="Review incident decisions and workspace activity.">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 py-1.5">
-            <Filter size={13} aria-hidden="true" />
-            <label htmlFor="audit-incident-filter" className="sr-only">
-              Filter by incident
-            </label>
-            <select
-              id="audit-incident-filter"
-              value={incidentFilter}
-              onChange={(e) => {
-                setIsLoading(true);
-                setIncidentFilter(e.target.value);
-              }}
-              className="min-w-0 max-w-full sm:max-w-[260px] cursor-pointer border-0 bg-transparent font-mono text-[11px] font-semibold outline-none"
-            >
-              <option value="">All incidents and system actions</option>
-              {incidentOptions.map((inc) => (
-                <option key={inc.id} value={inc.id}>
-                  {inc.code} — {inc.title.slice(0, 42)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {incidentFilter && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsLoading(true);
-                setIncidentFilter("");
-              }}
-              className="min-h-9 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)] px-3 font-mono text-[10px] font-bold uppercase"
-            >
-              Clear filters
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isLoading}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
-          >
-            <RefreshCw
-              size={12}
-              className={isLoading ? "animate-spin" : ""}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </button>
+    <div className="audit-ledger">
+      <header className="ledger-header">
+        <div>
+          <p className="ledger-label">AUDIT / OPERATIONS</p>
+          <h1>Operational Activity Ledger</h1>
+          <p>Telusuri tindakan operasional, aktor yang tercatat, dan peristiwa terkait insiden.</p>
         </div>
-      </PageHeader>
-
-      {loadError && (
-        <AlertBanner action={
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
-          >
-            Retry
-          </button>
-        }>{loadError}</AlertBanner>
-      )}
-
-      {isLoading ? (
-        <LoadingSkeleton />
-      ) : logs.length === 0 ? (
-        <EmptyState title="No audit entries match this filter" />
+        <button className="ledger-button" type="button" onClick={refresh} disabled={loading}><RefreshCw size={15} aria-hidden="true" /> Muat ulang</button>
+      </header>
+      <dl className="ledger-overview" aria-label="Ringkasan hasil yang dimuat">
+        <div><dt>Event dimuat</dt><dd>{loading || error ? "—" : loaded.length}</dd></div>
+        <div><dt>Terkait insiden</dt><dd>{loading || error ? "—" : loaded.filter(({ incidentId }) => incidentId).length}</dd></div>
+        <div><dt>Runbook diarsipkan</dt><dd>{loading || error ? "—" : loaded.filter(({ action }) => action === "RUNBOOK_ARCHIVED").length}</dd></div>
+        <div><dt>Aktor tercatat</dt><dd>{loading || error ? "—" : actorCount}</dd></div>
+      </dl>
+      <section className="ledger-filters" aria-label="Pencarian dan filter aktivitas">
+        <label className="ledger-search">
+          <span className="ledger-label">Cari aktivitas</span>
+          <span className="ledger-search-field">
+            <Search size={16} aria-hidden="true" />
+            <input ref={searchField} type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+              placeholder="Tipe, aktor, atau kode insiden" />
+          </span>
+        </label>
+        <label>
+          <span className="ledger-label">Tipe event</span>
+          <select value={action} data-filtered={Boolean(action)} onChange={(event) => setAction(event.target.value)}>
+            <option value="">Semua tipe</option>
+            {[...actions].sort().map((value) => <option value={value} key={value}>{eventLabel(value)}</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="ledger-label">Aktor</span>
+          <select value={actor?.id ?? ""} data-filtered={Boolean(actor)} onChange={(event) => {
+            const id = event.target.value;
+            setActor(id ? { id, label: actors.get(id) ?? id } : undefined);
+          }}>
+            <option value="">Semua aktor</option>
+            {[...actors].sort((a, b) => a[1].localeCompare(b[1], "id")).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="ledger-label">Referensi insiden</span>
+          <select value={association} data-filtered={Boolean(association)} onChange={(event) => setAssociation(event.target.value)}>
+            <option value="">Semua aktivitas</option>
+            <option value={LINKED}>Dengan insiden</option>
+            <option value={UNLINKED}>Tanpa insiden</option>
+            {[...incidents.values()].map((incident) => (
+              <option key={incident.id} value={incident.id}>{incident.code ?? incident.id}{incident.title ? " · " + incident.title : ""}</option>
+            ))}
+          </select>
+        </label>
+        {hasFilters && <button className="ledger-button" type="button" onClick={clearFilters}>Reset filter</button>}
+      </section>
+      {loading ? (
+        <LoadingSkeleton label="Memuat ledger aktivitas" />
+      ) : error ? (
+        <AlertBanner action={<button className="ledger-button" type="button" onClick={refresh}>Coba lagi</button>}>{error}</AlertBanner>
+      ) : events.length === 0 ? (
+        <EmptyState title={term ? "Tidak ada hasil pencarian" : hasFilters ? "Tidak ada aktivitas yang cocok dengan filter" : "Belum ada aktivitas tercatat"}>
+          {hasFilters ? <button type="button" className="ledger-button mt-2" onClick={clearFilters}>Reset pencarian dan filter</button>
+            : "Tindakan operasional yang dicatat akan muncul di ledger ini."}
+        </EmptyState>
       ) : (
-        <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]">
-          <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-paper)]">
-            <span className="inline-flex items-center gap-2">
-              <FileClock size={13} aria-hidden="true" />
-              <span>IMMUTABLE AUDIT STREAM ({logs.length} ENTRIES)</span>
-            </span>
-            <span>LATEST FIRST</span>
-          </div>
-
-          <ol className="m-0 flex list-none flex-col divide-y divide-[var(--color-charcoal)]/30 p-0">
-            {logs.map((entry) => {
-              const isExpanded = Boolean(expandedIds[entry.id]);
-              const metadataKeys = Object.keys(entry.metadata ?? {});
-              const actorDisplay = entry.actorName ?? entry.actorRole ?? "SYSTEM";
-
-              return (
-                <li key={entry.id} className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.06em] ${getActionBadgeStyle(entry.action)}`}
-                      >
-                        {entry.action}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 font-mono text-xs font-bold">
-                        <User size={12} aria-hidden="true" />
-                        <span>{actorDisplay}</span>
-                      </span>
-
-                      <span
-                        className={`rounded-none border border-[var(--color-charcoal)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${getRoleBadgeStyle(entry.actorRole)}`}
-                      >
-                        {entry.actorRole}
-                      </span>
-
-                      {entry.incidentId && entry.incidentCode && (
-                        <Link
-                          href={`/incidents/${entry.incidentId}`}
-                          className="inline-flex items-center gap-1 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sage)]"
-                        >
-                          <span>{entry.incidentCode}</span>
-                          <ArrowUpRight size={11} aria-hidden="true" />
+        <div className="ledger-workspace" data-inspecting={Boolean(selected)}>
+          <section className="ledger-events" aria-labelledby="ledger-events-title">
+            <div className="ledger-list-heading"><h2 id="ledger-events-title">Catatan aktivitas</h2><p role="status">{events.length} dari {loaded.length} event dimuat</p></div>
+            <div className="ledger-columns" aria-hidden="true"><span>Event</span><span>Aktor</span><span>Insiden</span><span>Waktu</span></div>
+            <ol className="ledger-rows" role="list">
+              {events.map((event) => {
+                const { icon: Icon, tone } = eventIcon(event.action);
+                const severity = eventSeverity(event);
+                const isSelected = activeId === event.id;
+                return (
+                  <li key={event.id} className="ledger-row" data-selected={isSelected}>
+                    <button id={"audit-event-" + event.id} type="button" className="ledger-select"
+                      aria-expanded={isSelected} aria-controls={isSelected ? "audit-event-inspector" : undefined}
+                      onClick={() => isSelected ? closeInspector() : setSelectedId(event.id)}>
+                      <span className="ledger-event-icon" data-tone={tone}><Icon size={15} aria-hidden="true" /></span>
+                      <span><strong>{eventLabel(event.action)}</strong><code>{event.action}{severity ? " · " + severity : ""}</code></span>
+                      <ChevronRight size={14} className="ledger-chevron" aria-hidden="true" />
+                    </button>
+                    <span className="ledger-actor"><strong>{actorLabel(event)}</strong><small>{event.actorRole || "Peran tidak tercatat"}</small></span>
+                    <span className="ledger-incident">
+                      {event.incidentId ? (
+                        <Link className="ledger-reference" href={"/incidents/" + event.incidentId}>
+                          {event.incidentCode ?? "Insiden terkait"}<ArrowUpRight size={12} aria-hidden="true" />
                         </Link>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                        <Clock size={11} aria-hidden="true" />
-                        <span>{formatTimestamp(entry.createdAt)}</span>
-                      </span>
-
-                      {metadataKeys.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => toggleMetadata(entry.id)}
-                          aria-expanded={isExpanded}
-                          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 font-mono text-[10px] font-bold uppercase hover:bg-[var(--color-powder-blue)]"
-                        >
-                          {isExpanded ? (
-                            <ChevronDown size={12} aria-hidden="true" />
-                          ) : (
-                            <ChevronRight size={12} aria-hidden="true" />
-                          )}
-                          <span>Metadata ({metadataKeys.length})</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {isExpanded && metadataKeys.length > 0 && (
-                    <pre className="min-w-0 max-w-full mt-3 mb-0 overflow-x-auto rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-paper)]">
-                      <code>{JSON.stringify(entry.metadata, null, 2)}</code>
-                    </pre>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                      ) : "Tanpa insiden"}
+                    </span>
+                    <time dateTime={new Date(event.createdAt).toJSON() ?? undefined}>{formatTimestamp(event.createdAt)}</time>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          {selected && <EventInspector key={selected.id} event={selected} onClose={closeInspector} titleRef={heading} />}
         </div>
       )}
     </div>
@@ -325,9 +230,5 @@ function AuditLogsConsoleContent() {
 }
 
 export default function AuditLogsPage() {
-  return (
-    <WorkspaceShell>
-      <AuditLogsConsoleContent />
-    </WorkspaceShell>
-  );
+  return <WorkspaceShell><AuditLedgerContent /></WorkspaceShell>;
 }
