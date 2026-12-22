@@ -1,499 +1,611 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Focus, Minus, Plus, RotateCcw } from "lucide-react";
-import { SEVERITY_BADGE_CLASS } from "@/lib/incident-ui";
+import gsap from "gsap";
+import { Crosshair, Focus, Minus, Plus, RotateCcw } from "lucide-react";
+import { useReducedMotionPreference } from "@/lib/use-reduced-motion-preference";
+import { HEALTH_LABEL, type ServiceGroup, type TopologySelection } from "./topology-data";
 import {
-  HEALTH_LABEL,
-  INCIDENT_STATUS_LABEL,
-  type ServiceGroup,
-  type TopologyIncident,
-  type TopologySelection,
-} from "./topology-data";
-import { layoutTopology, relationshipPath } from "./topology-layout";
+  graphBounds,
+  INCIDENT_RADIUS,
+  layoutTopology,
+  relationshipPath,
+  type GraphBounds,
+  type Point,
+} from "./topology-layout";
+import { IncidentNode, TopologyNode, type NodeEmphasis } from "./topology-node";
 
-const MAX_ZOOM = 2;
-const NODE_DRAG_THRESHOLD = 7;
+const DRAG_THRESHOLD = 6;
+const MAX_ZOOM = 2.5;
+const DEFAULT_VIEW = { width: 0, height: 0 };
 
-export function IncidentNode({
-  incident,
-  selected,
-  related,
-  position,
-  mirrored,
-  onSelect,
-}: {
-  incident: TopologyIncident;
-  selected: boolean;
-  related?: boolean;
-  position?: { x: number; y: number };
-  mirrored?: boolean;
-  onSelect: () => void;
-}) {
-  const status = INCIDENT_STATUS_LABEL[incident.status];
-  const label = `${incident.code} · ${incident.severity} · ${status}`;
-  return (
-    <button
-      type="button"
-      className="topology-incident-node"
-      aria-pressed={selected}
-      aria-label={label}
-      title={label}
-      data-related={related}
-      data-mirrored={mirrored}
-      data-incident-id={incident.id}
-      onClick={onSelect}
-      style={position && { left: position.x, top: position.y }}
-    >
-      <span
-        className={`topology-incident-face ${SEVERITY_BADGE_CLASS[incident.severity]}`}
-        aria-hidden="true"
-      >
-        {incident.severity}
-      </span>
-      <span className="topology-incident-label" aria-hidden="true">
-        <strong>{incident.code}</strong>
-        <span className="topology-node-detail">{status}</span>
-      </span>
-    </button>
+interface Camera extends Point {
+  zoom: number;
+}
+
+function centered(bounds: GraphBounds, width: number, height: number, maxZoom: number): Camera {
+  const padding = Math.min(48, width * 0.1, height * 0.1);
+  const zoom = Math.min(
+    maxZoom,
+    (width - padding * 2) / (bounds.right - bounds.left),
+    (height - padding * 2) / (bounds.bottom - bounds.top),
   );
+  return {
+    x: width / 2 - ((bounds.left + bounds.right) / 2) * zoom,
+    y: height / 2 - ((bounds.top + bounds.bottom) / 2) * zoom,
+    zoom,
+  };
+}
+
+function emphasis(selected: boolean, related: boolean, focused: boolean): NodeEmphasis {
+  if (selected) return "selected";
+  if (related) return "related";
+  return focused ? "muted" : "normal";
 }
 
 export function TopologyMap({
   groups,
   layoutGroups,
   selection,
+  category,
   onSelect,
+  onClear,
   fallback,
 }: {
   groups: ServiceGroup[];
   layoutGroups: ServiceGroup[];
   selection: TopologySelection | null;
+  category: "service" | "incident" | null;
   onSelect: (node: TopologySelection) => void;
+  onClear: () => void;
   fallback: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(
+  const board = useRef<HTMLDivElement>(null);
+  const scale = useRef<HTMLOutputElement>(null);
+  const camera = useRef<Camera>({ x: 0, y: 0, zoom: 1 });
+  const tween = useRef<gsap.core.Tween | null>(null);
+  const drag = useRef<{ pointer: number; origin: Point; camera: Camera; moved: boolean } | null>(
     null,
   );
-  const nodePress = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
-  const previousHome = useRef<{ view: HTMLDivElement; left: number; top: number } | null>(null);
-  const nextScroll = useRef<{ left: number; top: number } | null>(null);
+  const ignoreClick = useRef(false);
+  const previousSize = useRef(DEFAULT_VIEW);
+  const previousLayout = useRef<ReturnType<typeof layoutTopology> | null>(null);
+  const previousFocus = useRef<string | null>(null);
+  const [view, setView] = useState(DEFAULT_VIEW);
   const [dragging, setDragging] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const boardWidth = Math.max(297, size.width);
-  const { clusters, height: boardHeight } = useMemo(
-    () => layoutTopology(layoutGroups, boardWidth),
-    [layoutGroups, boardWidth],
+  const reduceMotion = useReducedMotionPreference();
+  const arrow = useId();
+  const clusters = useMemo(() => layoutTopology(layoutGroups), [layoutGroups]);
+  const graph = useMemo(
+    () =>
+      groups.flatMap((group) => {
+        const cluster = clusters.get(group.service.id);
+        if (!cluster) return [];
+        return [
+          {
+            group,
+            cluster,
+            incidents: group.incidents.flatMap((incident, index) => {
+              const point = cluster.incidents.get(incident.id);
+              return point
+                ? [
+                    {
+                      incident,
+                      point,
+                      path: relationshipPath(
+                        point,
+                        cluster.service,
+                        cluster.radius,
+                        index % 2 ? 1 : -1,
+                      ),
+                    },
+                  ]
+                : [];
+            }),
+          },
+        ];
+      }),
+    [clusters, groups],
   );
-  const homeLeft = Math.round(size.width * 0.4);
-  const homeTop = Math.round(size.height * 0.4);
-  const worldWidth = Math.max(size.width, boardWidth * zoom) + 2 * homeLeft;
-  const worldHeight = Math.max(size.height, boardHeight * zoom) + 2 * homeTop;
-  const centerX = (worldWidth - boardWidth * zoom) / 2;
-  const centerY = (worldHeight - boardHeight * zoom) / 2;
-  const hasNodes = groups.length > 0;
-  const fitZoom =
-    size.height && size.width
-      ? Math.min(1, size.width / boardWidth, size.height / boardHeight)
-      : 1;
-  const minZoom = Math.min(0.3, fitZoom);
-  const visibleServices = groups.map(({ service }) => service.id).join(",");
+  const nodes = useMemo(
+    () =>
+      graph.flatMap(({ group, cluster, incidents }) => [
+        {
+          id: group.service.id,
+          kind: "service",
+          serviceId: group.service.id,
+          point: cluster.service,
+          radius: cluster.radius,
+        },
+        ...incidents.map(({ incident, point }) => ({
+          id: incident.id,
+          kind: "incident",
+          serviceId: group.service.id,
+          point,
+          radius: INCIDENT_RADIUS,
+        })),
+      ]),
+    [graph],
+  );
+  const bounds = useMemo(() => graphBounds(nodes), [nodes]);
+  const selected = nodes.find(({ id, kind }) => selection?.id === id && selection.kind === kind);
+  const selectionKey = selected ? `${selected.kind}:${selected.id}` : null;
+  const neighborhood = useMemo(
+    () =>
+      selected &&
+      graphBounds(
+        nodes.filter((node) =>
+          selected.kind === "service"
+            ? node.serviceId === selected.id
+            : node.id === selected.id ||
+              (node.kind === "service" && node.id === selected.serviceId),
+        ),
+      ),
+    [nodes, selected],
+  );
 
-  useEffect(() => {
-    const view = viewport.current;
-    if (!view) return;
-    const measure = () => {
-      const width = view.clientWidth;
-      const height = view.clientHeight;
-      setSize((current) =>
-        current.width === width && current.height === height ? current : { width, height },
-      );
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(view);
-    measure();
-    return () => observer.disconnect();
-  }, [hasNodes]);
+  const paint = useCallback(() => {
+    const { x, y, zoom } = camera.current;
+    if (board.current) {
+      board.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
+      board.current.dataset.overview = String(zoom < 0.62);
+    }
+    if (scale.current) scale.current.value = `${Math.round(zoom * 100)}%`;
+  }, []);
 
+  const move = useCallback(
+    (next: Camera, animate = true) => {
+      tween.current?.kill();
+      tween.current = null;
+      if (animate && !reduceMotion) {
+        tween.current = gsap.to(camera.current, {
+          ...next,
+          duration: 0.38,
+          ease: "power2.out",
+          onUpdate: paint,
+          onComplete: () => {
+            tween.current = null;
+          },
+        });
+      } else {
+        Object.assign(camera.current, next);
+        paint();
+      }
+    },
+    [paint, reduceMotion],
+  );
+
+  useEffect(
+    () => () => {
+      tween.current?.kill();
+    },
+    [],
+  );
   useEffect(() => {
-    if (!visibleServices) return;
-    const view = viewport.current;
-    if (!view) return;
-    const bounds = view.getBoundingClientRect();
-    const nodes = Array.from(view.querySelectorAll<HTMLElement>(".topology-service-node"));
-    const positions = nodes.map((node) => node.getBoundingClientRect());
-    if (
-      positions.some(
-        ({ left, right, top, bottom }) =>
-          left < bounds.right &&
-          right > bounds.left &&
-          top < bounds.bottom &&
-          bottom > bounds.top,
-      )
-    )
-      return;
-    const first = positions[0];
-    if (first) view.scrollBy(first.left - bounds.left - 20, first.top - bounds.top - 20);
-  }, [visibleServices]);
+    if (reduceMotion) tween.current?.progress(1);
+  }, [reduceMotion]);
 
   useLayoutEffect(() => {
-    const view = viewport.current;
-    if (!view) {
-      previousHome.current = null;
+    const surface = viewport.current;
+    if (!surface) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setView((current) =>
+        current.width === width && current.height === height ? current : { width, height },
+      );
+    });
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!bounds) {
+      previousSize.current = DEFAULT_VIEW;
       return;
     }
-    if (!homeLeft || !homeTop) return;
-    const oldHome = previousHome.current;
-    if (nextScroll.current) {
-      view.scrollTo(nextScroll.current);
-    } else if (oldHome?.view === view) {
-      view.scrollBy(homeLeft - oldHome.left, homeTop - oldHome.top);
-    } else {
-      view.scrollTo(homeLeft, homeTop);
-    }
-    nextScroll.current = null;
-    previousHome.current = { view, left: homeLeft, top: homeTop };
-  }, [hasNodes, homeLeft, homeTop, zoom]);
-
-  function changeZoom(target: number, reset = false) {
-    const view = viewport.current;
-    if (!view) return;
-    const nextZoom = Math.max(minZoom, Math.min(MAX_ZOOM, target));
-    if (nextZoom === zoom) {
-      if (reset) view.scrollTo(homeLeft, homeTop);
-      return;
-    }
-    const x = (view.scrollLeft + size.width / 2 - centerX) / zoom;
-    const y = (view.scrollTop + size.height / 2 - centerY) / zoom;
-    const offsetX = homeLeft + Math.max(0, (size.width - boardWidth * nextZoom) / 2);
-    const offsetY = homeTop + Math.max(0, (size.height - boardHeight * nextZoom) / 2);
-    nextScroll.current = reset
-      ? { left: homeLeft, top: homeTop }
-      : {
-          left: x * nextZoom + offsetX - size.width / 2,
-          top: y * nextZoom + offsetY - size.height / 2,
-        };
-    setZoom(nextZoom);
-  }
-
-  function fitBoard() {
-    changeZoom(fitZoom, true);
-  }
-
-  function startPointer(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
-    nodePress.current = null;
-    if (event.pointerType !== "mouse") return;
-    const start = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    if (event.target.closest("button")) {
-      nodePress.current = { ...start, moved: false };
-      return;
-    }
-    const view = event.currentTarget;
-    const bounds = view.getBoundingClientRect();
-    if (
-      event.clientX >= bounds.left + view.clientWidth ||
-      event.clientY >= bounds.top + view.clientHeight
-    )
-      return;
-    event.preventDefault();
-    view.focus({ preventScroll: true });
-    view.setPointerCapture(event.pointerId);
-    drag.current = {
-      ...start,
-      left: view.scrollLeft,
-      top: view.scrollTop,
-    };
-    setDragging(true);
-  }
-
-  function trackNodeMovement(event: PointerEvent<HTMLDivElement>) {
-    const press = nodePress.current;
-    if (press?.id === event.pointerId && !press.moved) {
-      press.moved =
-        Math.hypot(event.clientX - press.x, event.clientY - press.y) >= NODE_DRAG_THRESHOLD;
-    }
-  }
-
-  function movePointer(event: PointerEvent<HTMLDivElement>) {
-    trackNodeMovement(event);
-    const start = drag.current;
-    if (!start || start.id !== event.pointerId) return;
-    if (!(event.buttons & 1)) {
-      endPan(event);
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
+    if (!view.width || !view.height) return;
+    const previous = previousSize.current;
+    if (!previous.width || previousLayout.current !== clusters) {
+      move(centered(bounds, view.width, view.height, 1.1), false);
+    } else if (previous.width !== view.width || previous.height !== view.height) {
+      if (!tween.current && !drag.current?.moved) {
+        const current = camera.current;
+        move(
+          {
+            x: current.x + (view.width - previous.width) / 2,
+            y: current.y + (view.height - previous.height) / 2,
+            zoom: current.zoom,
+          },
+          false,
+        );
       }
+    } else {
+      const { x, y, zoom } = camera.current;
+      if (
+        bounds.right * zoom + x < 0 ||
+        bounds.left * zoom + x > view.width ||
+        bounds.bottom * zoom + y < 0 ||
+        bounds.top * zoom + y > view.height
+      )
+        move(centered(bounds, view.width, view.height, 1.1), false);
+    }
+    previousLayout.current = clusters;
+    previousSize.current = view;
+  }, [bounds, clusters, move, view]);
+
+  function focusSelection() {
+    if (neighborhood && view.width && view.height) {
+      move(centered(neighborhood, view.width, view.height, 1.15));
+    }
+  }
+
+  useEffect(() => {
+    if (!view.width || !view.height || previousFocus.current === selectionKey) return;
+    previousFocus.current = selectionKey;
+    if (!neighborhood) return;
+
+    const { x, y, zoom } = camera.current;
+    const fit = centered(neighborhood, view.width, view.height, zoom);
+    if (fit.zoom < zoom) {
+      move(fit);
       return;
     }
-    event.currentTarget.scrollTo(
-      start.left + start.x - event.clientX,
-      start.top + start.y - event.clientY,
+
+    // Keep the current view unless the selection needs to be brought into frame.
+    const padding = Math.min(48, view.width * .1, view.height * .1);
+    const nextX = Math.min(
+      view.width - padding - neighborhood.right * zoom,
+      Math.max(padding - neighborhood.left * zoom, x),
     );
+    const nextY = Math.min(
+      view.height - padding - neighborhood.bottom * zoom,
+      Math.max(padding - neighborhood.top * zoom, y),
+    );
+    if (nextX !== x || nextY !== y) move({ x: nextX, y: nextY, zoom });
+  }, [move, neighborhood, selectionKey, view]);
+
+  const zoomAt = useCallback(
+    (factor: number, point: Point, smooth: boolean) => {
+      if (!bounds || !view.width || !view.height) return;
+      const { x, y, zoom } = camera.current;
+      const fit = centered(bounds, view.width, view.height, 1).zoom;
+      const next = Math.max(Math.min(0.23, fit), Math.min(MAX_ZOOM, zoom * factor));
+      if (next === zoom) return;
+      const ratio = next / zoom;
+      move(
+        { x: point.x - (point.x - x) * ratio, y: point.y - (point.y - y) * ratio, zoom: next },
+        smooth,
+      );
+    },
+    [bounds, move, view],
+  );
+
+  useEffect(() => {
+    const surface = viewport.current;
+    if (!surface || !bounds) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey && !surface.matches(":focus-within")) return;
+      event.preventDefault();
+      const { left, top } = surface.getBoundingClientRect();
+      const delta =
+        event.deltaY *
+        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? surface.clientHeight : 1);
+      // Hardware wheel and trackpad deltas already arrive as a continuous sequence.
+      zoomAt(
+        Math.exp(-Math.max(-90, Math.min(90, delta)) * 0.0038),
+        {
+          x: event.clientX - left,
+          y: event.clientY - top,
+        },
+        false,
+      );
+    };
+    surface.addEventListener("wheel", wheel, { passive: false });
+    return () => surface.removeEventListener("wheel", wheel);
+  }, [bounds, zoomAt]);
+
+  function fit(maxZoom = 1.1) {
+    if (bounds && view.width && view.height)
+      move(centered(bounds, view.width, view.height, maxZoom));
+  }
+
+  function reset() {
+    if (!bounds || !view.width || !view.height) return;
+    move({
+      x: (view.width - bounds.left - bounds.right) / 2,
+      y: (view.height - bounds.top - bounds.bottom) / 2,
+      zoom: 1,
+    });
+  }
+
+  function startPan(event: PointerEvent<HTMLDivElement>) {
+    if (!bounds || !event.isPrimary || event.button !== 0) return;
+    ignoreClick.current = false;
+    drag.current = {
+      pointer: event.pointerId,
+      origin: { x: event.clientX, y: event.clientY },
+      camera: { ...camera.current },
+      moved: false,
+    };
+    if (event.target instanceof Element && !event.target.closest("button")) {
+      event.currentTarget.focus({ preventScroll: true });
+    }
+  }
+
+  function pan(event: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || start.pointer !== event.pointerId) return;
+    const x = event.clientX - start.origin.x;
+    const y = event.clientY - start.origin.y;
+    if (!start.moved) {
+      if (Math.hypot(x, y) < DRAG_THRESHOLD) return;
+      start.moved = true;
+      tween.current?.kill();
+      start.camera = { ...camera.current };
+      ignoreClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDragging(true);
+    }
+    Object.assign(camera.current, { x: start.camera.x + x, y: start.camera.y + y });
+    paint();
   }
 
   function endPan(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.id !== event.pointerId) return;
+    if (drag.current?.pointer !== event.pointerId) return;
     drag.current = null;
     setDragging(false);
   }
 
-  function finishPointer(event: PointerEvent<HTMLDivElement>) {
-    trackNodeMovement(event);
-    endPan(event);
-  }
-
-  function cancelPointer(event: PointerEvent<HTMLDivElement>) {
-    if (nodePress.current?.id === event.pointerId) nodePress.current = null;
-    endPan(event);
-  }
-
-  function guardNodeClick(event: MouseEvent<HTMLDivElement>) {
-    const draggedNode = nodePress.current?.moved;
-    nodePress.current = null;
-    if (!draggedNode || event.detail === 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function handleMapKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return;
-    switch (event.key) {
-      case "+":
-      case "=":
-        changeZoom(zoom + 0.2);
-        break;
-      case "-":
-        changeZoom(zoom - 0.2);
-        break;
-      case "0":
-        fitBoard();
-        break;
-      default:
-        return;
+  function handleClick(event: MouseEvent<HTMLDivElement>) {
+    if (ignoreClick.current && event.detail > 0) {
+      ignoreClick.current = false;
+      event.stopPropagation();
+      return;
     }
+    if (event.target instanceof Element && !event.target.closest("button")) onClear();
+  }
+
+  function keepFocusedNodeVisible(event: FocusEvent<HTMLDivElement>) {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement) || !target.matches(":focus-visible")) return;
+    const surface = event.currentTarget.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    if (
+      rect.left >= surface.left + 12 &&
+      rect.right <= surface.right - 12 &&
+      rect.top >= surface.top + 12 &&
+      rect.bottom <= surface.bottom - 20
+    )
+      return;
+    const node = nodes.find(
+      ({ id, kind }) => id === target.dataset.nodeId && kind === target.dataset.kind,
+    );
+    if (!node) return;
+    const { zoom } = camera.current;
+    move({
+      x: view.width / 2 - node.point.x * zoom,
+      y: view.height / 2 - node.point.y * zoom,
+      zoom,
+    });
+  }
+
+  const middle = { x: view.width / 2, y: view.height / 2 };
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || !bounds) return;
+    const current = camera.current;
+    const offsets: Record<string, Point> = {
+      ArrowLeft: { x: 56, y: 0 },
+      ArrowRight: { x: -56, y: 0 },
+      ArrowUp: { x: 0, y: 56 },
+      ArrowDown: { x: 0, y: -56 },
+    };
+    const offset = offsets[event.key];
+    if (offset) move({ ...current, x: current.x + offset.x, y: current.y + offset.y }, false);
+    else if (event.key === "+" || event.key === "=") zoomAt(1.25, middle, true);
+    else if (event.key === "-") zoomAt(0.8, middle, true);
+    else if (event.key === "0") fit();
+    else return;
     event.preventDefault();
   }
 
   return (
     <section className="topology-map" aria-labelledby="topology-map-heading">
-      <div className="topology-map-header">
-        <h2 id="topology-map-heading">Peta layanan</h2>
+      <header className="topology-map-header">
+        <h2 id="topology-map-heading">Peta relasi</h2>
         <div className="topology-map-controls" role="group" aria-label="Kontrol tampilan peta">
           <button
             type="button"
             aria-label="Perkecil peta"
             title="Perkecil peta"
-            disabled={!hasNodes || zoom <= minZoom}
-            onClick={() => changeZoom(zoom - 0.2)}
+            disabled={!bounds}
+            onClick={() => zoomAt(0.8, middle, true)}
           >
             <Minus size={16} aria-hidden="true" />
           </button>
-          <output aria-label="Skala peta">{Math.round(zoom * 100)}%</output>
+          <output ref={scale} aria-label="Skala peta">
+            100%
+          </output>
           <button
             type="button"
             aria-label="Perbesar peta"
             title="Perbesar peta"
-            disabled={!hasNodes || zoom >= MAX_ZOOM}
-            onClick={() => changeZoom(zoom + 0.2)}
+            disabled={!bounds}
+            onClick={() => zoomAt(1.25, middle, true)}
           >
             <Plus size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
-            disabled={!hasNodes}
-            onClick={fitBoard}
+            aria-label="Muat seluruh peta"
             title="Muat seluruh peta"
+            disabled={!bounds}
+            onClick={() => fit()}
           >
-            <Focus size={16} aria-hidden="true" /> <span>Muat semua</span>
+            <Focus size={16} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Fokus pilihan"
+            title="Fokus pilihan"
+            disabled={!neighborhood}
+            onClick={focusSelection}
+          >
+            <Crosshair size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
             aria-label="Reset tampilan peta"
             title="Reset tampilan peta"
-            disabled={!hasNodes}
-            onClick={() => changeZoom(1, true)}
+            disabled={!bounds}
+            onClick={reset}
           >
             <RotateCcw size={15} aria-hidden="true" />
           </button>
         </div>
-      </div>
-      {hasNodes ? (
-        <div
-          ref={viewport}
-          className="topology-viewport"
-          data-dragging={dragging}
-          role="region"
-          aria-label="Kanvas peta layanan"
-          aria-describedby="topology-map-help"
-          tabIndex={0}
-          onPointerDown={startPointer}
-          onPointerMove={movePointer}
-          onPointerUp={finishPointer}
-          onPointerCancel={cancelPointer}
-          onLostPointerCapture={endPan}
-          onClickCapture={guardNodeClick}
-          onKeyDown={handleMapKeys}
-        >
-          <div className="topology-world" style={{ width: worldWidth, height: worldHeight }}>
-            <div
-              className="topology-board"
-              data-compact={boardWidth < 680}
-              data-overview={zoom < 0.58}
-              data-focused={Boolean(selection)}
-              style={{
-                width: boardWidth,
-                height: boardHeight,
-                left: centerX,
-                top: centerY,
-                transform: `scale(${zoom})`,
-              }}
-            >
-              {groups.map(({ service, incidents, totalIncidents }) => {
-                const cluster = clusters.get(service.id);
-                if (!cluster) return null;
-                const selectedService =
-                  selection?.kind === "service" && selection.id === service.id;
-                const relatedService =
-                  selection?.kind === "incident" &&
-                  incidents.some(({ id }) => id === selection.id);
-                const count =
-                  totalIncidents === undefined
-                    ? "Relasi belum tersedia"
-                    : totalIncidents === 0
-                      ? "Tanpa insiden"
-                      : incidents.length === totalIncidents
-                        ? `${totalIncidents} insiden`
-                        : `${incidents.length} dari ${totalIncidents} insiden`;
-                const label = `${service.name} · ${HEALTH_LABEL[service.healthStatus]} · ${service.criticality} · ${count}`;
-                return (
-                  <div
-                    className="topology-service-group"
-                    key={service.id}
-                    data-service-group={service.id}
-                    style={{
-                      left: cluster.x,
-                      top: cluster.y,
-                      width: cluster.width,
-                      height: cluster.height,
-                    }}
-                  >
-                    {incidents.length > 0 && (
-                      <svg
-                        className="topology-edges"
-                        aria-hidden="true"
-                        width={cluster.width}
-                        height={cluster.height}
-                      >
-                        {incidents.map((incident) => {
-                          const point = cluster.incidentPoints.get(incident.id);
-                          return (
-                            point && (
-                              <path
-                                key={incident.id}
-                                data-incident-link={incident.id}
-                                data-related={
-                                  selectedService ||
-                                  (relatedService && selection?.id === incident.id)
-                                }
-                                d={relationshipPath(
-                                  cluster.service,
-                                  cluster.radius,
-                                  point,
-                                  boardWidth < 680,
-                                )}
-                              />
-                            )
-                          );
-                        })}
-                      </svg>
-                    )}
-                    <button
-                      type="button"
-                      className="topology-service-node"
-                      aria-pressed={selectedService}
-                      aria-label={label}
-                      title={label}
-                      data-related={relatedService}
-                      data-health={service.healthStatus}
-                      data-service-id={service.id}
-                      data-linked={Boolean(totalIncidents)}
-                      style={
-                        {
-                          left: cluster.service.x,
-                          top: cluster.service.y,
-                          "--node-size": `${cluster.radius * 2}px`,
-                        } as CSSProperties
+      </header>
+      <div
+        ref={viewport}
+        className="topology-viewport"
+        data-dragging={dragging}
+        data-has-nodes={Boolean(bounds)}
+        role="region"
+        aria-label="Kanvas peta layanan"
+        aria-describedby="topology-map-help"
+        tabIndex={bounds ? 0 : undefined}
+        onPointerDown={startPan}
+        onPointerMove={pan}
+        onPointerUp={endPan}
+        onPointerLeave={(event) => {
+          if (!drag.current?.moved) endPan(event);
+        }}
+        onPointerCancel={endPan}
+        onLostPointerCapture={endPan}
+        onClickCapture={handleClick}
+        onFocus={keepFocusedNodeVisible}
+        onKeyDown={handleKeys}
+      >
+        {!bounds ? (
+          <div className="topology-map-state">{fallback}</div>
+        ) : (
+          <div ref={board} className="topology-board">
+            <svg className="topology-edges" aria-hidden="true" width="1" height="1">
+              <defs>
+                <marker
+                  id={arrow}
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                  markerUnits="userSpaceOnUse"
+                >
+                  <path d="M1 1 L7 4 L1 7" fill="none" stroke="context-stroke" strokeWidth="1.2" />
+                </marker>
+              </defs>
+              {graph.flatMap(({ group, incidents }) =>
+                incidents.map(({ incident, path }) => {
+                  const related =
+                    selected?.kind === "service"
+                      ? selected.id === group.service.id
+                      : selected?.id === incident.id;
+                  return (
+                    <path
+                      key={incident.id}
+                      className="topology-edge"
+                      d={path}
+                      markerEnd={`url(#${arrow})`}
+                      data-incident-link={incident.id}
+                      data-emphasis={
+                        related
+                          ? "related"
+                          : selected || category === "service"
+                            ? "muted"
+                            : "normal"
                       }
-                      onClick={() => onSelect({ kind: "service", id: service.id })}
-                    >
-                      <span className="topology-service-mark" aria-hidden="true">
-                        {service.criticality}
-                      </span>
-                      <span className="topology-service-label" aria-hidden="true">
-                        <strong>{service.name}</strong>
-                        <span className="topology-node-detail">
-                          {HEALTH_LABEL[service.healthStatus]}
-                        </span>
-                        <span className="topology-node-detail topology-node-count">
-                          {count}
-                        </span>
-                      </span>
-                    </button>
-                    {incidents.length > 0 && (
-                      <div role="group" aria-label={`Insiden terkait ${service.name}`}>
-                        {incidents.map((incident) => {
-                          const point = cluster.incidentPoints.get(incident.id);
-                          return (
-                            point && (
-                              <IncidentNode
-                                key={incident.id}
-                                incident={incident}
-                                selected={relatedService && selection?.id === incident.id}
-                                related={selectedService}
-                                position={point}
-                                mirrored={cluster.mirrored}
-                                onSelect={() => onSelect({ kind: "incident", id: incident.id })}
-                              />
-                            )
-                          );
-                        })}
-                      </div>
+                    />
+                  );
+                }),
+              )}
+            </svg>
+            {graph.map(({ group: { service, totalIncidents }, cluster, incidents }, index) => {
+              const serviceSelected = selected?.kind === "service" && selected.id === service.id;
+              const relatedService =
+                selected?.kind === "incident" && selected.serviceId === service.id;
+              const count =
+                totalIncidents === undefined
+                  ? "Relasi belum tersedia"
+                  : `${totalIncidents} insiden`;
+              return (
+                <div
+                  key={service.id}
+                  className="topology-node-group"
+                  aria-label={service.name}
+                  role="group"
+                  style={{ "--node-enter-delay": `${Math.min(index, 5) * 28}ms` } as CSSProperties}
+                >
+                  <TopologyNode
+                    kind="service"
+                    id={service.id}
+                    label={service.name}
+                    title={service.name}
+                    detail={`${HEALTH_LABEL[service.healthStatus]} · ${service.criticality} · ${count}`}
+                    tone={service.healthStatus}
+                    affected={incidents.some(
+                      ({ incident }) =>
+                        incident.status !== "RESOLVED" && incident.status !== "REJECTED",
                     )}
-                  </div>
-                );
-              })}
-            </div>
+                    emphasis={emphasis(
+                      serviceSelected,
+                      relatedService,
+                      Boolean(selected) || (category === "incident" && incidents.length === 0),
+                    )}
+                    position={cluster.service}
+                    radius={cluster.radius}
+                    onSelect={() => onSelect({ kind: "service", id: service.id })}
+                  />
+                  {incidents.map(({ incident, point }) => (
+                    <IncidentNode
+                      key={incident.id}
+                      incident={incident}
+                      position={point}
+                      emphasis={emphasis(
+                        selected?.kind === "incident" && selected.id === incident.id,
+                        serviceSelected,
+                        Boolean(selected) || category === "service",
+                      )}
+                      onSelect={() => onSelect({ kind: "incident", id: incident.id })}
+                    />
+                  ))}
+                </div>
+              );
+            })}
           </div>
-        </div>
-      ) : (
-        <div className="topology-map-state">{fallback}</div>
-      )}
-      <div className="topology-map-footer">
+        )}
+      </div>
+      <footer className="topology-map-footer">
         <span className="topology-edge-key">
           <i aria-hidden="true" /> Insiden → layanan terdampak
         </span>
-        {hasNodes && (
-          <span id="topology-map-help">
-            {zoom < 0.58
-              ? "Perbesar peta untuk membaca semua label."
-              : "Geser kanvas atau fokuskan dan gunakan tombol panah."}
-          </span>
-        )}
-      </div>
+        <span id="topology-map-help">
+          Geser untuk menjelajah. Fokuskan kanvas lalu gulir untuk zoom.
+        </span>
+      </footer>
     </section>
   );
 }

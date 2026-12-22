@@ -1,97 +1,107 @@
 import type { ServiceGroup } from "./topology-data";
 
-const INSET = 12;
-const CLEARANCE = 14;
-const INCIDENT_RADIUS = 17;
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface GraphBounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
-interface Point { x: number; y: number }
-interface Frame extends Point { width: number; height: number }
+export const INCIDENT_RADIUS = 19;
 
-interface Cluster extends Frame {
+export interface TopologyCluster {
   service: Point;
   radius: number;
-  incidentPoints: Map<string, Point>;
-  mirrored: boolean;
+  incidents: Map<string, Point>;
 }
 
-const anchors = [
-  [.06, .10], [.62, .04], [.94, .43], [.18, .72], [.64, .65], [.35, .22], [.86, .86], [.45, .50],
-];
+const BOARD_WIDTH = 1010;
+const INSET = 44;
+const GAP = 32;
+const SERVICE_RADII = { P0: 33, P1: 30, P2: 28, P3: 26 };
 
-function firstFreeY(x: number, y: number, width: number, height: number, placed: Frame[]) {
-  for (const other of placed) {
-    if (x >= other.x + other.width + CLEARANCE || x + width + CLEARANCE <= other.x) continue;
-    if (y >= other.y + other.height + CLEARANCE || y + height + CLEARANCE <= other.y) continue;
-    y = other.y + other.height + CLEARANCE;
-  }
-  return y;
-}
-
-export function layoutTopology(groups: ServiceGroup[], boardWidth: number) {
-  const clusters = new Map<string, Cluster>();
-  const placed: Frame[] = [];
-  const compact = boardWidth < 680;
-  let boardBottom = INSET;
+export function layoutTopology(groups: ServiceGroup[]) {
+  const clusters = new Map<string, TopologyCluster>();
+  let x = INSET;
+  let y = INSET;
+  let rowHeight = 0;
 
   for (const [index, { service, incidents }] of groups.entries()) {
-    const linked = incidents.length > 0;
-    const radius = { P0: 31, P1: 28, P2: 26, P3: 24 }[service.criticality];
-    const width = linked ? (compact ? 273 : 339) : 146;
-    const height = linked ? Math.max(158, (incidents.length - 1) * 54 + 74) : 151;
-    const [anchorX, anchorY] = anchors[index % anchors.length];
-    const maxX = Math.max(INSET, boardWidth - width - INSET);
-    const preferredX = INSET + (maxX - INSET) * anchorX;
-    const preferredY = INSET + anchorY * (boardWidth < 450 ? 140 : 380)
-      + Math.floor(index / anchors.length) * 240;
-    const candidates = new Set([INSET, maxX, preferredX]);
-    for (const previous of placed) {
-      candidates.add(Math.max(INSET, Math.min(maxX, previous.x - width - CLEARANCE)));
-      candidates.add(Math.max(INSET, Math.min(maxX, previous.x + previous.width + CLEARANCE)));
+    const radius = SERVICE_RADII[service.criticality];
+    const slots = Math.min(8, Math.max(incidents.length, 1));
+    const rings = Math.ceil(incidents.length / slots);
+    const orbit = incidents.length > 1 ? 97 : 86;
+    const spread = rings ? orbit + (rings - 1) * 78 : 0;
+    const width = incidents.length === 1 ? 246 : Math.max(148, spread * 2 + 112);
+    const height = incidents.length === 1 ? 168 : Math.max(140, spread * 2 + 92);
+
+    if (x > INSET && x + width > BOARD_WIDTH) {
+      x = INSET + (index % 3) * 18;
+      y += rowHeight + GAP;
+      rowHeight = 0;
     }
 
-    let best = { x: INSET, y: boardBottom + CLEARANCE };
-    let bestScore = Infinity;
-    const topToBottom = [...placed].sort((a, b) => a.y - b.y);
-    for (const x of candidates) {
-      for (const start of [preferredY, INSET]) {
-        const y = firstFreeY(x, start, width, height, topToBottom);
-        const score = Math.abs(x - preferredX) * .52 + Math.abs(y - preferredY)
-          + Math.max(0, y + height - boardBottom) * .13;
-        if (score >= bestScore) continue;
-        best = { x, y };
-        bestScore = score;
-      }
-    }
-
-    const frame = { ...best, width, height };
-    const mirrored = linked && (boardWidth < 450 ? index % 2 === 1 : frame.x + width / 2 > boardWidth * .6);
-    const coreX = linked ? (compact ? 59 : 72) : width / 2;
-    const servicePoint = {
-      x: mirrored ? width - coreX : coreX,
-      y: linked ? Math.min(46 + (incidents.length - 1) * 23, height - 104) : 44,
+    const lean = index % 2 ? -1 : 1;
+    const rise = (index % 3) * 17;
+    const core = {
+      x: x + width / 2 - (incidents.length === 1 ? lean * 42 : 0),
+      y: y + height / 2 + rise - 13,
     };
-    const incidentPoints = new Map(incidents.map((incident, branch) => {
-      const angle = incidents.length === 1 ? 0 : (branch / (incidents.length - 1) * 2 - 1) * 1.33;
-      const x = coreX + (compact ? 85 : 105) + (compact ? 13 : 27) * Math.cos(angle);
-      return [incident.id, { x: mirrored ? width - x : x, y: 32 + branch * 54 }];
-    }));
-    clusters.set(service.id, { ...frame, service: servicePoint, radius, incidentPoints, mirrored });
-    placed.push(frame);
-    boardBottom = Math.max(boardBottom, frame.y + height);
+    const points = new Map<string, Point>();
+    incidents.forEach((incident, branch) => {
+      const ring = Math.floor(branch / slots);
+      const count = Math.min(slots, incidents.length - ring * slots);
+      const angle = ((branch % slots) * 2 * Math.PI) / count - (index * 0.71 + ring * 0.29);
+      const distance = orbit + ring * 78;
+      points.set(
+        incident.id,
+        incidents.length === 1
+          ? { x: core.x + lean * 103, y: core.y + (index % 2 ? 38 : -42) }
+          : { x: core.x + distance * Math.cos(angle), y: core.y + distance * Math.sin(angle) },
+      );
+    });
+
+    clusters.set(service.id, { service: core, radius, incidents: points });
+    x += width + GAP;
+    rowHeight = Math.max(rowHeight, height + rise);
   }
 
-  return { clusters, height: boardBottom + INSET };
+  return clusters;
 }
 
-export function relationshipPath(service: Point, radius: number, incident: Point, compact: boolean) {
-  const side = Math.sign(incident.x - service.x);
-  const direction = Math.sign(incident.y - service.y);
-  const start = service.x + side * radius;
-  const end = incident.x - side * INCIDENT_RADIUS;
-  const lane = service.x + side * (compact ? 61 : 73);
-  const bend = Math.min(8, Math.abs(incident.y - service.y) / 2);
-  return `M ${start} ${service.y} H ${lane - side * bend}
-    Q ${lane} ${service.y} ${lane} ${service.y + direction * bend}
-    V ${incident.y - direction * bend}
-    Q ${lane} ${incident.y} ${lane + side * bend} ${incident.y} H ${end}`;
+export function graphBounds(nodes: { point: Point; radius: number }[]): GraphBounds | undefined {
+  if (!nodes.length) return;
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  for (const { point, radius } of nodes) {
+    left = Math.min(left, point.x - 62);
+    right = Math.max(right, point.x + 62);
+    top = Math.min(top, point.y - radius);
+    bottom = Math.max(bottom, point.y + radius + 28);
+  }
+  return { left, right, top, bottom };
+}
+
+export function relationshipPath(incident: Point, service: Point, radius: number, bend: number) {
+  const dx = service.x - incident.x;
+  const dy = service.y - incident.y;
+  const distance = Math.hypot(dx, dy);
+  const x = dx / distance;
+  const y = dy / distance;
+  const start = {
+    x: incident.x + x * (INCIDENT_RADIUS + 2),
+    y: incident.y + y * (INCIDENT_RADIUS + 2),
+  };
+  const end = { x: service.x - x * (radius + 5), y: service.y - y * (radius + 5) };
+  const curve = Math.min(29, distance * 0.2) * bend;
+  return `M ${start.x} ${start.y}
+    C ${start.x + dx * 0.27 - y * curve} ${start.y + dy * 0.27 + x * curve},
+      ${end.x - dx * 0.29 - y * curve} ${end.y - dy * 0.29 + x * curve},
+      ${end.x} ${end.y}`;
 }

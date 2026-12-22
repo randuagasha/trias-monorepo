@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, SlidersHorizontal } from "lucide-react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
-import { IncidentNode, TopologyMap } from "@/components/topology/topology-map";
+import { TopologyMap } from "@/components/topology/topology-map";
 import { TopologyInspector } from "@/components/topology/topology-inspector";
+import { TopologyResourcePanel } from "@/components/topology/topology-resource-panel";
 import {
   DEFAULT_FILTERS,
   HEALTH_LABEL,
@@ -61,30 +62,39 @@ function TopologyContent() {
   const [revision, setRevision] = useState(0);
   const [filters, setFilters] = useState<TopologyFilters>(DEFAULT_FILTERS);
   const [selection, setSelection] = useState<TopologySelection | null>(null);
+  const [category, setCategory] = useState<"service" | "incident" | null>(null);
+  const [resourcesOpen, setResourcesOpen] = useState(true);
   const { services, incidents, runbooks, updates } = useTopologyData(
     `${demoResetVersion}:${revision}`,
   );
   const serviceItems = services.state === "ready" ? services.items : EMPTY_SERVICES;
   const incidentItems = incidents.state === "ready" ? incidents.items : undefined;
-  const appliedFilters = {
-    ...filters,
-    ...(services.state !== "ready" && {
-      health: "" as const,
-      criticality: "" as const,
-      association: "" as const,
+  const appliedFilters = useMemo(
+    () => ({
+      ...filters,
+      ...(services.state !== "ready" && {
+        health: "" as const,
+        criticality: "" as const,
+        association: "" as const,
+      }),
+      ...(incidents.state !== "ready" && {
+        severity: "" as const,
+        status: "" as const,
+        association: "" as const,
+      }),
     }),
-    ...(incidents.state !== "ready" && {
-      severity: "" as const,
-      status: "" as const,
-      association: "" as const,
-    }),
-  };
-  const { groups, unplaced } = filterTopology(serviceItems, incidentItems, appliedFilters);
+    [filters, services.state, incidents.state],
+  );
+  const { groups, unplaced } = useMemo(
+    () => filterTopology(serviceItems, incidentItems, appliedFilters),
+    [serviceItems, incidentItems, appliedFilters],
+  );
   const layoutGroups = useMemo(
     () => filterTopology(serviceItems, incidentItems, DEFAULT_FILTERS).groups,
     [serviceItems, incidentItems],
   );
   const visibleIncidents = [...groups.flatMap((group) => group.incidents), ...unplaced];
+  const activeCategory = category ?? (!groups.length && unplaced.length ? "incident" : null);
   const selectedGroup =
     selection?.kind === "service"
       ? groups.find(({ service }) => service.id === selection.id)
@@ -133,10 +143,8 @@ function TopologyContent() {
   const refresh = () => setRevision((current) => current + 1);
   const setFilter = <K extends keyof TopologyFilters>(key: K, value: TopologyFilters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
-  const selectNode = (next: TopologySelection) =>
-    setSelection((current) =>
-      current?.id === next.id && current.kind === next.kind ? null : next,
-    );
+  const selectNode = (next: TopologySelection) => setSelection(next);
+  const clearSelection = () => setSelection(null);
 
   return (
     <div
@@ -153,14 +161,9 @@ function TopologyContent() {
       <header className="topology-header">
         <div data-scroll-reveal="rise">
           <h1>Topology</h1>
-          <p>Peta layanan terdaftar dan insiden yang memiliki referensi layanan.</p>
+          <p>Jelajahi layanan terdaftar dan hubungan insiden yang tercatat.</p>
         </div>
-        <button
-          type="button"
-          className="topology-action"
-          onClick={refresh}
-          disabled={isLoading}
-        >
+        <button type="button" className="topology-action" onClick={refresh} disabled={isLoading}>
           <RefreshCw
             size={16}
             className={isLoading ? "topology-refreshing" : undefined}
@@ -200,9 +203,7 @@ function TopologyContent() {
         </div>
         <div data-scroll-reveal="rise">
           <dt>Layanan dengan insiden</dt>
-          <dd>
-            {services.state === "ready" && incidents.state === "ready" ? linkedCount : "—"}
-          </dd>
+          <dd>{services.state === "ready" && incidents.state === "ready" ? linkedCount : "—"}</dd>
         </div>
       </dl>
 
@@ -219,50 +220,58 @@ function TopologyContent() {
             />
           </span>
         </label>
-        <FilterSelect
-          label="Kesehatan"
-          value={appliedFilters.health}
-          options={HEALTH_LABEL}
-          disabled={services.state !== "ready"}
-          onChange={(value) => setFilter("health", value)}
-        />
-        <FilterSelect
-          label="Kritikalitas"
-          value={appliedFilters.criticality}
-          options={priorities}
-          disabled={services.state !== "ready"}
-          onChange={(value) => setFilter("criticality", value)}
-        />
-        <FilterSelect
-          label="Keparahan insiden"
-          value={appliedFilters.severity}
-          options={priorities}
-          disabled={incidents.state !== "ready"}
-          onChange={(value) => setFilter("severity", value)}
-        />
-        <FilterSelect
-          label="Status insiden"
-          value={appliedFilters.status}
-          options={INCIDENT_STATUS_LABEL}
-          disabled={incidents.state !== "ready"}
-          onChange={(value) => setFilter("status", value)}
-        />
-        <FilterSelect
-          label="Relasi insiden"
-          value={appliedFilters.association}
-          options={associationOptions}
-          disabled={services.state !== "ready" || incidents.state !== "ready"}
-          onChange={(value) => setFilter("association", value)}
-        />
-        {hasFilters && (
-          <button
-            className="topology-action"
-            type="button"
-            onClick={() => setFilters(DEFAULT_FILTERS)}
-          >
-            Reset filter
-          </button>
-        )}
+        <details className="topology-filter-disclosure">
+          <summary className="topology-action">
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            Filter{hasFilters && <span className="topology-filter-active">Aktif</span>}
+          </summary>
+          <div className="topology-filter-fields">
+            <FilterSelect
+              label="Kesehatan"
+              value={appliedFilters.health}
+              options={HEALTH_LABEL}
+              disabled={services.state !== "ready"}
+              onChange={(value) => setFilter("health", value)}
+            />
+            <FilterSelect
+              label="Kritikalitas"
+              value={appliedFilters.criticality}
+              options={priorities}
+              disabled={services.state !== "ready"}
+              onChange={(value) => setFilter("criticality", value)}
+            />
+            <FilterSelect
+              label="Keparahan insiden"
+              value={appliedFilters.severity}
+              options={priorities}
+              disabled={incidents.state !== "ready"}
+              onChange={(value) => setFilter("severity", value)}
+            />
+            <FilterSelect
+              label="Status insiden"
+              value={appliedFilters.status}
+              options={INCIDENT_STATUS_LABEL}
+              disabled={incidents.state !== "ready"}
+              onChange={(value) => setFilter("status", value)}
+            />
+            <FilterSelect
+              label="Relasi insiden"
+              value={appliedFilters.association}
+              options={associationOptions}
+              disabled={services.state !== "ready" || incidents.state !== "ready"}
+              onChange={(value) => setFilter("association", value)}
+            />
+            {hasFilters && (
+              <button
+                className="topology-action"
+                type="button"
+                onClick={() => setFilters(DEFAULT_FILTERS)}
+              >
+                Reset filter
+              </button>
+            )}
+          </div>
+        </details>
       </section>
 
       {(services.state === "error" || incidents.state === "error") && (
@@ -280,13 +289,28 @@ function TopologyContent() {
         </AlertBanner>
       )}
 
-      <div className="topology-layout">
+      <div className="topology-layout" data-resources-open={resourcesOpen}>
+        <TopologyResourcePanel
+          groups={groups}
+          incidents={visibleIncidents}
+          unplaced={unplaced}
+          category={activeCategory}
+          open={resourcesOpen}
+          serviceCount={services.state === "ready" ? groups.length : undefined}
+          incidentCount={incidents.state === "ready" ? visibleIncidents.length : undefined}
+          onToggle={() => setResourcesOpen((open) => !open)}
+          onCategory={(next) => setCategory((current) => (current === next ? null : next))}
+          selection={effectiveSelection}
+          onSelect={selectNode}
+        />
         <div className="topology-map-column">
           <TopologyMap
             groups={groups}
             layoutGroups={layoutGroups}
             selection={effectiveSelection}
+            category={activeCategory}
             onSelect={selectNode}
+            onClear={clearSelection}
             fallback={
               services.state === "loading" || (isLoading && groups.length === 0) ? (
                 <LoadingSkeleton count={3} label="Memuat peta layanan" />
@@ -301,7 +325,7 @@ function TopologyContent() {
               ) : (
                 <EmptyState title="Tidak ada layanan yang cocok">
                   {unplaced.length
-                    ? "Insiden yang cocok tersedia di bawah peta."
+                    ? "Insiden yang cocok tersedia di panel sumber daya."
                     : "Ubah kata kunci atau reset filter untuk melihat layanan lain."}
                 </EmptyState>
               )
@@ -311,26 +335,6 @@ function TopologyContent() {
             <a className="topology-jump topology-inline-link" href="#topology-inspector">
               Lihat detail pilihan
             </a>
-          )}
-          {services.state !== "loading" && unplaced.length > 0 && (
-            <section className="topology-unplaced" aria-labelledby="topology-unplaced-heading">
-              <h2 id="topology-unplaced-heading" data-scroll-reveal="rise">Insiden di luar peta</h2>
-              <p>
-                Referensi layanan kosong atau layanan terkait belum tersedia di registry yang
-                dimuat.
-              </p>
-              <ul>
-                {unplaced.map((incident) => (
-                  <li key={incident.id}>
-                    <IncidentNode
-                      incident={incident}
-                      selected={selectedIncident?.id === incident.id}
-                      onSelect={() => selectNode({ kind: "incident", id: incident.id })}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
           )}
         </div>
         <TopologyInspector
@@ -343,7 +347,7 @@ function TopologyContent() {
           contextPending={runbooks.state === "loading" || updates.state === "loading"}
           contextUnavailable={runbooks.state === "error" || updates.state === "error"}
           onSelect={selectNode}
-          onClear={() => setSelection(null)}
+          onClear={clearSelection}
         />
       </div>
     </div>

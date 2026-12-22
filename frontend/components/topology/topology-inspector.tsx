@@ -43,6 +43,7 @@ export function TopologyInspector({
       className="topology-inspector"
       id="topology-inspector"
       aria-labelledby="topology-inspector-heading"
+      tabIndex={-1}
     >
       <div className="topology-inspector-header">
         <h2 id="topology-inspector-heading">Detail pilihan</h2>
@@ -58,6 +59,13 @@ export function TopologyInspector({
           </button>
         )}
       </div>
+      <p className="sr-only" role="status">
+        {service
+          ? `Layanan dipilih: ${service.name}`
+          : selectedIncident
+            ? `Insiden dipilih: ${selectedIncident.code}`
+            : "Tidak ada pilihan."}
+      </p>
       {!hasSelection && (
         <p className="topology-inspector-empty">
           Pilih layanan atau kode insiden pada peta untuk melihat detail dan catatan terkait.
@@ -193,10 +201,7 @@ export function TopologyInspector({
             </section>
           )}
           {updates.length > 0 && (
-            <section
-              className="topology-inspector-section"
-              aria-label="Pembaruan status terkait"
-            >
+            <section className="topology-inspector-section" aria-label="Pembaruan status terkait">
               <h4>Pembaruan status</h4>
               <ul className="topology-records">
                 {updates.map((update) => (
