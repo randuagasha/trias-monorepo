@@ -1,7 +1,9 @@
 import { Activity, BookOpen, FileClock, Server, ShieldCheck } from "lucide-react";
 import type { api } from "@/lib/api-client";
 
-export type AuditEvent = NonNullable<Awaited<ReturnType<(typeof api.api)["audit-logs"]["get"]>>["data"]>["items"][number];
+export type AuditEvent = NonNullable<
+  Awaited<ReturnType<(typeof api.api)["audit-logs"]["get"]>>["data"]
+>["items"][number];
 
 const actions: Record<string, string> = {
   INCIDENT_SIMULATED: "Insiden disimulasikan",
@@ -24,7 +26,8 @@ export function eventLabel(action: string) {
 }
 
 export function eventIcon(action: string) {
-  if (action.startsWith("INCIDENT_") || action.startsWith("AGENT_")) return { icon: Activity, tone: "incident" };
+  if (action.startsWith("INCIDENT_") || action.startsWith("AGENT_"))
+    return { icon: Activity, tone: "incident" };
   if (action === "RUNBOOK_ARCHIVED") return { icon: BookOpen, tone: "runbook" };
   if (action.startsWith("APPROVAL_")) return { icon: ShieldCheck, tone: "approval" };
   if (action.startsWith("SERVICE_")) return { icon: Server, tone: "service" };

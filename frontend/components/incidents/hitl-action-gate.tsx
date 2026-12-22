@@ -2,25 +2,25 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-AlertCircle,
-AlertTriangle,
-Check,
-CheckCircle2,
-Copy,
-ExternalLink,
-Eye,
-EyeOff,
-FileText,
-GitBranch,
-GitPullRequest,
-Globe,
-Loader2,
-Lock,
-Mail,
-ShieldCheck,
-Sparkles,
-X,
-XCircle,
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  GitBranch,
+  GitPullRequest,
+  Globe,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  X,
+  XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
@@ -28,13 +28,13 @@ import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
 import { formatTimestamp } from "@/lib/incident-ui";
 import { DraftPrEditor } from "./draft-pr-editor";
 import type {
-ApprovalActionError,
-ApprovalActionsConfig,
-ApprovalExternalRefs,
-ApprovalPrDraft,
-ApprovalRequestItem,
-ApprovalStatus,
-IncidentDetail,
+  ApprovalActionError,
+  ApprovalActionsConfig,
+  ApprovalExternalRefs,
+  ApprovalPrDraft,
+  ApprovalRequestItem,
+  ApprovalStatus,
+  IncidentDetail,
 } from "./types";
 
 interface HitlActionGateProps {
@@ -98,25 +98,17 @@ function HitlWorkspaceInner({
   const [actionsConfig, setActionsConfig] = useState<ApprovalActionsConfig>(
     approval.actionsConfig,
   );
-  const [githubIssueTitle, setGithubIssueTitle] = useState(
-    approval.githubIssueTitle,
-  );
-  const [githubIssueBody, setGithubIssueBody] = useState(
-    approval.githubIssueBody,
-  );
-  const [statusPageDraft, setStatusPageDraft] = useState(
-    approval.statusPageDraft,
-  );
-  const [clientEmailDraft, setClientEmailDraft] = useState(
-    approval.clientEmailDraft,
-  );
+  const [githubIssueTitle, setGithubIssueTitle] = useState(approval.githubIssueTitle);
+  const [githubIssueBody, setGithubIssueBody] = useState(approval.githubIssueBody);
+  const [statusPageDraft, setStatusPageDraft] = useState(approval.statusPageDraft);
+  const [clientEmailDraft, setClientEmailDraft] = useState(approval.clientEmailDraft);
   const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
   const createDraftPr = Boolean(prDraft && actionsConfig.createDraftPr);
   const hasSelectedAction = Boolean(
     actionsConfig.createGithubIssue ||
     actionsConfig.updateStatusPage ||
     actionsConfig.sendClientEmail ||
-    createDraftPr
+    createDraftPr,
   );
   const [activeDraft, setActiveDraft] = useState(0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
@@ -126,8 +118,7 @@ function HitlWorkspaceInner({
   const [rejectionReason, setRejectionReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
 
-  const [liveExternalRefs, setLiveExternalRefs] =
-    useState<ApprovalExternalRefs | null>(null);
+  const [liveExternalRefs, setLiveExternalRefs] = useState<ApprovalExternalRefs | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "success" | "info" | "error";
     message: string;
@@ -147,7 +138,9 @@ function HitlWorkspaceInner({
   }, []);
 
   const hasFixPromptData = Boolean(
-    incident.rootCause?.trim() || incident.immediateMitigation?.trim() || incident.proposedPatch?.trim(),
+    incident.rootCause?.trim() ||
+    incident.immediateMitigation?.trim() ||
+    incident.proposedPatch?.trim(),
   );
 
   const fixPromptText = useMemo(
@@ -163,9 +156,7 @@ function HitlWorkspaceInner({
       !navigator.clipboard ||
       typeof navigator.clipboard.writeText !== "function"
     ) {
-      setPromptCopyError(
-        "Clipboard access is unavailable. Open the preview to copy the text.",
-      );
+      setPromptCopyError("Clipboard access is unavailable. Open the preview to copy the text.");
       return;
     }
 
@@ -180,9 +171,7 @@ function HitlWorkspaceInner({
         copyTimerRef.current = null;
       }, 2000);
     } catch {
-      setPromptCopyError(
-        "Clipboard access was blocked. Open the preview to copy the text.",
-      );
+      setPromptCopyError("Clipboard access was blocked. Open the preview to copy the text.");
     }
   };
 
@@ -206,20 +195,18 @@ function HitlWorkspaceInner({
     onActionErrors([]);
 
     try {
-      const response = await api.api
-        .approvals({ id: approval.id })
-        .approve.post(
-          {
-            actionsConfig: { ...actionsConfig, createDraftPr },
-            ...(createDraftPr && prDraft ? { prDraft } : {}),
-            githubIssueTitle: githubIssueTitle.trim() || undefined,
-            githubIssueBody: githubIssueBody.trim() || undefined,
-            statusPageDraft: statusPageDraft.trim() || undefined,
-            clientEmailDraft: clientEmailDraft.trim() || undefined,
-            ...(trimmedRecipient ? { clientEmailRecipient: trimmedRecipient } : {}),
-          },
-          { headers: getAuthHeaders() },
-        );
+      const response = await api.api.approvals({ id: approval.id }).approve.post(
+        {
+          actionsConfig: { ...actionsConfig, createDraftPr },
+          ...(createDraftPr && prDraft ? { prDraft } : {}),
+          githubIssueTitle: githubIssueTitle.trim() || undefined,
+          githubIssueBody: githubIssueBody.trim() || undefined,
+          statusPageDraft: statusPageDraft.trim() || undefined,
+          clientEmailDraft: clientEmailDraft.trim() || undefined,
+          ...(trimmedRecipient ? { clientEmailRecipient: trimmedRecipient } : {}),
+        },
+        { headers: getAuthHeaders() },
+      );
 
       if (response.status === 409) {
         setFeedback({
@@ -240,17 +227,13 @@ function HitlWorkspaceInner({
         }
         setFeedback({
           tone: "error",
-          message: extractApiError(
-            response.error,
-            "Could not execute the approved actions.",
-          ),
+          message: extractApiError(response.error, "Could not execute the approved actions."),
         });
         onReload();
         return;
       }
 
-      const returnedErrors = (response.data.actionErrors ??
-        []) as ApprovalActionError[];
+      const returnedErrors = (response.data.actionErrors ?? []) as ApprovalActionError[];
       onActionErrors(returnedErrors);
       setLiveExternalRefs(
         (response.data.externalRefs as ApprovalExternalRefs | undefined) ?? null,
@@ -293,18 +276,12 @@ function HitlWorkspaceInner({
     try {
       const response = await api.api
         .approvals({ id: approval.id })
-        .reject.post(
-          { rejectionReason: trimmedReason },
-          { headers: getAuthHeaders() },
-        );
+        .reject.post({ rejectionReason: trimmedReason }, { headers: getAuthHeaders() });
 
       if (response.status === 409) {
         setFeedback({
           tone: "info",
-          message: extractApiError(
-            response.error,
-            "This approval was already processed.",
-          ),
+          message: extractApiError(response.error, "This approval was already processed."),
         });
         onReload();
         return;
@@ -313,10 +290,7 @@ function HitlWorkspaceInner({
       if (response.error || !response.data) {
         setFeedback({
           tone: "error",
-          message: extractApiError(
-            response.error,
-            "Could not reject the approval request.",
-          ),
+          message: extractApiError(response.error, "Could not reject the approval request."),
         });
         return;
       }
@@ -325,8 +299,7 @@ function HitlWorkspaceInner({
       setRejectionReason("");
       setFeedback({
         tone: "info",
-        message:
-          "Actions rejected. The team can investigate the incident again.",
+        message: "Actions rejected. The team can investigate the incident again.",
       });
       onReload();
     } catch {
@@ -426,23 +399,30 @@ function HitlWorkspaceInner({
                 type="button"
                 onClick={() => setPromptPreviewOpen((prev) => !prev)}
                 aria-expanded={promptPreviewOpen}
-                className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-powder-blue)]"
+                className={
+                  "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none " +
+                  "border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 " +
+                  "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
+                  "hover:bg-[var(--color-powder-blue)]"
+                }
               >
                 {promptPreviewOpen ? (
                   <EyeOff size={12} aria-hidden="true" />
                 ) : (
                   <Eye size={12} aria-hidden="true" />
                 )}
-                <span>
-                  {promptPreviewOpen ? "Hide preview" : "Show preview"}
-                </span>
+                <span>{promptPreviewOpen ? "Hide preview" : "Show preview"}</span>
               </button>
             </div>
 
             {promptCopyError && (
               <p
                 role="alert"
-                className="mt-2 mb-0 flex items-start gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 py-1.5 font-mono text-[10px] font-semibold"
+                className={
+                  "mt-2 mb-0 flex items-start gap-1.5 rounded-none border " +
+                  "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 " +
+                  "py-1.5 font-mono text-[10px] font-semibold"
+                }
               >
                 <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{promptCopyError}</span>
@@ -450,14 +430,27 @@ function HitlWorkspaceInner({
             )}
 
             {promptPreviewOpen && (
-              <pre className="min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
+              <pre
+                className={
+                  "min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto " +
+                  "whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed " +
+                  "text-[var(--color-charcoal)]"
+                }
+              >
                 <code>{fixPromptText}</code>
               </pre>
             )}
           </div>
         )}
         <div className="case-decision-drafts">
-          <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
+          <div
+            className={
+              "flex items-center justify-between border-b " +
+              "border-[var(--color-charcoal)] pb-2 font-mono text-[10px] " +
+              "font-extrabold uppercase tracking-[0.12em]"
+            }
+          >
             <h3>Draf tindakan eksternal</h3>
             <span>{canEdit ? "EDITABLE" : "READ-ONLY"}</span>
           </div>
@@ -532,7 +525,9 @@ function HitlWorkspaceInner({
               <span>Client Email</span>
             </label>
 
-            <label className={`flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${createDraftPr ? "bg-[var(--color-sage)]" : "bg-[var(--color-paper)]"}`}>
+            <label
+              className={`flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${createDraftPr ? "bg-[var(--color-sage)]" : "bg-[var(--color-paper)]"}`}
+            >
               <input
                 type="checkbox"
                 checked={createDraftPr}
@@ -546,43 +541,71 @@ function HitlWorkspaceInner({
               <GitPullRequest size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
                 Create Draft PR &amp; Regression Test
-                <span className="block text-[var(--color-muted-on-light)]">Draft PR · No auto-merge</span>
+                <span className="block text-[var(--color-muted-on-light)]">
+                  Draft PR · No auto-merge
+                </span>
               </span>
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30" role="tablist" aria-label="Action drafts">
-            {["GitHub Issue", "Status Page", "Client Email", "Draft PR & Test"].map((label, index, tabs) => (
-              <button
-                key={label}
-                type="button"
-                role="tab"
-                id={`draft-tab-${index}`}
-                aria-selected={index === activeDraft}
-                aria-controls={`draft-panel-${index}`}
-                tabIndex={index === activeDraft ? 0 : -1}
-                onClick={() => setActiveDraft(index)}
-                onKeyDown={(event) => {
-                  let nextIndex: number;
-                  switch (event.key) {
-                    case "ArrowRight": nextIndex = (index + 1) % tabs.length; break;
-                    case "ArrowLeft": nextIndex = (index + tabs.length - 1) % tabs.length; break;
-                    case "Home": nextIndex = 0; break;
-                    case "End": nextIndex = tabs.length - 1; break;
-                    default: return;
+          <div
+            className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30"
+            role="tablist"
+            aria-label="Action drafts"
+          >
+            {["GitHub Issue", "Status Page", "Client Email", "Draft PR & Test"].map(
+              (label, index, tabs) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  id={`draft-tab-${index}`}
+                  aria-selected={index === activeDraft}
+                  aria-controls={`draft-panel-${index}`}
+                  tabIndex={index === activeDraft ? 0 : -1}
+                  onClick={() => setActiveDraft(index)}
+                  onKeyDown={(event) => {
+                    let nextIndex: number;
+                    switch (event.key) {
+                      case "ArrowRight":
+                        nextIndex = (index + 1) % tabs.length;
+                        break;
+                      case "ArrowLeft":
+                        nextIndex = (index + tabs.length - 1) % tabs.length;
+                        break;
+                      case "Home":
+                        nextIndex = 0;
+                        break;
+                      case "End":
+                        nextIndex = tabs.length - 1;
+                        break;
+                      default:
+                        return;
+                    }
+                    event.preventDefault();
+                    setActiveDraft(nextIndex);
+                    event.currentTarget.parentElement
+                      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                      [nextIndex]?.focus();
+                  }}
+                  className={
+                    "min-h-9 border-b border-transparent px-2.5 text-xs font-semibold " +
+                    "aria-selected:border-[var(--color-charcoal)] " +
+                    "aria-selected:bg-[var(--color-sage)]"
                   }
-                  event.preventDefault();
-                  setActiveDraft(nextIndex);
-                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
-                }}
-                className="min-h-9 border-b border-transparent px-2.5 text-xs font-semibold aria-selected:border-[var(--color-charcoal)] aria-selected:bg-[var(--color-sage)]"
-              >
-                {label}
-              </button>
-            ))}
+                >
+                  {label}
+                </button>
+              ),
+            )}
           </div>
-          <div id="draft-panel-0" role="tabpanel" aria-labelledby="draft-tab-0" hidden={activeDraft !== 0}
-            className="space-y-3">
+          <div
+            id="draft-panel-0"
+            role="tabpanel"
+            aria-labelledby="draft-tab-0"
+            hidden={activeDraft !== 0}
+            className="space-y-3"
+          >
             <div>
               <label
                 htmlFor="hitl-gh-title"
@@ -596,7 +619,11 @@ function HitlWorkspaceInner({
                 value={githubIssueTitle}
                 readOnly={!canEdit || isBusy}
                 onChange={(e) => setGithubIssueTitle(e.target.value)}
-                className="h-9 w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 text-xs font-medium outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
+                className={
+                  "h-9 w-full rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-paper)] px-2.5 text-xs font-medium outline-none " +
+                  "focus:bg-[var(--color-white)] read-only:opacity-80"
+                }
               />
             </div>
 
@@ -613,69 +640,105 @@ function HitlWorkspaceInner({
                 value={githubIssueBody}
                 readOnly={!canEdit || isBusy}
                 onChange={(e) => setGithubIssueBody(e.target.value)}
-                className="w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 font-mono text-[11px] leading-relaxed outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
+                className={
+                  "w-full rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-paper)] p-2.5 font-mono text-[11px] leading-relaxed " +
+                  "outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
+                }
               />
             </div>
-
           </div>
 
-          <div id="draft-panel-1" role="tabpanel" aria-labelledby="draft-tab-1" hidden={activeDraft !== 1}>
+          <div
+            id="draft-panel-1"
+            role="tabpanel"
+            aria-labelledby="draft-tab-1"
+            hidden={activeDraft !== 1}
+          >
+            <label
+              htmlFor="hitl-status-draft"
+              className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
+            >
+              Public status update
+            </label>
+            <textarea
+              id="hitl-status-draft"
+              rows={2}
+              value={statusPageDraft}
+              readOnly={!canEdit || isBusy}
+              onChange={(e) => setStatusPageDraft(e.target.value)}
+              className={
+                "w-full rounded-none border border-[var(--color-charcoal)] " +
+                "bg-[var(--color-paper)] p-2.5 text-xs leading-relaxed outline-none " +
+                "focus:bg-[var(--color-white)] read-only:opacity-80"
+              }
+            />
+          </div>
+
+          <div
+            id="draft-panel-2"
+            role="tabpanel"
+            aria-labelledby="draft-tab-2"
+            hidden={activeDraft !== 2}
+            className="space-y-3"
+          >
+            <div className="sm:col-span-2">
               <label
-                htmlFor="hitl-status-draft"
+                htmlFor="hitl-email-draft"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Public status update
+                Client email draft
               </label>
               <textarea
-                id="hitl-status-draft"
-                rows={2}
-                value={statusPageDraft}
+                id="hitl-email-draft"
+                rows={3}
+                value={clientEmailDraft}
                 readOnly={!canEdit || isBusy}
-                onChange={(e) => setStatusPageDraft(e.target.value)}
-                className="w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs leading-relaxed outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
+                onChange={(e) => setClientEmailDraft(e.target.value)}
+                className={
+                  "w-full rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-paper)] p-2.5 text-xs leading-relaxed outline-none " +
+                  "focus:bg-[var(--color-white)] read-only:opacity-80"
+                }
               />
             </div>
 
-          <div id="draft-panel-2" role="tabpanel" aria-labelledby="draft-tab-2" hidden={activeDraft !== 2} className="space-y-3">
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="hitl-email-draft"
-                  className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
-                >
-                  Client email draft
-                </label>
-                <textarea
-                  id="hitl-email-draft"
-                  rows={3}
-                  value={clientEmailDraft}
-                  readOnly={!canEdit || isBusy}
-                  onChange={(e) => setClientEmailDraft(e.target.value)}
-                  className="w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs leading-relaxed outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="hitl-email-recipient"
-                  className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
-                >
-                  Recipient email (optional)
-                </label>
-                <input
-                  id="hitl-email-recipient"
-                  type="email"
-                  value={clientEmailRecipient}
-                  readOnly={!canEdit || isBusy}
-                  onChange={(e) => setClientEmailRecipient(e.target.value)}
-                  placeholder="client.demo@triase.demo"
-                  className="h-9 w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-xs outline-none focus:bg-[var(--color-white)] read-only:opacity-80"
-                />
-              </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="hitl-email-recipient"
+                className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
+              >
+                Recipient email (optional)
+              </label>
+              <input
+                id="hitl-email-recipient"
+                type="email"
+                value={clientEmailRecipient}
+                readOnly={!canEdit || isBusy}
+                onChange={(e) => setClientEmailRecipient(e.target.value)}
+                placeholder="client.demo@triase.demo"
+                className={
+                  "h-9 w-full rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-paper)] px-2.5 font-mono text-xs outline-none " +
+                  "focus:bg-[var(--color-white)] read-only:opacity-80"
+                }
+              />
+            </div>
           </div>
 
-          <div id="draft-panel-3" role="tabpanel" aria-labelledby="draft-tab-3" hidden={activeDraft !== 3} className="min-w-0">
+          <div
+            id="draft-panel-3"
+            role="tabpanel"
+            aria-labelledby="draft-tab-3"
+            hidden={activeDraft !== 3}
+            className="min-w-0"
+          >
             {prDraft ? (
-              <DraftPrEditor draft={prDraft} readOnly={!canEdit || isBusy} onChange={setPrDraft} />
+              <DraftPrEditor
+                draft={prDraft}
+                readOnly={!canEdit || isBusy}
+                onChange={setPrDraft}
+              />
             ) : (
               <p className="text-sm text-[var(--color-muted-on-light)]">
                 No draft PR or regression test is available for this investigation.
@@ -685,7 +748,13 @@ function HitlWorkspaceInner({
         </div>
         <div className="case-decision-checkpoint">
           <div className="flex flex-col gap-3.5">
-            <div className="flex items-center justify-between border-b border-[var(--color-charcoal)] pb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]">
+            <div
+              className={
+                "flex items-center justify-between border-b " +
+                "border-[var(--color-charcoal)] pb-2 font-mono text-[10px] " +
+                "font-extrabold uppercase tracking-[0.12em]"
+              }
+            >
               <h3>Otorisasi</h3>
               <span>{userRole}</span>
             </div>
@@ -697,7 +766,8 @@ function HitlWorkspaceInner({
                   <span>Tech Lead approval required</span>
                 </div>
                 <p className="m-0 text-[var(--color-muted-on-light)]">
-                  You are signed in as <strong>DEVELOPER</strong>. You can review the evidence and drafts. Decisions require <strong>TECH_LEAD</strong>.
+                  You are signed in as <strong>DEVELOPER</strong>. You can review the evidence
+                  and drafts. Decisions require <strong>TECH_LEAD</strong>.
                 </p>
               </div>
             )}
@@ -710,11 +780,7 @@ function HitlWorkspaceInner({
                   onClick={handleApprove}
                   className="case-button case-button-primary min-h-11 w-full justify-between"
                 >
-                  <span>
-                    {isApproving
-                      ? "Executing actions…"
-                      : "Approve and execute"}
-                  </span>
+                  <span>{isApproving ? "Executing actions…" : "Approve and execute"}</span>
                   {isApproving ? (
                     <Loader2 size={15} className="animate-spin" aria-hidden="true" />
                   ) : isTechLead ? (
@@ -734,7 +800,14 @@ function HitlWorkspaceInner({
                   type="button"
                   disabled={!isTechLead || isBusy}
                   onClick={() => setRejectFormOpen((prev) => !prev)}
-                  className="inline-flex min-h-10 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] disabled:cursor-not-allowed disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 disabled:shadow-none"
+                  className={
+                    "inline-flex min-h-10 w-full cursor-pointer items-center justify-between " +
+                    "rounded-none border border-[var(--color-charcoal)] " +
+                    "bg-[var(--color-dusty-rose)] px-3.5 font-mono text-[10px] font-bold " +
+                    "uppercase tracking-[0.1em] disabled:cursor-not-allowed " +
+                    "disabled:bg-[var(--color-soft-gray)] disabled:opacity-65 " +
+                    "disabled:shadow-none"
+                  }
                 >
                   <span>Reject actions</span>
                   {isTechLead ? (
@@ -769,7 +842,13 @@ function HitlWorkspaceInner({
                       <button
                         type="submit"
                         disabled={isRejecting}
-                        className="inline-flex min-h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 font-mono text-[10px] font-bold uppercase text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-65"
+                        className={
+                          "inline-flex min-h-8 flex-1 cursor-pointer items-center justify-center " +
+                          "gap-1.5 rounded-none border border-[var(--color-charcoal)] " +
+                          "bg-[var(--color-charcoal)] px-3 font-mono text-[10px] font-bold " +
+                          "uppercase text-[var(--color-paper)] disabled:cursor-wait " +
+                          "disabled:opacity-65"
+                        }
                       >
                         {isRejecting && (
                           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -780,7 +859,11 @@ function HitlWorkspaceInner({
                         type="button"
                         disabled={isRejecting}
                         onClick={() => setRejectFormOpen(false)}
-                        className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase"
+                        className={
+                          "min-h-8 cursor-pointer rounded-none border " +
+                          "border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono " +
+                          "text-[10px] font-bold uppercase"
+                        }
                       >
                         Cancel
                       </button>
@@ -816,9 +899,7 @@ function HitlWorkspaceInner({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-bold underline"
                         >
-                          <span>
-                            #{effectiveExternalRefs.githubIssueNumber ?? "Issue"}
-                          </span>
+                          <span>#{effectiveExternalRefs.githubIssueNumber ?? "Issue"}</span>
                           <ExternalLink size={11} aria-hidden="true" />
                         </a>
                       </li>
@@ -831,11 +912,16 @@ function HitlWorkspaceInner({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-bold underline"
                         >
-                          Draft PR{effectiveExternalRefs.githubPrNumber ? ` #${effectiveExternalRefs.githubPrNumber}` : ""}
+                          Draft PR
+                          {effectiveExternalRefs.githubPrNumber
+                            ? ` #${effectiveExternalRefs.githubPrNumber}`
+                            : ""}
                           <ExternalLink size={11} aria-hidden="true" />
                         </a>
                         {effectiveExternalRefs.githubPrBranch && (
-                          <code className="mt-0.5 block wrap-anywhere">{effectiveExternalRefs.githubPrBranch}</code>
+                          <code className="mt-0.5 block wrap-anywhere">
+                            {effectiveExternalRefs.githubPrBranch}
+                          </code>
                         )}
                       </li>
                     )}
@@ -871,7 +957,10 @@ function HitlWorkspaceInner({
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
                   {actionErrors.map((item) => (
                     <li key={item.action}>
-                      <strong>{item.action === "create_draft_pr" ? "Create Draft PR" : item.action}:</strong> {item.error}
+                      <strong>
+                        {item.action === "create_draft_pr" ? "Create Draft PR" : item.action}:
+                      </strong>{" "}
+                      {item.error}
                     </li>
                   ))}
                 </ul>
@@ -921,12 +1010,10 @@ function HitlWorkspaceInner({
   );
 }
 
-export function HitlActionGate({
-  incident,
-  userRole,
-  onReload,
-}: HitlActionGateProps) {
-  const [errorsByApproval, setErrorsByApproval] = useState<Record<string, ApprovalActionError[]>>({});
+export function HitlActionGate({ incident, userRole, onReload }: HitlActionGateProps) {
+  const [errorsByApproval, setErrorsByApproval] = useState<
+    Record<string, ApprovalActionError[]>
+  >({});
 
   if (incident.approvalRequests.length === 0) {
     return null;
@@ -947,7 +1034,9 @@ export function HitlActionGate({
       approval={activeApproval}
       historyApprovals={historyApprovals}
       actionErrors={errorsByApproval[activeApproval.id] ?? []}
-      onActionErrors={(errors) => setErrorsByApproval((current) => ({ ...current, [activeApproval.id]: errors }))}
+      onActionErrors={(errors) =>
+        setErrorsByApproval((current) => ({ ...current, [activeApproval.id]: errors }))
+      }
       userRole={userRole}
       onReload={onReload}
     />

@@ -2,25 +2,26 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import {
-Suspense,
-createContext,
-useContext,
-useEffect,
-useRef,
-useState,
-type ReactNode,
+  Suspense,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
 } from "react";
 import { AlertCircle, Check, Loader2, RotateCcw, X } from "lucide-react";
+import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import { WorkspaceNavigation } from "./workspace-navigation";
 import { api } from "@/lib/api-client";
 import {
-extractApiError,
-getAuthHeaders,
-getAuthToken,
-getStoredUser,
-logoutActiveSession,
-verifyStoredSession,
-type AuthUser,
+  extractApiError,
+  getAuthHeaders,
+  getAuthToken,
+  getStoredUser,
+  logoutActiveSession,
+  verifyStoredSession,
+  type AuthUser,
 } from "@/lib/auth";
 
 export interface WorkspaceContextValue {
@@ -50,7 +51,14 @@ interface NoticeState {
 
 function WorkspaceLoadingScreen() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] px-6 text-[var(--color-charcoal)]">
+    <div
+      className={
+        "flex min-h-svh flex-col items-center justify-center " +
+        "bg-[var(--color-paper)] " +
+        "bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] " +
+        "bg-[size:48px_48px] px-6 text-[var(--color-charcoal)]"
+      }
+    >
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-6">
         <div className="flex items-center gap-3">
           <span className="grid h-7 w-7 place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-sm font-extrabold">
@@ -179,7 +187,13 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
 
   return (
     <WorkspaceContext.Provider value={contextValue}>
-      <div className="workspace-shell flex min-h-svh flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] text-[var(--color-charcoal)]">
+      <div
+        className={
+          "workspace-shell flex min-h-svh flex-col bg-[var(--color-paper)] " +
+          "bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] " +
+          "bg-[size:48px_48px] text-[var(--color-charcoal)]"
+        }
+      >
         <WorkspaceNavigation
           pathname={pathname}
           user={user}
@@ -208,7 +222,8 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                 <div className="workspace-command-feedback-copy">
                   <AlertCircle size={15} strokeWidth={2.2} aria-hidden="true" />
                   <span>
-                    Resetting restores the original demo incidents, agent traces, approvals, and service statuses.
+                    Resetting restores the original demo incidents, agent traces, approvals, and
+                    service statuses.
                   </span>
                 </div>
                 <div className="workspace-command-actions">
@@ -266,12 +281,18 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
               </div>
             </div>
           )}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <ScrollRevealMain className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {typeof children === "function" ? children(contextValue) : children}
-          </main>
+          </ScrollRevealMain>
 
           <footer className="border-t border-[rgba(52,58,54,0.2)] bg-[var(--color-paper)]">
-            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8">
+            <div
+              className={
+                "mx-auto flex max-w-[1440px] flex-wrap items-center justify-between " +
+                "gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase " +
+                "tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
+              }
+            >
               <span>TRIASE // OPERATIONS WORKSPACE</span>
               <span>HUMAN-IN-THE-LOOP AUTHORITY GATE</span>
             </div>

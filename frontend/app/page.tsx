@@ -1,4 +1,5 @@
 import "./landing.css";
+import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -35,7 +36,7 @@ export default function Home() {
   return (
     <div className={`landing-page contents ${plexDisplay.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <Navbar />
-      <main>
+      <ScrollRevealMain>
         <HeroSection />
         <InteractiveTopology />
         <ProblemSection />
@@ -43,7 +44,7 @@ export default function Home() {
         <AgentTraceSection />
         <ApprovalSection />
         <FinalCtaSection />
-      </main>
+      </ScrollRevealMain>
       <Footer />
     </div>
   );

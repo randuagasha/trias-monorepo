@@ -4,13 +4,25 @@ import type { ServiceItem } from "@/components/services/types";
 import type { PublicStatusUpdate } from "@/components/status/types";
 import { formatTimestamp } from "@/lib/incident-ui";
 import {
-  HEALTH_LABEL, INCIDENT_STATUS_LABEL,
-  type ServiceGroup, type TopologyIncident, type TopologyRunbook, type TopologySelection,
+  HEALTH_LABEL,
+  INCIDENT_STATUS_LABEL,
+  type ServiceGroup,
+  type TopologyIncident,
+  type TopologyRunbook,
+  type TopologySelection,
 } from "./topology-data";
 
 export function TopologyInspector({
-  selectedGroup, selectedIncident, affectedService, relatedIncidents,
-  runbooks, updates, contextPending, contextUnavailable, onSelect, onClear,
+  selectedGroup,
+  selectedIncident,
+  affectedService,
+  relatedIncidents,
+  runbooks,
+  updates,
+  contextPending,
+  contextUnavailable,
+  onSelect,
+  onClear,
 }: {
   selectedGroup?: ServiceGroup;
   selectedIncident?: TopologyIncident;
@@ -27,16 +39,30 @@ export function TopologyInspector({
   const hasSelection = Boolean(service || selectedIncident);
 
   return (
-    <aside className="topology-inspector" id="topology-inspector" aria-labelledby="topology-inspector-heading">
+    <aside
+      className="topology-inspector"
+      id="topology-inspector"
+      aria-labelledby="topology-inspector-heading"
+    >
       <div className="topology-inspector-header">
         <h2 id="topology-inspector-heading">Detail pilihan</h2>
         {hasSelection && (
-          <button type="button" className="topology-clear" aria-label="Hapus pilihan" title="Hapus pilihan" onClick={onClear}>
+          <button
+            type="button"
+            className="topology-clear"
+            aria-label="Hapus pilihan"
+            title="Hapus pilihan"
+            onClick={onClear}
+          >
             <X size={19} aria-hidden="true" />
           </button>
         )}
       </div>
-      {!hasSelection && <p className="topology-inspector-empty">Pilih layanan atau kode insiden pada peta untuk melihat detail dan catatan terkait.</p>}
+      {!hasSelection && (
+        <p className="topology-inspector-empty">
+          Pilih layanan atau kode insiden pada peta untuk melihat detail dan catatan terkait.
+        </p>
+      )}
       {service && (
         <div className="topology-inspector-body" key={service.id}>
           <div className="topology-inspector-identity">
@@ -46,10 +72,24 @@ export function TopologyInspector({
           </div>
           <p>{service.description}</p>
           <dl className="topology-facts">
-            <div><dt>Kesehatan</dt><dd data-health={service.healthStatus}>{HEALTH_LABEL[service.healthStatus]}</dd></div>
-            <div><dt>Kritikalitas</dt><dd>{service.criticality}</dd></div>
-            <div><dt>Endpoint</dt><dd><code>{service.endpointPath}</code></dd></div>
-            <div><dt>Diperbarui</dt><dd>{formatTimestamp(service.updatedAt)}</dd></div>
+            <div>
+              <dt>Kesehatan</dt>
+              <dd data-health={service.healthStatus}>{HEALTH_LABEL[service.healthStatus]}</dd>
+            </div>
+            <div>
+              <dt>Kritikalitas</dt>
+              <dd>{service.criticality}</dd>
+            </div>
+            <div>
+              <dt>Endpoint</dt>
+              <dd>
+                <code>{service.endpointPath}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Diperbarui</dt>
+              <dd>{formatTimestamp(service.updatedAt)}</dd>
+            </div>
           </dl>
           <section className="topology-inspector-section" aria-label="Insiden terkait">
             <h4>Insiden terkait</h4>
@@ -57,18 +97,27 @@ export function TopologyInspector({
               <ul className="topology-records">
                 {relatedIncidents.map((incident) => (
                   <li key={incident.id}>
-                    <button type="button" className="topology-record-link"
-                      onClick={() => onSelect({ kind: "incident", id: incident.id })}>
-                      <span className="topology-label">{incident.code} · {incident.severity}</span>
+                    <button
+                      type="button"
+                      className="topology-record-link"
+                      onClick={() => onSelect({ kind: "incident", id: incident.id })}
+                    >
+                      <span className="topology-label">
+                        {incident.code} · {incident.severity}
+                      </span>
                       <strong>{incident.title}</strong>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>{selectedGroup?.totalIncidents === undefined ? "Data insiden belum tersedia."
-                : selectedGroup.totalIncidents ? "Tidak ada insiden yang cocok dengan filter."
-                  : "Belum ada insiden tercatat untuk layanan ini."}</p>
+              <p>
+                {selectedGroup?.totalIncidents === undefined
+                  ? "Data insiden belum tersedia."
+                  : selectedGroup.totalIncidents
+                    ? "Tidak ada insiden yang cocok dengan filter."
+                    : "Belum ada insiden tercatat untuk layanan ini."}
+              </p>
             )}
           </section>
         </div>
@@ -80,23 +129,42 @@ export function TopologyInspector({
             <h3>{selectedIncident.title}</h3>
           </div>
           <dl className="topology-facts">
-            <div><dt>Keparahan</dt><dd>{selectedIncident.severity}</dd></div>
-            <div><dt>Status</dt><dd>{INCIDENT_STATUS_LABEL[selectedIncident.status]}</dd></div>
+            <div>
+              <dt>Keparahan</dt>
+              <dd>{selectedIncident.severity}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{INCIDENT_STATUS_LABEL[selectedIncident.status]}</dd>
+            </div>
             <div>
               <dt>Layanan terdampak</dt>
               <dd>
                 {affectedService ? (
-                  <button type="button" className="topology-inline-link"
-                    onClick={() => onSelect({ kind: "service", id: affectedService.id })}>
+                  <button
+                    type="button"
+                    className="topology-inline-link"
+                    onClick={() => onSelect({ kind: "service", id: affectedService.id })}
+                  >
                     {affectedService.name}
                   </button>
-                ) : selectedIncident.service?.name
-                  ?? (selectedIncident.serviceId ? "Referensi layanan tidak tersedia di peta" : "Belum dipetakan")}
+                ) : (
+                  (selectedIncident.service?.name ??
+                  (selectedIncident.serviceId
+                    ? "Referensi layanan tidak tersedia di peta"
+                    : "Belum dipetakan"))
+                )}
               </dd>
             </div>
-            <div><dt>Dilaporkan</dt><dd>{formatTimestamp(selectedIncident.createdAt)}</dd></div>
+            <div>
+              <dt>Dilaporkan</dt>
+              <dd>{formatTimestamp(selectedIncident.createdAt)}</dd>
+            </div>
           </dl>
-          <Link className="topology-action topology-action-primary" href={`/incidents/${selectedIncident.id}`}>
+          <Link
+            className="topology-action topology-action-primary"
+            href={`/incidents/${selectedIncident.id}`}
+          >
             Buka investigasi <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -119,24 +187,33 @@ export function TopologyInspector({
                   </li>
                 ))}
               </ul>
-              <Link className="topology-inline-link" href="/runbooks">Buka katalog runbook</Link>
+              <Link className="topology-inline-link" href="/runbooks">
+                Buka katalog runbook
+              </Link>
             </section>
           )}
           {updates.length > 0 && (
-            <section className="topology-inspector-section" aria-label="Pembaruan status terkait">
+            <section
+              className="topology-inspector-section"
+              aria-label="Pembaruan status terkait"
+            >
               <h4>Pembaruan status</h4>
               <ul className="topology-records">
                 {updates.map((update) => (
                   <li key={update.id}>
                     <details>
                       <summary>{update.title}</summary>
-                      <p className="topology-label">{update.state} · {formatTimestamp(update.publishedAt)}</p>
+                      <p className="topology-label">
+                        {update.state} · {formatTimestamp(update.publishedAt)}
+                      </p>
                       <p>{update.message}</p>
                     </details>
                   </li>
                 ))}
               </ul>
-              <Link className="topology-inline-link" href="/status">Buka status publik</Link>
+              <Link className="topology-inline-link" href="/status">
+                Buka status publik
+              </Link>
             </section>
           )}
         </div>

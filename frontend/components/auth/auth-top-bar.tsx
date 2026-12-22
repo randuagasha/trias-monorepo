@@ -10,7 +10,13 @@ export function AuthTopBar({ actionLabel, actionHref }: AuthTopBarProps) {
   return (
     <header className="flex min-h-[72px] max-[520px]:min-h-[60px] items-center justify-between gap-4 border-b border-[rgba(52,58,54,0.18)] bg-[var(--color-paper)] px-[clamp(24px,4vw,48px)] max-[520px]:px-[18px]">
       <Link
-        className="group inline-flex items-center gap-[11px] text-[var(--color-charcoal)] no-underline"
+        className="
+        group 
+        inline-flex 
+        items-center 
+        gap-[11px] 
+        text-[var(--color-charcoal)] 
+        no-underline"
         href="/"
         aria-label="TRIASE home"
       >

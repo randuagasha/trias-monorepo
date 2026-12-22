@@ -2,22 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-AlertCircle,
-CheckCircle2,
-Cpu,
-Eye,
-Loader2,
-Play,
-RotateCcw,
-XCircle,
+  AlertCircle,
+  CheckCircle2,
+  Cpu,
+  Eye,
+  Loader2,
+  Play,
+  RotateCcw,
+  XCircle,
 } from "lucide-react";
 import { getAuthToken } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 import type {
-AgentStepStatus,
-IncidentDetail,
-InvestigationSseEvent,
-LiveEscalationOverride,
+  AgentStepStatus,
+  IncidentDetail,
+  InvestigationSseEvent,
+  LiveEscalationOverride,
 } from "./types";
 
 interface TraceRow {
@@ -45,9 +45,10 @@ const STEP_STATUS_STYLE: Record<AgentStepStatus, string> = {
   FAILED: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
 };
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
-).replace(/\/+$/, "");
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(
+  /\/+$/,
+  "",
+);
 
 function parseSseFrame(rawFrame: string): InvestigationSseEvent | null {
   const lines = rawFrame.split("\n");
@@ -72,7 +73,10 @@ function parseSseFrame(rawFrame: string): InvestigationSseEvent | null {
       return null;
     }
     if (!parsed.type && eventType) {
-      return { ...(parsed as Record<string, unknown>), type: eventType } as InvestigationSseEvent;
+      return {
+        ...(parsed as Record<string, unknown>),
+        type: eventType,
+      } as InvestigationSseEvent;
     }
     return parsed;
   } catch {
@@ -100,8 +104,7 @@ export function LiveAgentTrace({
     };
   }, []);
 
-  const canStartInvestigation =
-    incident.status === "OPEN" || incident.status === "REJECTED";
+  const canStartInvestigation = incident.status === "OPEN" || incident.status === "REJECTED";
 
   const persistedRows: TraceRow[] = incident.agentSteps
     .slice()
@@ -315,9 +318,7 @@ export function LiveAgentTrace({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="case-label">
-            {isStreaming
-              ? "Siaran langsung"
-              : `${displayedRows.length} langkah tercatat`}
+            {isStreaming ? "Siaran langsung" : `${displayedRows.length} langkah tercatat`}
           </span>
 
           {(canStartInvestigation || isStreaming) && (
@@ -347,13 +348,22 @@ export function LiveAgentTrace({
       </div>
 
       {isStreaming && (
-        <progress className="case-trace-progress" max={5} value={displayedRows.length} aria-label="Progres investigasi" />
+        <progress
+          className="case-trace-progress"
+          max={5}
+          value={displayedRows.length}
+          aria-label="Progres investigasi"
+        />
       )}
       <div className="case-timeline-body">
         {streamError && (
           <div
             role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 font-mono text-xs font-semibold"
+            className={
+              "mb-4 flex flex-wrap items-center justify-between gap-3 rounded-none " +
+              "border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 " +
+              "font-mono text-xs font-semibold"
+            }
           >
             <div className="flex items-center gap-2">
               <AlertCircle size={15} aria-hidden="true" />
@@ -363,7 +373,11 @@ export function LiveAgentTrace({
               <button
                 type="button"
                 onClick={handleStartInvestigation}
-                className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
+                className={
+                  "min-h-8 cursor-pointer rounded-none border " +
+                  "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono " +
+                  "text-[10px] font-bold uppercase tracking-[0.08em]"
+                }
               >
                 Retry
               </button>
@@ -402,23 +416,24 @@ export function LiveAgentTrace({
                 className="case-trace-step"
                 data-step-state={step.status}
               >
-                <span className="case-step-number">{String(step.stepOrder).padStart(2, "0")}</span>
+                <span className="case-step-number">
+                  {String(step.stepOrder).padStart(2, "0")}
+                </span>
 
                 <div className="case-step-tool">
-                  <code>
-                    {step.toolName}
-                  </code>
+                  <code>{step.toolName}</code>
                   <span className="case-label">Akses · {step.access}</span>
                   {step.createdAt && (
-                    <time className="case-step-time" dateTime={new Date(step.createdAt).toJSON() ?? undefined}>
+                    <time
+                      className="case-step-time"
+                      dateTime={new Date(step.createdAt).toJSON() ?? undefined}
+                    >
                       {formatTimestamp(step.createdAt)}
                     </time>
                   )}
                 </div>
 
-                <p className="case-step-result">
-                  {step.outputSummary}
-                </p>
+                <p className="case-step-result">{step.outputSummary}</p>
 
                 <div className="case-step-state">
                   {step.durationMs !== null && (

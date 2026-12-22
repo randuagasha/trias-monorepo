@@ -62,11 +62,28 @@
   overflow-wrap: anywhere;
 }
 
-.approval-metrics > div:first-child { background: var(--sage-sheet); }
-.approval-metrics > div + div { border-inline-start: 1px solid var(--rule); }
-.approval-metrics dt { color: var(--muted); font-size: 13px; }
-.approval-metrics small { display: block; margin-top: 2px; font-size: 11px; }
-.approval-metrics dd { font: 600 clamp(26px, 4cqi, 46px)/1 var(--technical-face); }
+.approval-metrics > div:first-child {
+  background: var(--sage-sheet);
+}
+
+.approval-metrics > div + div {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.approval-metrics dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.approval-metrics small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.approval-metrics dd {
+  font: 600 clamp(26px, 4cqi, 46px)/1 var(--technical-face);
+}
 
 .approval-list-heading {
   display: flex;
@@ -77,7 +94,9 @@
   margin-bottom: 12px;
 }
 
-.approval-list-heading h2 { font: 700 25px/1.1 var(--display-face); }
+.approval-list-heading h2 {
+  font: 700 25px/1.1 var(--display-face);
+}
 
 .approval-filters {
   display: grid;
@@ -89,11 +108,24 @@
   background: var(--sheet);
 }
 
-.approval-filters label { display: grid; gap: 5px; min-width: 0; }
-.approval-filters :is(input, select) { width: 100%; }
-.approval-filters input { cursor: text; }
+.approval-filters label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
 
-.approval-list { border-top: 1px solid var(--rule-strong); }
+.approval-filters :is(input, select) {
+  width: 100%;
+}
+
+.approval-filters input {
+  cursor: text;
+}
+
+.approval-list {
+  border-top: 1px solid var(--rule-strong);
+}
+
 .approval-entry {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -108,27 +140,82 @@
   overflow-wrap: anywhere;
 }
 
-.approval-entry[data-pending="true"] { border-inline-start-color: var(--rule-strong); }
-.approval-entry[data-pending="true"] .approval-entry-status { background: var(--color-sage); }
-.approval-entry:is(:hover, :focus-visible) { background: var(--sage-sheet); }
-.approval-entry > div { display: grid; gap: 4px; min-width: 0; }
-.approval-entry h3 { font: 600 21px/1.12 var(--display-face); }
-.approval-entry-code { font: 600 12px/1.3 var(--technical-face); }
+.approval-entry[data-pending="true"] {
+  border-inline-start-color: var(--rule-strong);
+}
+
+.approval-entry[data-pending="true"] .approval-entry-status {
+  background: var(--color-sage);
+}
+
+.approval-entry:is(:hover, :focus-visible) {
+  background: var(--sage-sheet);
+}
+
+.approval-entry > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.approval-entry h3 {
+  font: 600 21px/1.12 var(--display-face);
+}
+
+.approval-entry-code {
+  font: 600 12px/1.3 var(--technical-face);
+}
+
 .approval-entry-incident p,
-.approval-entry-decision p { color: var(--muted); }
-.approval-entry-status { justify-self: start; background: var(--paper); }
-.approval-entry-open { display: inline-flex; align-items: center; gap: 4px; align-self: center; font-weight: 600; }
-.approval-entry-open svg { flex: none; }
+.approval-entry-decision p {
+  color: var(--muted);
+}
+
+.approval-entry-status {
+  justify-self: start;
+  background: var(--paper);
+}
+
+.approval-entry-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  font-weight: 600;
+}
+
+.approval-entry-open svg {
+  flex: none;
+}
 
 @container approval-queue (max-width: 780px) {
-  .approval-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .approval-entry-open { justify-self: end; }
+  .approval-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-entry-open {
+    justify-self: end;
+  }
 }
 
 @container approval-queue (max-width: 450px) {
-  .approval-metrics > div { padding-inline: 8px; }
-  .approval-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .approval-filters label:first-child { grid-column: 1 / -1; }
-  .approval-entry { grid-template-columns: minmax(0, 1fr); }
-  .approval-entry-open { justify-self: start; }
+  .approval-metrics > div {
+    padding-inline: 8px;
+  }
+
+  .approval-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-filters label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .approval-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .approval-entry-open {
+    justify-self: start;
+  }
 }

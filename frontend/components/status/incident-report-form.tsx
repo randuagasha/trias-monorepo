@@ -112,7 +112,11 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
       {reportError && (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 font-mono text-[11px] font-semibold"
+          className={
+            "mb-4 flex items-start gap-2 rounded-none border " +
+            "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 " +
+            "font-mono text-[11px] font-semibold"
+          }
         >
           <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{reportError}</span>
@@ -138,7 +142,11 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             }}
             placeholder="e.g. Alex Morgan"
             disabled={isSubmitting}
-            className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
+            className={
+              "h-10 rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
+              "focus:bg-[var(--color-white)]"
+            }
           />
         </div>
 
@@ -154,7 +162,11 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             value={serviceSlug}
             onChange={(e) => setServiceSlug(e.target.value)}
             disabled={isSubmitting}
-            className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2.5 font-mono text-[11px] font-semibold outline-none focus:bg-[var(--color-white)]"
+            className={
+              "h-10 rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-2.5 font-mono text-[11px] font-semibold " +
+              "outline-none focus:bg-[var(--color-white)]"
+            }
           >
             <option value="">Not sure / General issue</option>
             {services.map((svc) => (
@@ -183,7 +195,11 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             }}
             placeholder="e.g. Could not complete checkout"
             disabled={isSubmitting}
-            className="h-10 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
+            className={
+              "h-10 rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
+              "focus:bg-[var(--color-white)]"
+            }
           />
         </div>
 
@@ -205,18 +221,29 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             }}
             placeholder="Include the page, error message, and when it happened."
             disabled={isSubmitting}
-            className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs font-medium leading-relaxed outline-none focus:bg-[var(--color-white)]"
+            className={
+              "rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] p-3 text-xs font-medium leading-relaxed " +
+              "outline-none focus:bg-[var(--color-white)]"
+            }
           />
         </div>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-1 inline-flex min-h-11 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[11px] font-bold uppercase tracking-[0.12em] transition-colors duration-120 ease-out hover:bg-[var(--color-powder-blue)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+          className={
+            "mt-1 inline-flex min-h-11 w-full cursor-pointer items-center " +
+            "justify-between rounded-none border border-[var(--color-charcoal)] " +
+            "bg-[var(--color-sage)] px-4 font-mono text-[11px] font-bold uppercase " +
+            "tracking-[0.12em] transition-colors duration-120 ease-out " +
+            "hover:bg-[var(--color-powder-blue)] disabled:cursor-wait " +
+            "disabled:opacity-65 motion-reduce:transition-none"
+          }
         >
           <span>{isSubmitting ? "Submitting…" : "Submit report"}</span>
           {isSubmitting ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
           ) : (
             <Send size={14} aria-hidden="true" />
           )}

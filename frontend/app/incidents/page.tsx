@@ -33,9 +33,7 @@ function IncidentsInboxContent() {
   const [items, setItems] = useState<IncidentListItem[]>([]);
   const [settledRequest, setSettledRequest] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [simulatingScenario, setSimulatingScenario] = useState<
-    SimulationScenario | null
-  >(null);
+  const [simulatingScenario, setSimulatingScenario] = useState<SimulationScenario | null>(null);
   const [banner, setBanner] = useState<BannerNotice | null>(null);
 
   const [reloadTick, setReloadTick] = useState(0);
@@ -87,9 +85,7 @@ function IncidentsInboxContent() {
     setReloadTick((prev) => prev + 1);
   };
 
-  const handleSimulate = async (
-    scenario: SimulationScenario,
-  ) => {
+  const handleSimulate = async (scenario: SimulationScenario) => {
     if (simulatingScenario) return;
     setSimulatingScenario(scenario);
     setBanner(null);
@@ -117,10 +113,7 @@ function IncidentsInboxContent() {
       if (response.error || !response.data?.item) {
         setBanner({
           tone: "error",
-          message: extractApiError(
-            response.error,
-            "Could not create the simulated incident.",
-          ),
+          message: extractApiError(response.error, "Could not create the simulated incident."),
         });
         return;
       }
@@ -146,8 +139,11 @@ function IncidentsInboxContent() {
   const searchTerm = search.trim().toLocaleLowerCase("id");
   const hasFilters = Boolean(searchTerm || statusFilter || severityFilter);
   const visibleItems = searchTerm
-    ? items.filter((item) => [item.code, item.title, item.service?.name, item.service?.slug]
-        .some((field) => field?.toLocaleLowerCase("id").includes(searchTerm)))
+    ? items.filter((item) =>
+        [item.code, item.title, item.service?.name, item.service?.slug].some((field) =>
+          field?.toLocaleLowerCase("id").includes(searchTerm),
+        ),
+      )
     : items;
   const canShowResults = !isLoading && !errorMessage;
   const activeCount = visibleItems.filter(
@@ -174,19 +170,30 @@ function IncidentsInboxContent() {
   return (
     <div className="register">
       <header className="register-masthead">
-        <div className="register-intro">
+        <div className="register-intro" data-scroll-reveal="rise">
           <h1>Incident Inbox</h1>
-          <p>Tinjau insiden produksi dan prioritaskan penanganan berdasarkan keparahan, SLA, dan eskalasi.</p>
+          <p>
+            Tinjau insiden produksi dan prioritaskan penanganan berdasarkan keparahan, SLA, dan
+            eskalasi.
+          </p>
         </div>
         <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
-          <div><dt>Insiden aktif</dt><dd>{canShowResults ? activeCount : "—"}</dd></div>
           <div>
-            <dt><Link href="/incidents/approvals" className="register-approval-link">
-              Menunggu persetujuan <ArrowUpRight size={13} aria-hidden="true" />
-            </Link></dt>
+            <dt>Insiden aktif</dt>
+            <dd>{canShowResults ? activeCount : "—"}</dd>
+          </div>
+          <div>
+            <dt>
+              <Link href="/incidents/approvals" className="register-approval-link">
+                Menunggu persetujuan <ArrowUpRight size={13} aria-hidden="true" />
+              </Link>
+            </dt>
             <dd>{canShowResults ? waitingApprovalCount : "—"}</dd>
           </div>
-          <div><dt>Eskalasi aktif</dt><dd>{canShowResults ? activeEscalatedCount : "—"}</dd></div>
+          <div>
+            <dt>Eskalasi aktif</dt>
+            <dd>{canShowResults ? activeEscalatedCount : "—"}</dd>
+          </div>
         </dl>
       </header>
 
@@ -214,7 +221,12 @@ function IncidentsInboxContent() {
           {banner.incidentId && (
             <Link
               href={`/incidents/${banner.incidentId}`}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-paper)] no-underline"
+              className={
+                "inline-flex min-h-8 items-center gap-1.5 rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 " +
+                "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
+                "text-[var(--color-paper)] no-underline"
+              }
             >
               <span>Buka investigasi {banner.incidentCode}</span>
               <ArrowUpRight size={13} aria-hidden="true" />
@@ -243,39 +255,61 @@ function IncidentsInboxContent() {
       />
 
       {isLoading ? (
-        <div className="register-state"><LoadingSkeleton label="Memuat daftar insiden" /></div>
+        <div className="register-state">
+          <LoadingSkeleton label="Memuat daftar insiden" />
+        </div>
       ) : errorMessage ? (
-        <AlertBanner action={
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
-          >
-            Coba lagi
-          </button>
-        }>{errorMessage}</AlertBanner>
+        <AlertBanner
+          action={
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className={
+                "min-h-8 cursor-pointer rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono " +
+                "text-[10px] font-bold uppercase tracking-[0.08em]"
+              }
+            >
+              Coba lagi
+            </button>
+          }
+        >
+          {errorMessage}
+        </AlertBanner>
       ) : visibleItems.length === 0 ? (
         <div className="register-state">
           <EmptyState title={hasFilters ? "Tidak ada hasil yang cocok" : "Belum ada insiden"}>
             {hasFilters ? (
               <>
                 <p>Ubah kata kunci atau kosongkan filter untuk melihat insiden lain.</p>
-                <button type="button" className="case-button mt-3" onClick={clearFilters}>Reset pencarian dan filter</button>
+                <button type="button" className="case-button mt-3" onClick={clearFilters}>
+                  Reset pencarian dan filter
+                </button>
               </>
-            ) : "Insiden yang dilaporkan atau dibuat melalui simulasi akan muncul di sini."}
+            ) : (
+              "Insiden yang dilaporkan atau dibuat melalui simulasi akan muncul di sini."
+            )}
           </EmptyState>
         </div>
       ) : (
         <section className="register-list" aria-labelledby="inbox-results">
           <div className="register-results">
-            <h2 id="inbox-results">Daftar insiden</h2>
-            <p role="status">{visibleItems.length} insiden{hasFilters ? " sesuai pencarian dan filter" : ""}</p>
+            <h2 id="inbox-results" data-scroll-reveal="rise">Daftar insiden</h2>
+            <p role="status">
+              {visibleItems.length} insiden{hasFilters ? " sesuai pencarian dan filter" : ""}
+            </p>
           </div>
           <div className="register-column-head" aria-hidden="true">
-            <span>Insiden</span><span>Keparahan / Status</span><span>Layanan</span><span>SLA</span><span>Dilaporkan</span>
+            <span>Insiden</span>
+            <span>Keparahan / Status</span>
+            <span>Layanan</span>
+            <span>SLA</span>
+            <span>Dilaporkan</span>
           </div>
           <ul role="list">
-            {visibleItems.map((item) => <IncidentCard key={item.id} item={item} />)}
+            {visibleItems.map((item) => (
+              <IncidentCard key={item.id} item={item} />
+            ))}
           </ul>
         </section>
       )}

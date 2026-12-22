@@ -3,29 +3,30 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-AlertCircle,
-AlertTriangle,
-ArrowLeft,
-BellRing,
-Check,
-Clock,
-Loader2,
-Mail,
-Server,X
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  BellRing,
+  Check,
+  Clock,
+  Loader2,
+  Mail,
+  Server,
+  X,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import {
-ESCALATION_SOURCE_LABEL,
-SEVERITY_BADGE_CLASS,
-SLA_BADGE_CLASS,
-SLA_STATE_LABEL,
-STATUS_BADGE_CLASS,
-formatRemainingDuration,
-formatTimestamp,
-type SlaState,
+  ESCALATION_SOURCE_LABEL,
+  SEVERITY_BADGE_CLASS,
+  SLA_BADGE_CLASS,
+  SLA_STATE_LABEL,
+  STATUS_BADGE_CLASS,
+  formatRemainingDuration,
+  formatTimestamp,
+  type SlaState,
 } from "@/lib/incident-ui";
-import type { IncidentDetail,LiveEscalationOverride } from "./types";
+import type { IncidentDetail, LiveEscalationOverride } from "./types";
 
 interface IncidentHeaderProps {
   incident: IncidentDetail;
@@ -38,13 +39,8 @@ interface EscalationFeedback {
   message: string;
 }
 
-export function IncidentHeader({
-  incident,
-  liveEscalation,
-  onReload,
-}: IncidentHeaderProps) {
-  const isSlaTerminal =
-    incident.status === "MITIGATED" || incident.status === "RESOLVED";
+export function IncidentHeader({ incident, liveEscalation, onReload }: IncidentHeaderProps) {
+  const isSlaTerminal = incident.status === "MITIGATED" || incident.status === "RESOLVED";
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [escalateFormOpen, setEscalateFormOpen] = useState(false);
@@ -143,10 +139,9 @@ export function IncidentHeader({
     setFeedback(null);
 
     try {
-      const response = await api.api.incidents({ id: incident.id }).escalate.post(
-        { reason: trimmed },
-        { headers: getAuthHeaders() },
-      );
+      const response = await api.api
+        .incidents({ id: incident.id })
+        .escalate.post({ reason: trimmed }, { headers: getAuthHeaders() });
 
       if (response.status === 409) {
         setEscalateFormOpen(false);
@@ -164,10 +159,7 @@ export function IncidentHeader({
       if (response.error || !response.data?.item) {
         setFeedback({
           tone: "error",
-          message: extractApiError(
-            response.error,
-            "Could not escalate the incident.",
-          ),
+          message: extractApiError(response.error, "Could not escalate the incident."),
         });
         return;
       }
@@ -199,10 +191,7 @@ export function IncidentHeader({
   return (
     <section className="case-header">
       <div className="case-toolbar">
-        <Link
-          href="/incidents"
-          className="case-back"
-        >
+        <Link href="/incidents" className="case-back">
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
           <span>Kembali ke Incident Inbox</span>
         </Link>
@@ -215,7 +204,8 @@ export function IncidentHeader({
                 setEscalateFormOpen((prev) => !prev);
                 setFeedback(null);
               }}
-              className="case-button case-button-warning" aria-expanded={escalateFormOpen}
+              className="case-button case-button-warning"
+              aria-expanded={escalateFormOpen}
             >
               <BellRing size={13} strokeWidth={2.2} aria-hidden="true" />
               <span>Eskalasi ke Tech Lead</span>
@@ -249,7 +239,13 @@ export function IncidentHeader({
             </p>
           )}
           {effectiveEscalation.alertEmailSent !== undefined && (
-            <div className="mt-2 inline-flex items-center gap-1.5 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 py-1 font-mono text-[10px] font-semibold">
+            <div
+              className={
+                "mt-2 inline-flex items-center gap-1.5 border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-2 py-1 " +
+                "font-mono text-[10px] font-semibold"
+              }
+            >
               <Mail size={11} aria-hidden="true" />
               <span>
                 {effectiveEscalation.alertEmailSent
@@ -288,12 +284,22 @@ export function IncidentHeader({
               disabled={isEscalating}
               placeholder="Explain why this incident needs escalation."
               aria-label="Escalation reason"
-              className="h-10 min-w-0 flex-1 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-medium outline-none focus:bg-[var(--color-white)]"
+              className={
+                "h-10 min-w-0 flex-1 rounded-none border border-[var(--color-charcoal)] " +
+                "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
+                "focus:bg-[var(--color-white)]"
+              }
             />
             <button
               type="submit"
               disabled={isEscalating}
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-65"
+              className={
+                "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 " +
+                "rounded-none border border-[var(--color-charcoal)] " +
+                "bg-[var(--color-charcoal)] px-4 font-mono text-[10px] font-bold " +
+                "uppercase tracking-[0.1em] text-[var(--color-paper)] " +
+                "disabled:cursor-wait disabled:opacity-65"
+              }
             >
               {isEscalating ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -341,18 +347,28 @@ export function IncidentHeader({
           <div className="case-label case-code">{incident.code}</div>
           <h1>{incident.title}</h1>
           <div className="case-markers">
-            <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>{incident.severity}</span>
-            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>{incident.status.replaceAll("_", " ")}</span>
+            <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>
+              {incident.severity}
+            </span>
+            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>
+              {incident.status.replaceAll("_", " ")}
+            </span>
             <span className="case-source">Sumber · {incident.source}</span>
           </div>
         </div>
 
         <div className={`case-clock ${SLA_BADGE_CLASS[liveSla.state]}`} aria-live="off">
-          <span className="case-label"><Clock size={15} aria-hidden="true" /> {SLA_STATE_LABEL[liveSla.state]}</span>
+          <span className="case-label">
+            <Clock size={15} aria-hidden="true" /> {SLA_STATE_LABEL[liveSla.state]}
+          </span>
           <strong>
-            {liveSla.state === "MET" ? `${incident.sla.targetMinutes}m` : formatRemainingDuration(liveSla.remainingSeconds)}
+            {liveSla.state === "MET"
+              ? `${incident.sla.targetMinutes}m`
+              : formatRemainingDuration(liveSla.remainingSeconds)}
           </strong>
-          <span>Target {incident.sla.targetMinutes} menit · {incident.severity}</span>
+          <span>
+            Target {incident.sla.targetMinutes} menit · {incident.severity}
+          </span>
           <span>Tenggat {formatTimestamp(incident.sla.deadlineAt)}</span>
         </div>
       </header>
@@ -364,7 +380,10 @@ export function IncidentHeader({
         </div>
         <div className="case-service">
           <dt>Layanan terdampak</dt>
-          <dd><Server size={15} aria-hidden="true" /> {incident.service?.name ?? "Belum dipetakan"}</dd>
+          <dd>
+            <Server size={15} aria-hidden="true" />{" "}
+            {incident.service?.name ?? "Belum dipetakan"}
+          </dd>
           {incident.service && (
             <dd className="case-context-note">
               <code>{incident.service.endpointPath}</code>

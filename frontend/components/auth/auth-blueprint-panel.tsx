@@ -101,22 +101,50 @@ export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
       aria-hidden="true"
     >
       {/* Background grid */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(52,58,54,0.11)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.11)_1px,transparent_1px)] bg-[size:44px_44px] opacity-80" />
+      <div
+        className={
+          "absolute inset-0 " +
+          "bg-[linear-gradient(rgba(52,58,54,0.11)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.11)_1px,transparent_1px)] " +
+          "bg-[size:44px_44px] opacity-80"
+        }
+      />
 
       <div className="absolute inset-x-0 top-1/2 h-px bg-[rgba(52,58,54,0.18)]" />
       <div className="absolute inset-y-0 left-1/2 w-px bg-[rgba(52,58,54,0.18)]" />
 
       {/* Typography watermark */}
-      <div className="absolute top-[38px] -left-[18px] z-0 whitespace-nowrap font-sans text-[clamp(96px,11vw,172px)] font-black leading-[0.82] tracking-[-0.07em] text-transparent [-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:top-[10px] max-[960px]:-left-2 max-[960px]:text-[72px]">
+      <div
+        className={
+          "absolute top-[38px] -left-[18px] z-0 whitespace-nowrap font-sans " +
+          "text-[clamp(96px,11vw,172px)] font-black leading-[0.82] " +
+          "tracking-[-0.07em] text-transparent " +
+          "[-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:top-[10px] " +
+          "max-[960px]:-left-2 max-[960px]:text-[72px]"
+        }
+      >
         {watermarkTop}
       </div>
 
-      <div className="absolute -right-5 bottom-6 z-0 whitespace-nowrap font-sans text-[clamp(96px,11vw,172px)] font-black leading-[0.82] tracking-[-0.07em] text-transparent [-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:hidden">
+      <div
+        className={
+          "absolute -right-5 bottom-6 z-0 whitespace-nowrap font-sans " +
+          "text-[clamp(96px,11vw,172px)] font-black leading-[0.82] " +
+          "tracking-[-0.07em] text-transparent " +
+          "[-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:hidden"
+        }
+      >
         {watermarkBottom}
       </div>
 
       {/* Circular blueprint */}
-      <div className="relative z-1 grid flex-1 place-items-center py-[18px] max-[960px]:absolute max-[960px]:-top-[120px] max-[960px]:left-1/2 max-[960px]:w-[320px] max-[960px]:-translate-x-1/2 max-[960px]:py-0 max-[960px]:opacity-[0.32]">
+      <div
+        className={
+          "relative z-1 grid flex-1 place-items-center py-[18px] " +
+          "max-[960px]:absolute max-[960px]:-top-[120px] max-[960px]:left-1/2 " +
+          "max-[960px]:w-[320px] max-[960px]:-translate-x-1/2 max-[960px]:py-0 " +
+          "max-[960px]:opacity-[0.32]"
+        }
+      >
         <svg
           className="block h-auto w-[min(100%,540px)]"
           viewBox="0 0 500 500"
@@ -190,29 +218,13 @@ export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
           />
 
           {/* Corner calibration brackets */}
-          <path
-            d="M 38 72 V 38 H 72"
-            stroke="rgba(52,58,54,0.42)"
-            strokeWidth="1.1"
-          />
+          <path d="M 38 72 V 38 H 72" stroke="rgba(52,58,54,0.42)" strokeWidth="1.1" />
 
-          <path
-            d="M 462 72 V 38 H 428"
-            stroke="rgba(52,58,54,0.42)"
-            strokeWidth="1.1"
-          />
+          <path d="M 462 72 V 38 H 428" stroke="rgba(52,58,54,0.42)" strokeWidth="1.1" />
 
-          <path
-            d="M 38 428 V 462 H 72"
-            stroke="rgba(52,58,54,0.42)"
-            strokeWidth="1.1"
-          />
+          <path d="M 38 428 V 462 H 72" stroke="rgba(52,58,54,0.42)" strokeWidth="1.1" />
 
-          <path
-            d="M 462 428 V 462 H 428"
-            stroke="rgba(52,58,54,0.42)"
-            strokeWidth="1.1"
-          />
+          <path d="M 462 428 V 462 H 428" stroke="rgba(52,58,54,0.42)" strokeWidth="1.1" />
 
           {/* Outer degree tick ring */}
           <g className="animate-[spin_96s_linear_infinite] [transform-box:view-box] [transform-origin:250px_250px] motion-reduce:animate-none">
@@ -223,9 +235,7 @@ export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
                 y1={tick.a.y}
                 x2={tick.b.x}
                 y2={tick.b.y}
-                stroke={
-                  tick.isMajor ? "var(--color-charcoal)" : "rgba(52,58,54,0.32)"
-                }
+                stroke={tick.isMajor ? "var(--color-charcoal)" : "rgba(52,58,54,0.32)"}
                 strokeWidth={tick.isMajor ? "1.1" : "0.8"}
               />
             ))}
@@ -333,17 +343,9 @@ export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
               strokeDasharray="1.5 6"
             />
 
-            <path
-              d={arcPath(-18, 48, 103)}
-              stroke="var(--color-paper)"
-              strokeWidth="2"
-            />
+            <path d={arcPath(-18, 48, 103)} stroke="var(--color-paper)" strokeWidth="2" />
 
-            <path
-              d={arcPath(162, 228, 103)}
-              stroke="var(--color-paper)"
-              strokeWidth="2"
-            />
+            <path d={arcPath(162, 228, 103)} stroke="var(--color-paper)" strokeWidth="2" />
           </g>
 
           {/* Clean central core hub */}

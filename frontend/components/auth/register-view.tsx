@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -93,15 +94,11 @@ export function RegisterView() {
     };
   }, []);
 
-  const strength = useMemo(
-    () => evaluatePasswordStrength(password),
-    [password],
-  );
+  const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
   const hasConfirmInput = confirmPassword.length > 0;
   const confirmMismatch = hasConfirmInput && confirmPassword !== password;
-  const confirmMatch =
-    hasConfirmInput && password.length > 0 && confirmPassword === password;
+  const confirmMatch = hasConfirmInput && password.length > 0 && confirmPassword === password;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -195,13 +192,40 @@ export function RegisterView() {
   };
 
   return (
-    <div className="grid min-h-svh w-full grid-cols-2 bg-[var(--color-paper)] text-[var(--color-charcoal)] max-[960px]:grid-cols-1 max-[960px]:grid-rows-[84px_auto] max-[520px]:grid-rows-[64px_auto]">
-      <main className="flex min-h-svh min-w-0 flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] max-[960px]:order-1 max-[960px]:min-h-[calc(100svh-84px)] max-[520px]:min-h-[calc(100svh-64px)]">
+    <div
+      className={
+        "grid min-h-svh w-full grid-cols-2 bg-[var(--color-paper)] " +
+        "text-[var(--color-charcoal)] max-[960px]:grid-cols-1 " +
+        "max-[960px]:grid-rows-[84px_auto] max-[520px]:grid-rows-[64px_auto]"
+      }
+    >
+      <ScrollRevealMain
+        className={
+          "flex min-h-svh min-w-0 flex-col bg-[var(--color-paper)] " +
+          "bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] " +
+          "bg-[size:48px_48px] max-[960px]:order-1 " +
+          "max-[960px]:min-h-[calc(100svh-84px)] " +
+          "max-[520px]:min-h-[calc(100svh-64px)]"
+        }
+      >
         <AuthTopBar actionLabel="Sign In" actionHref="/login" />
 
-        <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col justify-center px-[clamp(24px,4vw,32px)] py-[clamp(32px,5vh,56px)] max-[520px]:px-[18px] max-[520px]:pt-7 max-[520px]:pb-9">
+        <div
+          className={
+            "mx-auto flex w-full max-w-[448px] flex-1 flex-col justify-center " +
+            "px-[clamp(24px,4vw,32px)] py-[clamp(32px,5vh,56px)] " +
+            "max-[520px]:px-[18px] max-[520px]:pt-7 max-[520px]:pb-9"
+          }
+        >
           <div className="mb-7">
-            <h1 className="m-0 font-sans text-[clamp(44px,4.6vw,62px)] font-[850] uppercase leading-[0.92] tracking-[-0.055em] text-[var(--color-charcoal)] max-[520px]:text-[40px]">
+            <h1
+              data-scroll-reveal="rise"
+              className={
+                "m-0 font-sans text-[clamp(44px,4.6vw,62px)] font-[850] uppercase " +
+                "leading-[0.92] tracking-[-0.055em] text-[var(--color-charcoal)] " +
+                "max-[520px]:text-[40px]"
+              }
+            >
               JOIN IN.
             </h1>
             <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
@@ -212,12 +236,21 @@ export function RegisterView() {
           <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit} noValidate>
             {activeUser && (
               <div
-                className="flex flex-col gap-[10px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3 text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)]"
+                className={
+                  "flex flex-col gap-[10px] rounded-none border " +
+                  "border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3 " +
+                  "text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)]"
+                }
                 role="status"
                 aria-live="polite"
               >
                 <div className="flex items-start gap-[9px] font-mono text-[11px] font-medium leading-[1.45]">
-                  <Check size={14} strokeWidth={2.5} aria-hidden="true" className="mt-[2px] shrink-0" />
+                  <Check
+                    size={14}
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                    className="mt-[2px] shrink-0"
+                  />
                   <div>
                     <strong className="block font-bold">
                       {activeUser.name} ({activeUser.role})
@@ -228,7 +261,17 @@ export function RegisterView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/incidents"
-                    className="inline-flex min-h-8 items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[11px] text-[var(--color-paper)] no-underline shadow-[2px_2px_0_var(--color-paper)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+                    className={
+                      "inline-flex min-h-8 items-center gap-[6px] rounded-none border " +
+                      "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[11px] " +
+                      "text-[var(--color-paper)] no-underline " +
+                      "shadow-[2px_2px_0_var(--color-paper)] " +
+                      "transition-[transform,box-shadow,background-color] duration-120 " +
+                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                      "hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)] " +
+                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                      "motion-reduce:transition-none"
+                    }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
                       Open Incidents
@@ -237,7 +280,17 @@ export function RegisterView() {
                   </Link>
                   <Link
                     href="/"
-                    className="inline-flex min-h-8 items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] text-[var(--color-charcoal)] no-underline shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+                    className={
+                      "inline-flex min-h-8 items-center gap-[6px] rounded-none border " +
+                      "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
+                      "text-[var(--color-charcoal)] no-underline " +
+                      "shadow-[2px_2px_0_var(--color-charcoal)] " +
+                      "transition-[transform,box-shadow,background-color] duration-120 " +
+                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                      "hover:bg-[var(--color-white)] " +
+                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                      "motion-reduce:transition-none"
+                    }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
                       Back to Home
@@ -246,7 +299,16 @@ export function RegisterView() {
                   </Link>
                   <button
                     type="button"
-                    className="inline-flex min-h-8 cursor-pointer items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-white)] hover:shadow-[3px_3px_0_var(--color-charcoal)] disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+                    className={
+                      "inline-flex min-h-8 cursor-pointer items-center gap-[6px] rounded-none " +
+                      "border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
+                      "text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] " +
+                      "transition-[transform,box-shadow,background-color] duration-120 " +
+                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                      "hover:bg-[var(--color-white)] " +
+                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] disabled:cursor-wait " +
+                      "disabled:opacity-65 motion-reduce:transition-none"
+                    }
                     onClick={handleLogout}
                     disabled={isSubmitting}
                   >
@@ -281,7 +343,14 @@ export function RegisterView() {
                   type="text"
                   autoComplete="name"
                   placeholder="Alex Mercer"
-                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  className={
+                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                    "font-sans text-[13px] font-medium leading-[1.2] " +
+                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  }
                   value={fullName}
                   disabled={isSubmitting}
                   onChange={(event) => {
@@ -292,15 +361,18 @@ export function RegisterView() {
                     if (submitNotice) setSubmitNotice(null);
                   }}
                   aria-invalid={Boolean(errors.fullName)}
-                  aria-describedby={
-                    errors.fullName ? "register-name-error" : undefined
-                  }
+                  aria-describedby={errors.fullName ? "register-name-error" : undefined}
                 />
               </div>
               {errors.fullName && (
                 <p
                   id="register-name-error"
-                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
+                  className={
+                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                    "tracking-[0.04em] text-[var(--color-charcoal)]"
+                  }
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
@@ -331,7 +403,14 @@ export function RegisterView() {
                   type="email"
                   autoComplete="email"
                   placeholder="operator@triase.dev"
-                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  className={
+                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                    "font-sans text-[13px] font-medium leading-[1.2] " +
+                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  }
                   value={email}
                   disabled={isSubmitting}
                   onChange={(event) => {
@@ -342,15 +421,18 @@ export function RegisterView() {
                     if (submitNotice) setSubmitNotice(null);
                   }}
                   aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? "register-email-error" : undefined
-                  }
+                  aria-describedby={errors.email ? "register-email-error" : undefined}
                 />
               </div>
               {errors.email && (
                 <p
                   id="register-email-error"
-                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
+                  className={
+                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                    "tracking-[0.04em] text-[var(--color-charcoal)]"
+                  }
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
@@ -381,7 +463,14 @@ export function RegisterView() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Create password"
-                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  className={
+                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                    "font-sans text-[13px] font-medium leading-[1.2] " +
+                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  }
                   value={password}
                   disabled={isSubmitting}
                   onChange={(event) => {
@@ -402,7 +491,15 @@ export function RegisterView() {
                 />
                 <button
                   type="button"
-                  className="grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] bg-transparent p-0 text-[var(--color-muted-on-light)] transition-[background-color,color] duration-120 ease-out hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-charcoal)]"
+                  className={
+                    "grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center " +
+                    "rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] " +
+                    "bg-transparent p-0 text-[var(--color-muted-on-light)] " +
+                    "transition-[background-color,color] duration-120 ease-out " +
+                    "hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] " +
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+                    "focus-visible:outline-[var(--color-charcoal)]"
+                  }
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
@@ -482,7 +579,12 @@ export function RegisterView() {
 
               {errors.password && (
                 <p
-                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
+                  className={
+                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                    "tracking-[0.04em] text-[var(--color-charcoal)]"
+                  }
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
@@ -519,7 +621,14 @@ export function RegisterView() {
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Repeat password"
-                  className="h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 font-sans text-[13px] font-medium leading-[1.2] text-[var(--color-charcoal)] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:font-normal placeholder:uppercase placeholder:leading-[1.2] placeholder:tracking-[0.04em] placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  className={
+                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                    "font-sans text-[13px] font-medium leading-[1.2] " +
+                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                  }
                   value={confirmPassword}
                   disabled={isSubmitting}
                   onChange={(event) => {
@@ -541,12 +650,18 @@ export function RegisterView() {
                 />
                 <button
                   type="button"
-                  className="grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] bg-transparent p-0 text-[var(--color-muted-on-light)] transition-[background-color,color] duration-120 ease-out hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-charcoal)]"
+                  className={
+                    "grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center " +
+                    "rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] " +
+                    "bg-transparent p-0 text-[var(--color-muted-on-light)] " +
+                    "transition-[background-color,color] duration-120 ease-out " +
+                    "hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] " +
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+                    "focus-visible:outline-[var(--color-charcoal)]"
+                  }
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={
-                    showConfirmPassword
-                      ? "Hide confirm password"
-                      : "Show confirm password"
+                    showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                   }
                   aria-pressed={showConfirmPassword}
                 >
@@ -561,20 +676,28 @@ export function RegisterView() {
               {(confirmMismatch || errors.confirmPassword) && (
                 <p
                   id="register-confirm-feedback"
-                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
+                  className={
+                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                    "tracking-[0.04em] text-[var(--color-charcoal)]"
+                  }
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
-                  <span>
-                    {errors.confirmPassword ?? "Passwords do not match."}
-                  </span>
+                  <span>{errors.confirmPassword ?? "Passwords do not match."}</span>
                 </p>
               )}
 
               {confirmMatch && !errors.confirmPassword && (
                 <p
                   id="register-confirm-feedback"
-                  className="m-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] text-[var(--color-charcoal)]"
+                  className={
+                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-sage)] px-[9px] py-[6px] " +
+                    "font-mono text-[10px] font-semibold leading-[1.35] tracking-[0.04em] " +
+                    "text-[var(--color-charcoal)]"
+                  }
                   role="status"
                 >
                   <Check size={12} aria-hidden="true" />
@@ -585,10 +708,31 @@ export function RegisterView() {
 
             <button
               type="submit"
-              className="mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] shadow-[4px_4px_0_var(--color-charcoal)] transition-[transform,box-shadow,background-color] duration-120 ease-out hover:-translate-x-px hover:-translate-y-px hover:bg-[var(--color-powder-blue)] hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] disabled:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
+              className={
+                "mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between " +
+                "rounded-none border border-[var(--color-charcoal)] " +
+                "bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] " +
+                "shadow-[4px_4px_0_var(--color-charcoal)] " +
+                "transition-[transform,box-shadow,background-color] duration-120 " +
+                "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                "hover:bg-[var(--color-powder-blue)] " +
+                "hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] " +
+                "active:translate-y-[2px] " +
+                "active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 " +
+                "focus-visible:outline-offset-[3px] " +
+                "focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 " +
+                "disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] " +
+                "disabled:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                "motion-reduce:transition-none"
+              }
               disabled={isSubmitting}
             >
-              <span className="font-mono flex items-center justify-center w-full text-[12px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
+              <span
+                className={
+                  "font-mono flex items-center justify-center w-full text-[12px] font-bold " +
+                  "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
+                }
+              >
                 {isSubmitting ? "CREATING..." : "CREATE ACCOUNT"}
               </span>
             </button>
@@ -600,18 +744,33 @@ export function RegisterView() {
                 aria-live="polite"
               >
                 {submitNotice.tone === "error" ? (
-                  <AlertCircle size={14} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+                  <AlertCircle
+                    size={14}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="mt-px shrink-0"
+                  />
                 ) : submitNotice.tone === "success" ? (
-                  <Check size={14} strokeWidth={2.5} aria-hidden="true" className="mt-px shrink-0" />
+                  <Check
+                    size={14}
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                    className="mt-px shrink-0"
+                  />
                 ) : (
-                  <Info size={14} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+                  <Info
+                    size={14}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="mt-px shrink-0"
+                  />
                 )}
                 <span>{submitNotice.message}</span>
               </div>
             )}
           </form>
         </div>
-      </main>
+      </ScrollRevealMain>
 
       <AuthBlueprintPanel variant="register" />
     </div>

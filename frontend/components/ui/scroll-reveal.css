@@ -1,0 +1,5 @@
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-scope] [data-scroll-pending]:not(:focus-within) {
+    opacity: 0;
+  }
+}

@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Activity, AlertCircle, BookOpen, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+} from "lucide-react";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
@@ -31,20 +38,64 @@ export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck 
       </p>
       <div className="mt-3 space-y-3 min-w-0">
         <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
-          <div className="min-w-0"><dt className="text-[var(--color-muted-on-light)]">Target</dt><dd className="mt-1 font-mono font-semibold wrap-anywhere">GET {recovery.targetPath}</dd></div>
-          <div><dt className="text-[var(--color-muted-on-light)]">Samples</dt><dd className="mt-1 font-mono font-semibold">{recovery.passedSamples}/{recovery.totalSamples} passed</dd></div>
-          <div><dt className="text-[var(--color-muted-on-light)]">Last HTTP response</dt><dd className="mt-1 font-mono font-semibold">{recovery.httpStatus ?? "No response"}</dd></div>
-          <div><dt className="text-[var(--color-muted-on-light)]">Average latency</dt><dd className="mt-1 font-mono font-semibold">{recovery.avgLatencyMs === null ? "Unavailable" : `${recovery.avgLatencyMs} ms`}</dd></div>
+          <div className="min-w-0">
+            <dt className="text-[var(--color-muted-on-light)]">Target</dt>
+            <dd className="mt-1 font-mono font-semibold wrap-anywhere">
+              GET {recovery.targetPath}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[var(--color-muted-on-light)]">Samples</dt>
+            <dd className="mt-1 font-mono font-semibold">
+              {recovery.passedSamples}/{recovery.totalSamples} passed
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[var(--color-muted-on-light)]">Last HTTP response</dt>
+            <dd className="mt-1 font-mono font-semibold">
+              {recovery.httpStatus ?? "No response"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[var(--color-muted-on-light)]">Average latency</dt>
+            <dd className="mt-1 font-mono font-semibold">
+              {recovery.avgLatencyMs === null ? "Unavailable" : `${recovery.avgLatencyMs} ms`}
+            </dd>
+          </div>
         </dl>
-        <p className="text-xs text-[var(--color-muted-on-light)]">Checked {formatTimestamp(recovery.checkedAt)}. {recovery.summary}</p>
-        {recovery.error && <p role="alert" className="border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{recovery.error}</p>}
+        <p className="text-xs text-[var(--color-muted-on-light)]">
+          Checked {formatTimestamp(recovery.checkedAt)}. {recovery.summary}
+        </p>
+        {recovery.error && (
+          <p
+            role="alert"
+            className="border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere"
+          >
+            {recovery.error}
+          </p>
+        )}
       </div>
       {pr && (
-        <div className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}>
-          <a href={pr.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
+        <div
+          className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}
+        >
+          <a
+            href={pr.prUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold underline"
+          >
             PR #{pr.prNumber} <ExternalLink size={12} aria-hidden="true" />
           </a>
-          <span className="ml-2">{pr.merged ? "Merged" : pr.draft ? "Draft" : pr.state === "closed" ? "Closed" : "Open"}</span>
+          <span className="ml-2">
+            {pr.merged
+              ? "Merged"
+              : pr.draft
+                ? "Draft"
+                : pr.state === "closed"
+                  ? "Closed"
+                  : "Open"}
+          </span>
           {pr.warning && <p className="mt-2 wrap-anywhere">{pr.warning}</p>}
         </div>
       )}
@@ -52,7 +103,13 @@ export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck 
   );
 }
 
-export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved, onReload }: ResolvePanelProps) {
+export function ResolvePanel({
+  incident,
+  userRole,
+  onRecoveryChecked,
+  onResolved,
+  onReload,
+}: ResolvePanelProps) {
   const [saveAsRunbook, setSaveAsRunbook] = useState(true);
   const [runbookTitle, setRunbookTitle] = useState("");
   const [preventionNotes, setPreventionNotes] = useState("");
@@ -64,10 +121,14 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
 
   const recovery = incident.recoveryCheck;
   const pr = recovery?.prStatus;
-  const refs = incident.approvalRequests.find((approval) => approval.status === "EXECUTED")?.externalRefs;
+  const refs = incident.approvalRequests.find(
+    (approval) => approval.status === "EXECUTED",
+  )?.externalRefs;
   const prUnverified = Boolean(
-    (refs?.githubPrNumber && (!pr || pr.prNumber !== refs.githubPrNumber ||
-      (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl))) ||
+    (refs?.githubPrNumber &&
+      (!pr ||
+        pr.prNumber !== refs.githubPrNumber ||
+        (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl))) ||
     (pr && (!pr.merged || pr.draft)),
   );
   const ready = recovery?.status === "PASSED" && !prUnverified;
@@ -83,7 +144,8 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
     setConfirmedEvidence(null);
 
     try {
-      const response = await api.api.incidents({ id: incident.id })
+      const response = await api.api
+        .incidents({ id: incident.id })
         ["verify-recovery"].post(undefined, { headers: getAuthHeaders() });
 
       if (response.error || !response.data) {
@@ -156,7 +218,10 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
         {recovery ? (
           <RecoveryDetails recovery={recovery} />
         ) : (
-          <p className="mt-3 text-sm">Run a live health check against the configured sandbox before resolving this incident.</p>
+          <p className="mt-3 text-sm">
+            Run a live health check against the configured sandbox before resolving this
+            incident.
+          </p>
         )}
 
         {prUnverified && !pr?.warning && (
@@ -165,17 +230,29 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
           </p>
         )}
         {checkError && (
-          <p role="alert" className="mt-3 flex items-start gap-2 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs">
-            <AlertCircle size={14} className="shrink-0" aria-hidden="true" /><span className="wrap-anywhere">{checkError}</span>
+          <p
+            role="alert"
+            className="mt-3 flex items-start gap-2 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs"
+          >
+            <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
+            <span className="wrap-anywhere">{checkError}</span>
           </p>
         )}
         <button
           type="button"
           onClick={handleRecoveryCheck}
           disabled={busy}
-          className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-semibold disabled:cursor-wait disabled:opacity-65"
+          className={
+            "mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 border " +
+            "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs " +
+            "font-semibold disabled:cursor-wait disabled:opacity-65"
+          }
         >
-          {isChecking ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Activity size={14} aria-hidden="true" />}
+          {isChecking ? (
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Activity size={14} aria-hidden="true" />
+          )}
           {isChecking ? "Checking recovery…" : "Run Live Recovery Check"}
         </button>
       </section>
@@ -186,47 +263,91 @@ export function ResolvePanel({ incident, userRole, onRecoveryChecked, onResolved
             <h2 id="resolve-heading" className="case-section-title flex items-center gap-2">
               <CheckCircle2 size={16} aria-hidden="true" /> Resolve Incident
             </h2>
-            <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}>
+            <span
+              className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}
+            >
               {ready ? "Ready to Resolve" : "Unverified / Draft PR Open"}
             </span>
           </div>
 
-          {resolveError && <p role="alert" className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere">{resolveError}</p>}
+          {resolveError && (
+            <p
+              role="alert"
+              className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-2.5 text-xs wrap-anywhere"
+            >
+              {resolveError}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-3 grid min-w-0 gap-3" noValidate>
             {!ready && (
               <label className="flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 text-xs leading-relaxed">
-                <input type="checkbox" checked={confirmedUnverified} disabled={busy}
-                  onChange={(event) => setConfirmedEvidence(event.target.checked ? evidenceKey : null)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-charcoal)]" />
-                <span>Confirm resolving this incident despite incomplete recovery verification or open Draft PR.</span>
+                <input
+                  type="checkbox"
+                  checked={confirmedUnverified}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setConfirmedEvidence(event.target.checked ? evidenceKey : null)
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-charcoal)]"
+                />
+                <span>
+                  Confirm resolving this incident despite incomplete recovery verification or
+                  open Draft PR.
+                </span>
               </label>
             )}
 
             <label className="flex min-w-0 items-center gap-2 text-xs font-semibold">
-              <input type="checkbox" checked={saveAsRunbook} disabled={busy}
+              <input
+                type="checkbox"
+                checked={saveAsRunbook}
+                disabled={busy}
                 onChange={(event) => setSaveAsRunbook(event.target.checked)}
-                className="h-4 w-4 shrink-0 accent-[var(--color-charcoal)]" />
+                className="h-4 w-4 shrink-0 accent-[var(--color-charcoal)]"
+              />
               <BookOpen size={14} className="shrink-0" aria-hidden="true" /> Archive as Runbook
             </label>
             {saveAsRunbook && (
               <label className="grid min-w-0 gap-1 text-xs font-semibold">
                 Runbook title (optional)
-                <input type="text" value={runbookTitle} maxLength={180} disabled={busy}
+                <input
+                  type="text"
+                  value={runbookTitle}
+                  maxLength={180}
+                  disabled={busy}
                   onChange={(event) => setRunbookTitle(event.target.value)}
                   placeholder={`Resolution ${incident.code}`}
-                  className="h-10 w-full min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-normal" />
+                  className="h-10 w-full min-w-0 border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs font-normal"
+                />
               </label>
             )}
             <label className="grid min-w-0 gap-1 text-xs font-semibold">
               Prevention Notes (optional)
-              <textarea value={preventionNotes} maxLength={2000} rows={4} disabled={busy}
+              <textarea
+                value={preventionNotes}
+                maxLength={2000}
+                rows={4}
+                disabled={busy}
                 onChange={(event) => setPreventionNotes(event.target.value)}
-                className="w-full min-w-0 max-w-full resize-y border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-sm font-normal" />
+                className="w-full min-w-0 max-w-full resize-y border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-sm font-normal"
+              />
             </label>
-            <button type="submit" disabled={busy || (!ready && !confirmedUnverified)}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 font-mono text-[11px] font-bold uppercase text-[var(--color-paper)] disabled:cursor-not-allowed disabled:opacity-60">
-              {isResolving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+            <button
+              type="submit"
+              disabled={busy || (!ready && !confirmedUnverified)}
+              className={
+                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 " +
+                "border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 " +
+                "font-mono text-[11px] font-bold uppercase text-[var(--color-paper)] " +
+                "disabled:cursor-not-allowed disabled:opacity-60"
+              }
+            >
+              {isResolving ? (
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 size={14} aria-hidden="true" />
+              )}
               {isResolving ? "Resolving…" : "Resolve Incident"}
             </button>
           </form>

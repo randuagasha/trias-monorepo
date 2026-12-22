@@ -17,7 +17,11 @@ import { IncidentHeader } from "@/components/incidents/incident-header";
 import { GithubEvidence, RelatedRunbooks } from "@/components/incidents/evidence-panels";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
 import { PostmortemCard } from "@/components/incidents/postmortem-card";
-import { RecoveryDetails, ResolvePanel, type ResolvedIncidentNotice } from "@/components/incidents/resolve-panel";
+import {
+  RecoveryDetails,
+  ResolvePanel,
+  type ResolvedIncidentNotice,
+} from "@/components/incidents/resolve-panel";
 import type { IncidentDetail, LiveEscalationOverride } from "@/components/incidents/types";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
@@ -39,14 +43,21 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
     message: string;
   } | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
-  const [liveEscalation, setLiveEscalation] =
-    useState<LiveEscalationOverride | null>(null);
+  const [liveEscalation, setLiveEscalation] = useState<LiveEscalationOverride | null>(null);
   const [resolvedNotice, setResolvedNotice] = useState<ResolvedIncidentNotice | null>(null);
-  const hasApprovals = Boolean(incident && incident.status !== "INVESTIGATING" && incident.approvalRequests.length > 0);
+  const hasApprovals = Boolean(
+    incident && incident.status !== "INVESTIGATING" && incident.approvalRequests.length > 0,
+  );
   const followedApprovalLink = useRef(false);
 
   useEffect(() => {
-    if (!hasApprovals || loadError || followedApprovalLink.current || window.location.hash !== "#case-decision-title") return;
+    if (
+      !hasApprovals ||
+      loadError ||
+      followedApprovalLink.current ||
+      window.location.hash !== "#case-decision-title"
+    )
+      return;
     const heading = document.getElementById("case-decision-title");
     if (heading) {
       followedApprovalLink.current = true;
@@ -167,7 +178,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/incidents"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-charcoal)] no-underline"
+            className={
+              "inline-flex min-h-10 items-center gap-1.5 rounded-none border " +
+              "border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono " +
+              "text-[10px] font-bold uppercase tracking-[0.1em] " +
+              "text-[var(--color-charcoal)] no-underline"
+            }
           >
             <ArrowLeft size={13} aria-hidden="true" />
             <span>Kembali ke Incident Inbox</span>
@@ -179,7 +195,11 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
               setLoadError(null);
               triggerReload();
             }}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-4 font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            className={
+              "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none " +
+              "border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-4 " +
+              "font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            }
           >
             <RefreshCw size={13} aria-hidden="true" />
             <span>Coba lagi</span>
@@ -189,9 +209,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
     );
   }
 
-  const hasEvidence = Boolean(incident.stackTrace || incident.commitSha || incident.githubEvidence);
-  const hasDiagnosis = Boolean(incident.rootCause || incident.immediateMitigation || incident.proposedPatch)
-    || incident.confidence !== null;
+  const hasEvidence = Boolean(
+    incident.stackTrace || incident.commitSha || incident.githubEvidence,
+  );
+  const hasDiagnosis =
+    Boolean(incident.rootCause || incident.immediateMitigation || incident.proposedPatch) ||
+    incident.confidence !== null;
   const hasRecovery = incident.status === "MITIGATED" || Boolean(incident.recoveryCheck);
   const hasRunbooks = Boolean(incident.matchedRunbooks?.length);
   const postmortem = incident.status === "RESOLVED" ? incident.postmortem : null;
@@ -212,16 +235,16 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           <div className="flex items-start gap-2.5 font-mono text-xs font-semibold">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <strong className="block uppercase">
-                Incident {incident.code} resolved
-              </strong>
+              <strong className="block uppercase">Incident {incident.code} resolved</strong>
               <span>
                 {resolvedNotice.remainingActiveIncidents > 0
                   ? "The service still has active incidents."
                   : resolvedNotice.serviceRestoredToOperational
                     ? "The service registry is marked operational."
                     : "Resolution was recorded."}
-                {resolvedNotice.confirmedUnverified ? " Recovery verification was incomplete at closure." : ""}
+                {resolvedNotice.confirmedUnverified
+                  ? " Recovery verification was incomplete at closure."
+                  : ""}
                 {resolvedNotice.runbookTitle
                   ? ` Runbook "${resolvedNotice.runbookTitle}" was archived.`
                   : ""}
@@ -232,7 +255,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           {resolvedNotice.runbookTitle && (
             <Link
               href="/runbooks"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-paper)] no-underline"
+              className={
+                "inline-flex min-h-9 items-center gap-1.5 rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3.5 " +
+                "font-mono text-[10px] font-bold uppercase tracking-[0.1em] " +
+                "text-[var(--color-paper)] no-underline"
+              }
             >
               <BookOpen size={13} aria-hidden="true" />
               <span>View runbooks</span>
@@ -254,7 +282,9 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
 
       <section className="case-overview" aria-labelledby="incident-overview">
         <div>
-          <h2 className="case-section-title" id="incident-overview">Ringkasan insiden</h2>
+          <h2 className="case-section-title" id="incident-overview" data-scroll-reveal="rise">
+            Ringkasan insiden
+          </h2>
           <p>{incident.description}</p>
         </div>
         {hasDiagnosis && (
@@ -275,7 +305,9 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
             {incident.proposedPatch && (
               <details>
                 <summary>Usulan perbaikan</summary>
-                <pre tabIndex={0} aria-label="Usulan perbaikan"><code>{incident.proposedPatch}</code></pre>
+                <pre tabIndex={0} aria-label="Usulan perbaikan">
+                  <code>{incident.proposedPatch}</code>
+                </pre>
               </details>
             )}
           </div>
@@ -293,20 +325,29 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           />
           {hasEvidence && (
             <section className="case-evidence case-surface" aria-labelledby="incident-evidence">
-              <h2 id="incident-evidence" className="case-section-title">Bukti investigasi</h2>
+              <h2 id="incident-evidence" data-scroll-reveal="rise" className="case-section-title">
+                Bukti investigasi
+              </h2>
               {incident.commitSha && (
-                <p className="case-commit-reference"><span className="case-label">Commit tercatat</span> <code>{incident.commitSha}</code></p>
+                <p className="case-commit-reference">
+                  <span className="case-label">Commit tercatat</span>{" "}
+                  <code>{incident.commitSha}</code>
+                </p>
               )}
               {incident.stackTrace && (
                 <details className="case-evidence-item">
                   <summary>Stack trace</summary>
-                  <pre tabIndex={0} aria-label="Stack trace"><code>{incident.stackTrace}</code></pre>
+                  <pre tabIndex={0} aria-label="Stack trace">
+                    <code>{incident.stackTrace}</code>
+                  </pre>
                 </details>
               )}
               {incident.githubEvidence && <GithubEvidence evidence={incident.githubEvidence} />}
             </section>
           )}
-          {hasRunbooks && incident.matchedRunbooks && <RelatedRunbooks runbooks={incident.matchedRunbooks} />}
+          {hasRunbooks && incident.matchedRunbooks && (
+            <RelatedRunbooks runbooks={incident.matchedRunbooks} />
+          )}
           {postmortem && <PostmortemCard postmortem={postmortem} />}
         </div>
         <div className="case-workspace-column">
@@ -319,20 +360,24 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
               userRole={user.role}
               onReload={triggerReload}
               onRecoveryChecked={(recoveryCheck) => {
-                setIncident((current) => current?.status === "MITIGATED"
-                  ? { ...current, recoveryCheck }
-                  : current);
+                setIncident((current) =>
+                  current?.status === "MITIGATED" ? { ...current, recoveryCheck } : current,
+                );
               }}
               onResolved={(result) => {
                 setResolvedNotice(result);
                 triggerReload();
               }}
             />
-          ) : incident.recoveryCheck && (
-            <section className="case-surface" aria-labelledby="recovery-heading">
-              <h2 id="recovery-heading" className="case-section-title">Hasil verifikasi pemulihan</h2>
-              <RecoveryDetails recovery={incident.recoveryCheck} />
-            </section>
+          ) : (
+            incident.recoveryCheck && (
+              <section className="case-surface" aria-labelledby="recovery-heading">
+                <h2 id="recovery-heading" data-scroll-reveal="rise" className="case-section-title">
+                  Hasil verifikasi pemulihan
+                </h2>
+                <RecoveryDetails recovery={incident.recoveryCheck} />
+              </section>
+            )
           )}
         </div>
       </div>

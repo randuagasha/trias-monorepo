@@ -1,9 +1,19 @@
 import { useId, type FormEvent } from "react";
 import { Loader2, Plus, Save, X } from "lucide-react";
-import { SERVICE_HEALTH_LABEL, SERVICE_PRIORITIES, type ServiceFields, type ServiceItem } from "./types";
+import {
+  SERVICE_HEALTH_LABEL,
+  SERVICE_PRIORITIES,
+  type ServiceFields,
+  type ServiceItem,
+} from "./types";
 const HEALTH_STATUSES = ["OPERATIONAL", "DEGRADED", "OUTAGE"] as const;
 
-export function ServiceForm({ service, busy, onCancel, onSave }: {
+export function ServiceForm({
+  service,
+  busy,
+  onCancel,
+  onSave,
+}: {
   service?: ServiceItem;
   busy: boolean;
   onCancel: () => void;
@@ -15,15 +25,22 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const criticality = SERVICE_PRIORITIES.find((value) => value === form.get("criticality")) ?? "P1";
-    const healthStatus = HEALTH_STATUSES.find((value) => value === form.get("healthStatus")) ?? "OPERATIONAL";
-    onSave({
-      name: String(form.get("name") ?? "").trim(),
-      endpointPath: String(form.get("endpointPath") ?? "").trim(),
-      criticality,
-      healthStatus,
-      description: String(form.get("description") ?? "").trim(),
-    }, String(form.get("slug") ?? "").trim().toLowerCase());
+    const criticality =
+      SERVICE_PRIORITIES.find((value) => value === form.get("criticality")) ?? "P1";
+    const healthStatus =
+      HEALTH_STATUSES.find((value) => value === form.get("healthStatus")) ?? "OPERATIONAL";
+    onSave(
+      {
+        name: String(form.get("name") ?? "").trim(),
+        endpointPath: String(form.get("endpointPath") ?? "").trim(),
+        criticality,
+        healthStatus,
+        description: String(form.get("description") ?? "").trim(),
+      },
+      String(form.get("slug") ?? "")
+        .trim()
+        .toLowerCase(),
+    );
   }
 
   return (
@@ -34,7 +51,13 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
           <h2 id={titleId}>{service?.name ?? "Tambah layanan"}</h2>
           {service && <code>{service.slug}</code>}
         </div>
-        <button type="button" aria-label="Tutup editor" disabled={busy} onClick={onCancel} className="atlas-icon-button">
+        <button
+          type="button"
+          aria-label="Tutup editor"
+          disabled={busy}
+          onClick={onCancel}
+          className="atlas-icon-button"
+        >
           <X size={18} aria-hidden="true" />
         </button>
       </header>
@@ -45,7 +68,12 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
           {!service && (
             <label>
               Slug
-              <input name="slug" required placeholder="checkout-api" className="atlas-technical-input" />
+              <input
+                name="slug"
+                required
+                placeholder="checkout-api"
+                className="atlas-technical-input"
+              />
             </label>
           )}
           <label>
@@ -54,7 +82,13 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
           </label>
           <label>
             Endpoint
-            <input name="endpointPath" required defaultValue={service?.endpointPath} placeholder="/api/checkout" className="atlas-technical-input" />
+            <input
+              name="endpointPath"
+              required
+              defaultValue={service?.endpointPath}
+              placeholder="/api/checkout"
+              className="atlas-technical-input"
+            />
           </label>
         </fieldset>
 
@@ -62,14 +96,28 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
           <legend>Klasifikasi operasional</legend>
           <label>
             Kritikalitas
-            <select name="criticality" defaultValue={service?.criticality ?? "P1"} className="atlas-technical-input">
-              {SERVICE_PRIORITIES.map((value) => <option key={value}>{value}</option>)}
+            <select
+              name="criticality"
+              defaultValue={service?.criticality ?? "P1"}
+              className="atlas-technical-input"
+            >
+              {SERVICE_PRIORITIES.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
             </select>
           </label>
           <label>
             Status kesehatan
-            <select name="healthStatus" defaultValue={service?.healthStatus ?? "OPERATIONAL"} className="atlas-technical-input">
-              {HEALTH_STATUSES.map((value) => <option key={value} value={value}>{SERVICE_HEALTH_LABEL[value]}</option>)}
+            <select
+              name="healthStatus"
+              defaultValue={service?.healthStatus ?? "OPERATIONAL"}
+              className="atlas-technical-input"
+            >
+              {HEALTH_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {SERVICE_HEALTH_LABEL[value]}
+                </option>
+              ))}
             </select>
           </label>
         </fieldset>
@@ -80,8 +128,16 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
         </label>
       </fieldset>
 
-      <button type="submit" disabled={busy} className="atlas-button atlas-button-primary atlas-form-submit">
-        {busy ? <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden="true" /> : <SubmitIcon size={15} aria-hidden="true" />}
+      <button
+        type="submit"
+        disabled={busy}
+        className="atlas-button atlas-button-primary atlas-form-submit"
+      >
+        {busy ? (
+          <Loader2 size={15} className="motion-safe:animate-spin" aria-hidden="true" />
+        ) : (
+          <SubmitIcon size={15} aria-hidden="true" />
+        )}
         {busy ? "Menyimpan…" : service ? "Simpan perubahan" : "Tambah layanan"}
       </button>
     </form>

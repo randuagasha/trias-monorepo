@@ -18,16 +18,27 @@ export function PostmortemCard({ postmortem }: { postmortem: IncidentPostmortem 
         <h2 id="postmortem-heading" className="case-section-title flex items-center gap-2">
           <FileText size={16} aria-hidden="true" /> Structured Postmortem
         </h2>
-        <span className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${postmortem.slaOutcome === "BREACHED" ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-sage)]"}`}>
+        <span
+          className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${postmortem.slaOutcome === "BREACHED" ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-sage)]"}`}
+        >
           SLA {postmortem.slaOutcome}
         </span>
       </div>
-      <p className="mt-3 text-xs text-[var(--color-muted-on-light)]">Generated {formatTimestamp(postmortem.generatedAt)}</p>
+      <p className="mt-3 text-xs text-[var(--color-muted-on-light)]">
+        Generated {formatTimestamp(postmortem.generatedAt)}
+      </p>
       <dl className="mt-3 grid min-w-0 gap-3">
         {fields.map(([label, value]) => (
-          <div key={label} className="min-w-0 border-b border-[var(--color-charcoal)]/25 pb-3 last:border-b-0 last:pb-0">
-            <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.05em]">{label}</dt>
-            <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">{value}</dd>
+          <div
+            key={label}
+            className="min-w-0 border-b border-[var(--color-charcoal)]/25 pb-3 last:border-b-0 last:pb-0"
+          >
+            <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.05em]">
+              {label}
+            </dt>
+            <dd className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

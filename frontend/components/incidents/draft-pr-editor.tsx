@@ -12,21 +12,30 @@ interface DraftPrEditorProps {
 }
 
 export function DraftPrEditor({ draft, readOnly, onChange }: DraftPrEditorProps) {
-  const fieldStyle = "block w-full min-w-0 max-w-full border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2 font-mono text-xs";
+  const fieldStyle =
+    "block w-full min-w-0 max-w-full border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2 font-mono text-xs";
   const labelStyle = "mb-1 block font-mono text-[10px] font-bold";
 
   return (
     <div className="min-w-0 space-y-3">
       <label className="block min-w-0">
         <span className={labelStyle}>PR Title</span>
-        <input type="text" value={draft.title} maxLength={240} readOnly={readOnly}
+        <input
+          type="text"
+          value={draft.title}
+          maxLength={240}
+          readOnly={readOnly}
           onChange={(event) => onChange({ ...draft, title: event.target.value })}
           className={fieldStyle}
         />
       </label>
       <label className="block min-w-0">
         <span className={labelStyle}>PR Description</span>
-        <textarea value={draft.body} rows={4} maxLength={10_000} readOnly={readOnly}
+        <textarea
+          value={draft.body}
+          rows={4}
+          maxLength={10_000}
+          readOnly={readOnly}
           onChange={(event) => onChange({ ...draft, body: event.target.value })}
           className={`${fieldStyle} resize-y`}
         />

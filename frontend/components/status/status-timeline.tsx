@@ -2,7 +2,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { Clock } from "lucide-react";
 import { formatTimestamp } from "@/lib/incident-ui";
-import type { PublicStatusData,UpdateState } from "./types";
+import type { PublicStatusData, UpdateState } from "./types";
 const UPDATE_STATE_STYLE: Record<UpdateState, string> = {
   INVESTIGATING: "bg-[var(--color-dusty-rose)]",
   IDENTIFIED: "bg-[var(--color-powder-blue)]",
@@ -10,12 +10,17 @@ const UPDATE_STATE_STYLE: Record<UpdateState, string> = {
   RESOLVED: "bg-[var(--color-sage)]",
 };
 
-
-export function StatusTimeline({ data, isLoading }: { data: PublicStatusData | null; isLoading: boolean }) {
+export function StatusTimeline({
+  data,
+  isLoading,
+}: {
+  data: PublicStatusData | null;
+  isLoading: boolean;
+}) {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
+        <h2 data-scroll-reveal="rise" className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
           Incident updates
         </h2>
       </div>
@@ -25,10 +30,11 @@ export function StatusTimeline({ data, isLoading }: { data: PublicStatusData | n
       ) : !data || data.updates.length === 0 ? (
         <EmptyState title="No public updates yet" />
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+        <ol data-scroll-stagger className="m-0 flex list-none flex-col gap-3 p-0">
           {data.updates.map((update) => (
             <li
               key={update.id}
+              data-scroll-reveal="rise"
               className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

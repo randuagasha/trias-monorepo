@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { IncidentReportForm } from "@/components/status/incident-report-form";
 import { ServiceHealth } from "@/components/status/service-health";
@@ -73,7 +74,13 @@ export default function PublicStatusPage() {
   const overallMeta = data ? HEALTH_STYLE[data.overallStatus] : null;
 
   return (
-    <div className="flex min-h-svh flex-col bg-[var(--color-paper)] bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] bg-[size:48px_48px] text-[var(--color-charcoal)]">
+    <div
+      className={
+        "flex min-h-svh flex-col bg-[var(--color-paper)] " +
+        "bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] " +
+        "bg-[size:48px_48px] text-[var(--color-charcoal)]"
+      }
+    >
       <header className="border-b border-[var(--color-charcoal)] bg-[var(--color-paper)]">
         <div className="mx-auto flex min-h-[72px] max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
@@ -97,13 +104,24 @@ export default function PublicStatusPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="inline-flex min-h-9 items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sage)]"
+              className={
+                "inline-flex min-h-9 items-center rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 font-mono " +
+                "text-[10px] font-bold uppercase tracking-[0.08em] " +
+                "text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sage)]"
+              }
             >
               Home
             </Link>
             <Link
               href={hasSession ? "/incidents" : "/login"}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-paper)] no-underline hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)]"
+              className={
+                "inline-flex min-h-9 items-center gap-1.5 rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-3 " +
+                "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
+                "text-[var(--color-paper)] no-underline " +
+                "hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)]"
+              }
             >
               <span>{hasSession ? "Open Workspace" : "Operator Sign In"}</span>
               <ArrowRight size={12} aria-hidden="true" />
@@ -112,17 +130,25 @@ export default function PublicStatusPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
+      <ScrollRevealMain className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
         {loadError && (
-          <AlertBanner action={
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
-            >
-              Retry
-            </button>
-          }>{loadError}</AlertBanner>
+          <AlertBanner
+            action={
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className={
+                  "min-h-8 cursor-pointer rounded-none border " +
+                  "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono " +
+                  "text-[10px] font-bold uppercase tracking-[0.08em]"
+                }
+              >
+                Retry
+              </button>
+            }
+          >
+            {loadError}
+          </AlertBanner>
         )}
 
         <section
@@ -134,17 +160,13 @@ export default function PublicStatusPage() {
             <div>
               <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
                 <Activity size={13} strokeWidth={2.2} aria-hidden="true" />
-                <span>
-                  OVERALL STATUS // {overallMeta ? overallMeta.label : "LOADING"}
-                </span>
+                <span>OVERALL STATUS // {overallMeta ? overallMeta.label : "LOADING"}</span>
               </p>
               <h1 className="m-0 font-sans text-2xl sm:text-3xl font-[850] uppercase leading-[1.02] tracking-[-0.04em]">
                 {overallMeta ? overallMeta.headline : "Loading service status…"}
               </h1>
               <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed">
-                {overallMeta
-                  ? overallMeta.subtext
-                  : "Fetching the latest service health."}
+                {overallMeta ? overallMeta.subtext : "Fetching the latest service health."}
               </p>
             </div>
 
@@ -153,11 +175,16 @@ export default function PublicStatusPage() {
                 type="button"
                 onClick={handleRefresh}
                 disabled={isLoading}
-                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.08em] hover:bg-[var(--color-white)] disabled:cursor-wait disabled:opacity-65"
+                className={
+                  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-none " +
+                  "border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 " +
+                  "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
+                  "hover:bg-[var(--color-white)] disabled:cursor-wait disabled:opacity-65"
+                }
               >
                 <RefreshCw
                   size={12}
-                  className={isLoading ? "animate-spin" : ""}
+                  className={isLoading ? "motion-safe:animate-spin" : ""}
                   aria-hidden="true"
                 />
                 <span>Refresh</span>
@@ -180,10 +207,16 @@ export default function PublicStatusPage() {
 
           <IncidentReportForm services={data?.services ?? []} />
         </div>
-      </main>
+      </ScrollRevealMain>
 
       <footer className="border-t border-[rgba(52,58,54,0.2)] bg-[var(--color-paper)]">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8">
+        <div
+          className={
+            "mx-auto flex max-w-[1280px] flex-wrap items-center justify-between " +
+            "gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase " +
+            "tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
+          }
+        >
           <span>TRIASE // PUBLIC STATUS CONSOLE</span>
           <span>LIVE SERVICE STATUS</span>
         </div>
