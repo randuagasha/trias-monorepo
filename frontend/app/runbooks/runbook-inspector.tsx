@@ -30,7 +30,7 @@ export function RunbookInspector({ runbook, headingRef, onBack }: {
   onBack: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
-  const serviceLabel = runbook.serviceName ?? runbook.serviceSlug ?? "Buka registry layanan";
+  const serviceLabel = runbook.serviceName ?? runbook.serviceSlug ?? "Open Service Registry";
 
   async function copyResolution() {
     try {
@@ -44,65 +44,64 @@ export function RunbookInspector({ runbook, headingRef, onBack }: {
   return (
     <article className="playbook-reader" aria-labelledby="playbook-title">
       <button className="playbook-button playbook-back" type="button" onClick={onBack}>
-        <ArrowLeft size={15} aria-hidden="true" /> Kembali ke pustaka
+        <ArrowLeft size={15} aria-hidden="true" /> Back to Library
       </button>
       <header className="playbook-overview">
-        <p className="playbook-section-label">01 / Ringkasan</p>
         <h2 id="playbook-title" tabIndex={-1} ref={headingRef}>{runbook.title}</h2>
         <dl className="playbook-facts">
-          <div><dt>ID runbook</dt><dd><code>{runbook.id}</code></dd></div>
+          <div><dt>Runbook ID</dt><dd><code>{runbook.id}</code></dd></div>
           <div>
-            <dt>Layanan</dt>
+            <dt>Related Service</dt>
             <dd>
               {runbook.serviceId ? (
                 <Link href="/services">{serviceLabel}<ArrowUpRight size={12} aria-hidden="true" /></Link>
-              ) : "Belum terkait"}
+              ) : "No related service"}
               {runbook.serviceSlug && runbook.serviceName && <code>{runbook.serviceSlug}</code>}
             </dd>
           </div>
           <div>
-            <dt>Insiden sumber</dt>
+            <dt>Source Incident</dt>
             <dd>{runbook.sourceIncidentId ? (
               <Link href={`/incidents/${runbook.sourceIncidentId}`}>
-                {runbook.sourceIncidentCode ?? "Buka insiden"}<ArrowUpRight size={12} aria-hidden="true" />
+                {runbook.sourceIncidentCode ?? "Open Incident"}<ArrowUpRight size={12} aria-hidden="true" />
               </Link>
-            ) : "Belum terkait"}</dd>
+            ) : "No source incident"}</dd>
           </div>
           <div>
-            <dt>Diarsipkan</dt>
+            <dt>Archived</dt>
             <dd><time dateTime={new Date(runbook.createdAt).toJSON() ?? undefined}>{formatTimestamp(runbook.createdAt)}</time></dd>
           </div>
         </dl>
         {runbook.resolutionSteps.trim() && <a className="playbook-jump" href="#playbook-resolution">
-          <ArrowDown size={15} aria-hidden="true" /> Langsung ke resolusi
+          <ArrowDown size={15} aria-hidden="true" /> Jump to Resolution
         </a>}
       </header>
       <section className="playbook-section" aria-labelledby="playbook-symptoms">
         <p className="playbook-section-label">02</p>
-        <div><h3 id="playbook-symptoms">Gejala</h3><p>{runbook.symptomPattern}</p></div>
+        <div><h3 id="playbook-symptoms">Symptoms</h3><p>{runbook.symptomPattern}</p></div>
       </section>
       <section className="playbook-section" aria-labelledby="playbook-cause">
         <p className="playbook-section-label">03</p>
-        <div><h3 id="playbook-cause">Akar masalah</h3><p>{runbook.rootCauseSummary}</p></div>
+        <div><h3 id="playbook-cause">Root Cause</h3><p>{runbook.rootCauseSummary}</p></div>
       </section>
       <section className="playbook-resolution playbook-section" aria-labelledby="playbook-resolution">
         <p className="playbook-section-label">04</p>
         <div>
           <div className="playbook-resolution-heading">
-            <h3 id="playbook-resolution" tabIndex={-1}>Resolusi</h3>
+            <h3 id="playbook-resolution" tabIndex={-1}>Resolution</h3>
             {runbook.resolutionSteps.trim() && (
               <button className="playbook-button" type="button" onClick={copyResolution}>
                 {copyStatus === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                {copyStatus === "copied" ? "Resolusi disalin" : "Salin resolusi"}
+                {copyStatus === "copied" ? "Resolution Copied" : "Copy Resolution"}
               </button>
             )}
           </div>
           <p role="status" className={copyStatus === "error" ? "playbook-copy-error" : "sr-only"}>
-            {copyStatus === "copied" ? "Teks resolusi disalin." : copyStatus === "error" ? "Tidak dapat menyalin. Pilih dan salin teks di bawah secara manual." : ""}
+            {copyStatus === "copied" ? "Resolution text copied." : copyStatus === "error" ? "Could not copy the resolution. Select and copy the text below." : ""}
           </p>
           {runbook.resolutionSteps.trim()
             ? <ResolutionText text={runbook.resolutionSteps} />
-            : <p>Belum ada resolusi tercatat.</p>}
+            : <p>No resolution recorded.</p>}
         </div>
       </section>
     </article>
