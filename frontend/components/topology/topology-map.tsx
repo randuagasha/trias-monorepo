@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -21,12 +20,12 @@ import { useReducedMotionPreference } from "@/lib/use-reduced-motion-preference"
 import { HEALTH_LABEL, type ServiceGroup, type TopologySelection } from "./topology-data";
 import {
   graphBounds,
-  INCIDENT_RADIUS,
   layoutTopology,
   relationshipPath,
   type GraphBounds,
   type Point,
 } from "./topology-layout";
+import { TopologyConnections, type TopologyEdge } from "./topology-connections";
 import { IncidentNode, TopologyNode, type NodeEmphasis } from "./topology-node";
 
 const DRAG_THRESHOLD = 6;
@@ -89,29 +88,29 @@ export function TopologyMap({
   const [view, setView] = useState(DEFAULT_VIEW);
   const [dragging, setDragging] = useState(false);
   const reduceMotion = useReducedMotionPreference();
-  const arrow = useId();
+  const [preview, setPreview] = useState<TopologySelection | null>(null);
   const clusters = useMemo(() => layoutTopology(layoutGroups), [layoutGroups]);
-  const graph = useMemo(
-    () =>
-      groups.flatMap((group) => {
-        const cluster = clusters.get(group.service.id);
-        if (!cluster) return [];
+  const graph = useMemo(() => {
+    const byService = new Map(groups.map((group) => [group.service.id, group]));
+    return Array.from(clusters, ([id, cluster]) => ({ group: byService.get(id), cluster })).flatMap(
+      ({ group, cluster }) => {
+        if (!group) return [];
         return [
           {
             group,
             cluster,
-            incidents: group.incidents.flatMap((incident, index) => {
-              const point = cluster.incidents.get(incident.id);
-              return point
+            incidents: group.incidents.flatMap((incident) => {
+              const node = cluster.incidents.get(incident.id);
+              return node
                 ? [
                     {
                       incident,
-                      point,
+                      ...node,
                       path: relationshipPath(
-                        point,
+                        node,
                         cluster.service,
                         cluster.radius,
-                        index % 2 ? 1 : -1,
+                        node.point.x < cluster.service.x ? -1 : 1,
                       ),
                     },
                   ]
@@ -119,9 +118,9 @@ export function TopologyMap({
             }),
           },
         ];
-      }),
-    [clusters, groups],
-  );
+      },
+    );
+  }, [clusters, groups]);
   const nodes = useMemo(
     () =>
       graph.flatMap(({ group, cluster, incidents }) => [
@@ -131,19 +130,23 @@ export function TopologyMap({
           serviceId: group.service.id,
           point: cluster.service,
           radius: cluster.radius,
+          labelWidth: cluster.labelWidth,
         },
-        ...incidents.map(({ incident, point }) => ({
+        ...incidents.map(({ incident, point, radius, labelWidth }) => ({
           id: incident.id,
           kind: "incident",
           serviceId: group.service.id,
           point,
-          radius: INCIDENT_RADIUS,
+          radius,
+          labelWidth,
         })),
       ]),
     [graph],
   );
   const bounds = useMemo(() => graphBounds(nodes), [nodes]);
   const selected = nodes.find(({ id, kind }) => selection?.id === id && selection.kind === kind);
+  const hovered = nodes.find(({ id, kind }) => preview?.id === id && preview.kind === kind);
+  const hasFocus = Boolean(selected || hovered);
   const selectionKey = selected ? `${selected.kind}:${selected.id}` : null;
   const neighborhood = useMemo(
     () =>
@@ -267,7 +270,7 @@ export function TopologyMap({
     }
 
     // Keep the current view unless the selection needs to be brought into frame.
-    const padding = Math.min(48, view.width * .1, view.height * .1);
+    const padding = Math.min(48, view.width * 0.1, view.height * 0.1);
     const nextX = Math.min(
       view.width - padding - neighborhood.right * zoom,
       Math.max(padding - neighborhood.left * zoom, x),
@@ -356,6 +359,8 @@ export function TopologyMap({
       if (Math.hypot(x, y) < DRAG_THRESHOLD) return;
       start.moved = true;
       tween.current?.kill();
+      tween.current = null;
+      setPreview(null);
       start.camera = { ...camera.current };
       ignoreClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -422,6 +427,34 @@ export function TopologyMap({
     else return;
     event.preventDefault();
   }
+
+  function explore(kind: TopologySelection["kind"], id: string, active: boolean) {
+    if (drag.current?.moved) return;
+    setPreview((current) => {
+      if (current?.kind === kind && current.id === id) return active ? current : null;
+      return active ? { kind, id } : current;
+    });
+  }
+
+  const edges: TopologyEdge[] = graph.flatMap(({ group, incidents }) =>
+    incidents.map(({ incident, path }) => {
+      const related = [selected, hovered].some((node) =>
+        node?.kind === "service" ? node.id === group.service.id : node?.id === incident.id,
+      );
+      const active = incident.status !== "RESOLVED" && incident.status !== "REJECTED";
+      return {
+        id: incident.id,
+        path,
+        emphasis: related ? "related" : hasFocus || category === "service" ? "muted" : "normal",
+        tone:
+          active && incident.severity === "P0"
+            ? "critical"
+            : active && incident.severity === "P1"
+              ? "warning"
+              : "neutral",
+      };
+    }),
+  );
 
   return (
     <section className="topology-map" aria-labelledby="topology-map-heading">
@@ -503,50 +536,14 @@ export function TopologyMap({
           <div className="topology-map-state">{fallback}</div>
         ) : (
           <div ref={board} className="topology-board">
-            <svg className="topology-edges" aria-hidden="true" width="1" height="1">
-              <defs>
-                <marker
-                  id={arrow}
-                  viewBox="0 0 8 8"
-                  refX="7"
-                  refY="4"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto"
-                  markerUnits="userSpaceOnUse"
-                >
-                  <path d="M1 1 L7 4 L1 7" fill="none" stroke="context-stroke" strokeWidth="1.2" />
-                </marker>
-              </defs>
-              {graph.flatMap(({ group, incidents }) =>
-                incidents.map(({ incident, path }) => {
-                  const related =
-                    selected?.kind === "service"
-                      ? selected.id === group.service.id
-                      : selected?.id === incident.id;
-                  return (
-                    <path
-                      key={incident.id}
-                      className="topology-edge"
-                      d={path}
-                      markerEnd={`url(#${arrow})`}
-                      data-incident-link={incident.id}
-                      data-emphasis={
-                        related
-                          ? "related"
-                          : selected || category === "service"
-                            ? "muted"
-                            : "normal"
-                      }
-                    />
-                  );
-                }),
-              )}
-            </svg>
+            <TopologyConnections edges={edges} reduceMotion={reduceMotion} />
             {graph.map(({ group: { service, totalIncidents }, cluster, incidents }, index) => {
               const serviceSelected = selected?.kind === "service" && selected.id === service.id;
               const relatedService =
-                selected?.kind === "incident" && selected.serviceId === service.id;
+                (hovered?.id === service.id && hovered.kind === "service") ||
+                [selected, hovered].some(
+                  (node) => node?.kind === "incident" && node.serviceId === service.id,
+                );
               const count =
                 totalIncidents === undefined
                   ? "Relasi belum tersedia"
@@ -566,6 +563,7 @@ export function TopologyMap({
                     title={service.name}
                     detail={`${HEALTH_LABEL[service.healthStatus]} · ${service.criticality} · ${count}`}
                     tone={service.healthStatus}
+                    primary={cluster.primary}
                     affected={incidents.some(
                       ({ incident }) =>
                         incident.status !== "RESOLVED" && incident.status !== "REJECTED",
@@ -573,23 +571,30 @@ export function TopologyMap({
                     emphasis={emphasis(
                       serviceSelected,
                       relatedService,
-                      Boolean(selected) || (category === "incident" && incidents.length === 0),
+                      hasFocus || (category === "incident" && incidents.length === 0),
                     )}
                     position={cluster.service}
                     radius={cluster.radius}
+                    labelWidth={cluster.labelWidth}
                     onSelect={() => onSelect({ kind: "service", id: service.id })}
+                    onExplore={(active) => explore("service", service.id, active)}
                   />
-                  {incidents.map(({ incident, point }) => (
+                  {incidents.map(({ incident, point, radius, labelWidth }) => (
                     <IncidentNode
                       key={incident.id}
                       incident={incident}
                       position={point}
+                      radius={radius}
+                      labelWidth={labelWidth}
                       emphasis={emphasis(
                         selected?.kind === "incident" && selected.id === incident.id,
-                        serviceSelected,
-                        Boolean(selected) || category === "service",
+                        serviceSelected ||
+                          (hovered?.kind === "service" && hovered.id === service.id) ||
+                          hovered?.id === incident.id,
+                        hasFocus || category === "service",
                       )}
                       onSelect={() => onSelect({ kind: "incident", id: incident.id })}
+                      onExplore={(active) => explore("incident", incident.id, active)}
                     />
                   ))}
                 </div>
@@ -601,6 +606,14 @@ export function TopologyMap({
       <footer className="topology-map-footer">
         <span className="topology-edge-key">
           <i aria-hidden="true" /> Insiden → layanan terdampak
+        </span>
+        <span className="topology-incident-key">
+          <span data-level="P0">
+            <i aria-hidden="true" /> P0 aktif
+          </span>
+          <span data-level="P1">
+            <i aria-hidden="true" /> P1 aktif
+          </span>
         </span>
         <span id="topology-map-help">
           Geser untuk menjelajah. Fokuskan kanvas lalu gulir untuk zoom.

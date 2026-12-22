@@ -14,9 +14,12 @@ interface NodeProps {
   tone: string;
   emphasis: NodeEmphasis;
   affected?: boolean;
+  primary?: boolean;
   position?: Point;
   radius?: number;
+  labelWidth: number;
   onSelect: () => void;
+  onExplore: (active: boolean) => void;
 }
 
 export function TopologyNode({
@@ -28,9 +31,12 @@ export function TopologyNode({
   tone,
   emphasis,
   affected,
+  primary,
   position,
   radius,
+  labelWidth,
   onSelect,
+  onExplore,
 }: NodeProps) {
   const Icon = kind === "service" ? Server : TriangleAlert;
   const description = `${title} · ${detail}`;
@@ -47,15 +53,25 @@ export function TopologyNode({
       data-emphasis={emphasis}
       data-tone={tone}
       data-affected={affected}
+      data-primary={primary}
       style={
         position &&
         ({
           left: position.x,
           top: position.y,
           "--node-size": radius ? `${radius * 2}px` : undefined,
+          "--node-label-width": `${labelWidth}px`,
         } as CSSProperties)
       }
       onClick={onSelect}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") onExplore(true);
+      }}
+      onPointerLeave={() => onExplore(false)}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) onExplore(true);
+      }}
+      onBlur={() => onExplore(false)}
     >
       <span className="topology-node-face" aria-hidden="true">
         <Icon size={kind === "service" ? 21 : 15} strokeWidth={1.6} />
@@ -72,12 +88,18 @@ export function IncidentNode({
   incident,
   emphasis,
   position,
+  radius,
+  labelWidth,
   onSelect,
+  onExplore,
 }: {
   incident: TopologyIncident;
   emphasis: NodeEmphasis;
-  position?: Point;
+  position: Point;
+  radius: number;
+  labelWidth: number;
   onSelect: () => void;
+  onExplore: (active: boolean) => void;
 }) {
   return (
     <TopologyNode
@@ -89,7 +111,10 @@ export function IncidentNode({
       tone={incident.severity}
       emphasis={emphasis}
       position={position}
+      radius={radius}
+      labelWidth={labelWidth}
       onSelect={onSelect}
+      onExplore={onExplore}
     />
   );
 }

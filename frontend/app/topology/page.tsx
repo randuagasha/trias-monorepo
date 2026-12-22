@@ -64,6 +64,7 @@ function TopologyContent() {
   const [selection, setSelection] = useState<TopologySelection | null>(null);
   const [category, setCategory] = useState<"service" | "incident" | null>(null);
   const [resourcesOpen, setResourcesOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
   const { services, incidents, runbooks, updates } = useTopologyData(
     `${demoResetVersion}:${revision}`,
   );
@@ -143,7 +144,10 @@ function TopologyContent() {
   const refresh = () => setRevision((current) => current + 1);
   const setFilter = <K extends keyof TopologyFilters>(key: K, value: TopologyFilters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
-  const selectNode = (next: TopologySelection) => setSelection(next);
+  const selectNode = (next: TopologySelection) => {
+    setSelection(next);
+    setInspectorOpen(true);
+  };
   const clearSelection = () => setSelection(null);
 
   return (
@@ -289,7 +293,11 @@ function TopologyContent() {
         </AlertBanner>
       )}
 
-      <div className="topology-layout" data-resources-open={resourcesOpen}>
+      <div
+        className="topology-layout"
+        data-resources-open={resourcesOpen}
+        data-inspector-open={inspectorOpen}
+      >
         <TopologyResourcePanel
           groups={groups}
           incidents={visibleIncidents}
@@ -332,12 +340,23 @@ function TopologyContent() {
             }
           />
           {effectiveSelection && (
-            <a className="topology-jump topology-inline-link" href="#topology-inspector">
+            <a
+              className="topology-jump topology-inline-link"
+              href="#topology-inspector"
+              onClick={() => setInspectorOpen(true)}
+            >
               Lihat detail pilihan
             </a>
           )}
         </div>
         <TopologyInspector
+          open={inspectorOpen}
+          onToggle={() => setInspectorOpen((open) => !open)}
+          serviceCount={services.state === "ready" ? groups.length : undefined}
+          linkedIncidents={
+            incidents.state === "ready" ? visibleIncidents.length - unplaced.length : undefined
+          }
+          unplacedCount={incidents.state === "ready" ? unplaced.length : undefined}
           selectedGroup={selectedGroup}
           selectedIncident={selectedIncident}
           affectedService={affectedService}
