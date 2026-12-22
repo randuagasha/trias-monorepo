@@ -1,8 +1,6 @@
 import { useId, type FormEvent } from "react";
 import { Loader2, Plus, Save, X } from "lucide-react";
-import type { ServiceFields, ServiceItem } from "./types";
-
-const CRITICALITIES = ["P0", "P1", "P2", "P3"] as const;
+import { SERVICE_HEALTH_LABEL, SERVICE_PRIORITIES, type ServiceFields, type ServiceItem } from "./types";
 const HEALTH_STATUSES = ["OPERATIONAL", "DEGRADED", "OUTAGE"] as const;
 
 export function ServiceForm({ service, busy, onCancel, onSave }: {
@@ -17,7 +15,7 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const criticality = CRITICALITIES.find((value) => value === form.get("criticality")) ?? "P1";
+    const criticality = SERVICE_PRIORITIES.find((value) => value === form.get("criticality")) ?? "P1";
     const healthStatus = HEALTH_STATUSES.find((value) => value === form.get("healthStatus")) ?? "OPERATIONAL";
     onSave({
       name: String(form.get("name") ?? "").trim(),
@@ -65,13 +63,13 @@ export function ServiceForm({ service, busy, onCancel, onSave }: {
           <label>
             Kritikalitas
             <select name="criticality" defaultValue={service?.criticality ?? "P1"} className="atlas-technical-input">
-              {CRITICALITIES.map((value) => <option key={value}>{value}</option>)}
+              {SERVICE_PRIORITIES.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>
             Status kesehatan
             <select name="healthStatus" defaultValue={service?.healthStatus ?? "OPERATIONAL"} className="atlas-technical-input">
-              {HEALTH_STATUSES.map((value) => <option key={value}>{value}</option>)}
+              {HEALTH_STATUSES.map((value) => <option key={value} value={value}>{SERVICE_HEALTH_LABEL[value]}</option>)}
             </select>
           </label>
         </fieldset>

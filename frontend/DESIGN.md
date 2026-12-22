@@ -425,6 +425,10 @@ Incident Inbox memakai kepala halaman ringkas dengan metrik dari hasil saat ini.
 
 Detail Insiden menempatkan judul, SLA, dan layanan terdampak sebelum ringkasan dan diagnosis awal AI. Tautan bagian hanya muncul untuk konten yang tersedia. Linimasa menampilkan urutan, waktu yang tercatat, dan hasil langkah. Bukti GitHub dan kecocokan runbook memakai label yang menunjukkan sifat temuannya. Persetujuan dan pemulihan memiliki area tersendiri. Pada layar sempit, kolom disusun vertikal dan jejak teknis panjang memakai pembungkusan atau gulir lokal.
 
+## Service Registry
+
+Rute `/services` menampilkan ringkasan inventaris di atas daftar editorial. Identitas, kesehatan, kritikalitas, endpoint, dan konteks insiden memiliki kolom tersendiri. Warna dan tanda lingkaran menghubungkan indikator kesehatan secara visual dengan Topology. Panel detail dapat dibuka oleh kedua peran. Editor registrasi dan perubahan layanan tetap tersedia untuk Tech Lead.
+
 ## Topology
 
 Rute `/topology` menempatkan ringkasan data dan filter di atas kanvas yang dapat digeser dan diperbesar. Layanan tampil sebagai simpul lingkaran berlabel di luar, dengan warna kesehatan dan kode kritikalitas P0–P3. Simpul insiden lebih kecil, bercabang dari layanan yang dirujuk oleh `serviceId`. Layanan tanpa insiden berdiri sendiri. Posisi dihitung dari data lengkap agar simpul yang terlihat tetap di tempatnya saat filter berubah. Pada skala rendah, label sekunder disembunyikan untuk menjaga peta terbaca. Panel inspeksi menampilkan detail dan referensi operasional terkait, di bawah peta pada layar sempit.

@@ -4,10 +4,16 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { ServiceDistribution } from "@/components/services/service-distribution";
 import { ServiceForm } from "@/components/services/service-form";
+import { ServiceInspector } from "@/components/services/service-inspector";
 import { ServiceRow } from "@/components/services/service-row";
-import type { ServiceFields, ServiceItem } from "@/components/services/types";
+import { isActiveIncident, useRegistryContext, type ServiceIncident } from "@/components/services/registry-context";
+import {
+  SERVICE_HEALTH_LABEL, SERVICE_PRIORITIES, type ServiceFields, type ServiceHealthStatus, type ServiceItem,
+} from "@/components/services/types";
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Lock, Plus, RefreshCw, X } from "lucide-react";
+import { AlertCircle, Check, Lock, Network, Plus, RefreshCw, Search, X } from "lucide-react";
+import Link from "next/link";
+import type { IncidentSeverity } from "@/lib/incident-ui";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
@@ -25,7 +31,12 @@ function ServicesRegistryContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const { incidents, runbooks } = useRegistryContext(`${demoResetVersion}:${reloadTick}`);
   const [notice, setNotice] = useState<NoticeBanner | null>(null);
+  const [search, setSearch] = useState("");
+  const [health, setHealth] = useState<"" | ServiceHealthStatus>("");
+  const [priority, setPriority] = useState<"" | IncidentSeverity>("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [createFormVersion, setCreateFormVersion] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
@@ -46,16 +57,16 @@ function ServicesRegistryContent() {
 
         if (response.error || !response.data?.items) {
           setLoadError(
-            extractApiError(response.error, "Could not load the service registry."),
+            extractApiError(response.error, "Registry layanan tidak dapat dimuat."),
           );
           return;
         }
 
         setLoadError(null);
-        setItems(response.data.items as ServiceItem[]);
+        setItems(response.data.items);
       } catch {
         if (active) {
-          setLoadError("Could not reach the TRIASE server.");
+          setLoadError("Server TRIASE tidak dapat dihubungi.");
         }
       } finally {
         if (active) {
@@ -82,21 +93,21 @@ function ServicesRegistryContent() {
     const { name: trimmedName, endpointPath: trimmedEndpoint, description: trimmedDesc } = fields;
 
     if (trimmedSlug.length < 2) {
-      setNotice({ tone: "error", message: "The service slug must be at least 2 characters." });
+      setNotice({ tone: "error", message: "Slug layanan harus berisi minimal 2 karakter." });
       return;
     }
     if (trimmedName.length < 2) {
-      setNotice({ tone: "error", message: "The service name must be at least 2 characters." });
+      setNotice({ tone: "error", message: "Nama layanan harus berisi minimal 2 karakter." });
       return;
     }
     if (!trimmedEndpoint) {
-      setNotice({ tone: "error", message: "Enter an endpoint path." });
+      setNotice({ tone: "error", message: "Isi alamat endpoint." });
       return;
     }
     if (trimmedDesc.length < 2) {
       setNotice({
         tone: "error",
-        message: "The description must be at least 2 characters.",
+        message: "Deskripsi harus berisi minimal 2 karakter.",
       });
       return;
     }
@@ -118,7 +129,7 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            `A service with slug "${trimmedSlug}" already exists.`,
+            `Slug "${trimmedSlug}" sudah terdaftar.`,
           ),
         });
         return;
@@ -129,7 +140,7 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Could not add the service.",
+            "Layanan tidak dapat ditambahkan.",
           ),
         });
         return;
@@ -139,13 +150,13 @@ function ServicesRegistryContent() {
       setCreateOpen(false);
       setNotice({
         tone: "success",
-        message: `Service "${response.data.item.name}" (${response.data.item.slug}) was added to the registry.`,
+        message: `Layanan "${response.data.item.name}" (${response.data.item.slug}) ditambahkan ke registry.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {
       setNotice({
         tone: "error",
-        message: "Could not reach the server to add the service.",
+        message: "Server tidak dapat dihubungi untuk menambah layanan.",
       });
     } finally {
       setIsCreating(false);
@@ -168,7 +179,7 @@ function ServicesRegistryContent() {
     if (trimmedName.length < 2 || !trimmedEndpoint || trimmedDesc.length < 2) {
       setNotice({
         tone: "error",
-        message: "Enter a name and description of at least 2 characters and an endpoint path.",
+        message: "Isi nama dan deskripsi dengan minimal 2 karakter serta alamat endpoint.",
       });
       return;
     }
@@ -187,7 +198,7 @@ function ServicesRegistryContent() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Could not update the service.",
+            "Layanan tidak dapat diperbarui.",
           ),
         });
         return;
@@ -196,33 +207,43 @@ function ServicesRegistryContent() {
       setEditingId(null);
       setNotice({
         tone: "success",
-        message: `Service "${response.data.item.name}" was updated.`,
+        message: `Layanan "${response.data.item.name}" diperbarui.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {
       setNotice({
         tone: "error",
-        message: "Could not reach the server to update the service.",
+        message: "Server tidak dapat dihubungi untuk memperbarui layanan.",
       });
     } finally {
       setIsSavingEdit(false);
     }
   };
 
-  const p0Count = items.filter((item) => item.criticality === "P0").length;
-  const degradedOrOutageCount = items.filter(
-    (item) => item.healthStatus !== "OPERATIONAL",
-  ).length;
+  const query = search.trim().toLocaleLowerCase("id");
+  const hasFilters = Boolean(query || health || priority);
+  const visibleItems = items.filter((item) =>
+    (!health || item.healthStatus === health) &&
+    (!priority || item.criticality === priority) &&
+    [item.name, item.slug, item.endpointPath].some((value) => value.toLocaleLowerCase("id").includes(query)),
+  );
+  const byService = new Map<string, ServiceIncident[]>();
+  for (const incident of incidents ?? []) {
+    if (!incident.serviceId) continue;
+    const matched = byService.get(incident.serviceId);
+    if (matched) matched.push(incident);
+    else byService.set(incident.serviceId, [incident]);
+  }
 
-  const selectedService = isTechLead && !isLoading
-    ? items.find((item) => item.id === editingId)
-    : undefined;
+  const selectedService = items.find((item) => item.id === selectedId);
+  const isEditingSelected = isTechLead && Boolean(selectedService && editingId === selectedService.id);
   const countsPending = isLoading || (loadError !== null && items.length === 0);
   const createTrigger = useRef<HTMLButtonElement>(null);
   const createPanel = useRef<HTMLElement>(null);
   const inspector = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const previousCreateOpen = useRef(false);
-  const previousEdit = useRef<string | null>(null);
+  const previousSelection = useRef<string | null>(null);
 
   useEffect(() => {
     if (createOpen) {
@@ -234,66 +255,79 @@ function ServicesRegistryContent() {
   }, [createOpen]);
 
   useEffect(() => {
-    if (editingId) {
-      inspector.current?.focus();
-    } else if (previousEdit.current) {
-      document.getElementById(`atlas-edit-${previousEdit.current}`)?.focus();
+    if (selectedId) {
+      const panel = inspector.current;
+      if (panel) {
+        panel.focus({ preventScroll: true });
+        const { top } = panel.getBoundingClientRect();
+        if (top < 0 || top > window.innerHeight - 64) panel.scrollIntoView({ block: "start" });
+      }
+    } else if (previousSelection.current) {
+      (document.getElementById(`atlas-service-${previousSelection.current}`) ?? searchInput.current)?.focus();
     }
-    previousEdit.current = editingId;
-  }, [editingId]);
+    previousSelection.current = selectedId;
+  }, [selectedId, editingId]);
+
+  const selectService = (id: string | null) => {
+    if (isSavingEdit) return;
+    setEditingId(null);
+    setSelectedId(id);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setHealth("");
+    setPriority("");
+  };
 
   return (
     <div className="service-atlas">
       <header className="atlas-masthead">
         <div className="atlas-intro">
-          <h1>Service Atlas <span>/ 02</span></h1>
-          <p>Inventaris layanan produksi untuk meninjau kritikalitas, kesehatan, dan endpoint saat investigasi.</p>
-          <div className="atlas-actions">
-            <button type="button" onClick={handleRefresh} disabled={isLoading} className="atlas-button">
-              <RefreshCw size={15} className={isLoading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
-              Muat ulang
-            </button>
-            {isTechLead && (
-              <button
-                ref={createTrigger}
-                type="button"
-                onClick={() => {
-                  setCreateOpen((prev) => !prev);
-                  setNotice(null);
-                }}
-                aria-expanded={createOpen}
-                aria-controls="atlas-create"
-                className="atlas-button atlas-button-primary"
-              >
-                {createOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-                {createOpen ? "Tutup formulir" : "Tambah layanan"}
-              </button>
-            )}
-          </div>
+          <h1>Services</h1>
+          <p>Temukan layanan terdaftar dan tinjau kesehatan, endpoint, serta insiden terkait.</p>
         </div>
-
-        <dl className="atlas-summary" aria-label="Ringkasan inventaris">
-          <div className="atlas-total">
-            <dt>Total layanan</dt>
-            <dd>{countsPending ? "—" : items.length}</dd>
-          </div>
-          <div>
-            <dt>Kritikalitas P0</dt>
-            <dd>{countsPending ? "—" : p0Count}</dd>
-          </div>
-          <div>
-            <dt>Mengalami gangguan</dt>
-            <dd>{countsPending ? "—" : degradedOrOutageCount}</dd>
-          </div>
-        </dl>
+        <div className="atlas-actions">
+          <Link href="/topology" className="atlas-button">
+            <Network size={15} aria-hidden="true" /> Buka Topology
+          </Link>
+          <button type="button" onClick={handleRefresh} disabled={isLoading} className="atlas-button">
+            <RefreshCw size={15} className={isLoading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+            Muat ulang
+          </button>
+          {isTechLead && (
+            <button
+              ref={createTrigger}
+              type="button"
+              disabled={isCreating}
+              onClick={() => {
+                setCreateOpen((prev) => !prev);
+                setNotice(null);
+              }}
+              aria-expanded={createOpen}
+              aria-controls="atlas-create"
+              className="atlas-button atlas-button-primary"
+            >
+              {createOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+              {createOpen ? "Tutup formulir" : "Tambah layanan"}
+            </button>
+          )}
+        </div>
       </header>
 
-      <ServiceDistribution services={items} pending={countsPending} />
+      <ServiceDistribution services={items} pending={countsPending}
+        associated={incidents ? items.filter((item) => byService.has(item.id)).length : undefined} />
 
       {!isTechLead && (
-        <p className="atlas-notice atlas-readonly">
-          <Lock size={15} aria-hidden="true" />
-          Mode baca. Hanya Tech Lead yang dapat menambah atau mengedit layanan.
+        <p className="atlas-readonly">
+          <Lock size={13} aria-hidden="true" />
+          Akses baca · Perubahan registry memerlukan peran Tech Lead.
+        </p>
+      )}
+
+      {incidents === null && items.length > 0 && (
+        <p className="atlas-readonly" role="status">
+          <AlertCircle size={13} aria-hidden="true" /> Data insiden tidak dapat dimuat. Layanan tetap tersedia untuk ditinjau.
         </p>
       )}
 
@@ -309,15 +343,44 @@ function ServicesRegistryContent() {
 
       {isTechLead && (
         <section id="atlas-create" ref={createPanel} tabIndex={-1} aria-label="Tambah layanan" hidden={!createOpen} className="atlas-editor atlas-create">
-          <ServiceForm key={createFormVersion} busy={isCreating} onSave={handleCreateSubmit} onCancel={() => setCreateOpen(false)} />
+          <ServiceForm key={createFormVersion} busy={isCreating} onSave={handleCreateSubmit} onCancel={() => {
+            setCreateOpen(false);
+            setNotice(null);
+          }} />
         </section>
       )}
 
-      <div className="atlas-inventory" data-editing={Boolean(selectedService)}>
+      <section className="atlas-filters" aria-label="Filter registry layanan">
+        <label className="atlas-filter atlas-search">
+          <span>Cari layanan</span>
+          <span className="atlas-search-field">
+            <Search size={16} aria-hidden="true" />
+            <input ref={searchInput} type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nama, slug, atau endpoint" />
+          </span>
+        </label>
+        <label className="atlas-filter">
+          <span>Kesehatan</span>
+          <select value={health} data-filtered={Boolean(health)} onChange={(event) => setHealth(event.target.value as typeof health)}>
+            <option value="">Semua status</option>
+            {Object.entries(SERVICE_HEALTH_LABEL).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="atlas-filter">
+          <span>Kritikalitas</span>
+          <select value={priority} data-filtered={Boolean(priority)} onChange={(event) => setPriority(event.target.value as typeof priority)}>
+            <option value="">Semua tingkat</option>
+            {SERVICE_PRIORITIES.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        {hasFilters && <button type="button" className="atlas-button" onClick={clearFilters}>Reset filter</button>}
+      </section>
+
+      <div className="atlas-inventory" data-inspecting={Boolean(selectedService)}>
         <section className="atlas-register" aria-labelledby="atlas-register-title" aria-busy={isLoading}>
           <div className="atlas-register-heading">
-            <h2 id="atlas-register-title">Register layanan</h2>
-            {!countsPending && <span className="atlas-kicker">{items.length} entri</span>}
+            <h2 id="atlas-register-title">Registry layanan</h2>
+            {!countsPending && <span role="status" className="atlas-kicker">{visibleItems.length} dari {items.length} layanan</span>}
           </div>
 
           {loadError && (
@@ -325,7 +388,7 @@ function ServicesRegistryContent() {
               <button type="button" onClick={handleRefresh} className="atlas-button">
                 Coba lagi
               </button>
-            }>{loadError}</AlertBanner>
+            }>{loadError}{items.length > 0 ? " Daftar menampilkan hasil pemuatan sebelumnya." : ""}</AlertBanner>
           )}
 
           {isLoading ? (
@@ -337,36 +400,49 @@ function ServicesRegistryContent() {
                 {isTechLead && <p>Gunakan Tambah layanan untuk membuat entri pertama.</p>}
               </div>
             )
+          ) : visibleItems.length === 0 ? (
+            <div className="atlas-empty">
+              <p>Tidak ada layanan yang cocok.</p>
+              <p>Ubah kata kunci atau kosongkan filter untuk memperluas hasil.</p>
+              <button type="button" className="atlas-button" onClick={clearFilters}>Reset pencarian dan filter</button>
+            </div>
           ) : (
             <>
               <div className="atlas-register-columns" aria-hidden="true">
-                <span>Indeks</span><span>Identitas layanan</span><span>Status operasional</span>
+                <span>Layanan</span><span>Kesehatan / P</span><span>Endpoint / Pembaruan</span><span>Insiden</span>
               </div>
-              <ol className="atlas-rows">
-                {items.map((service, index) => (
-                  <ServiceRow
-                    key={service.id}
-                    service={service}
-                    index={index}
-                    isTechLead={isTechLead}
-                    selected={editingId === service.id}
-                    onEdit={() => startEditing(service)}
-                  />
-                ))}
-              </ol>
+              <ul className="atlas-rows" role="list">
+                {visibleItems.map((service) => {
+                  const related = byService.get(service.id) ?? [];
+                  return (
+                    <ServiceRow key={service.id} service={service}
+                      incidentCount={incidents ? related.length : undefined}
+                      activeCount={incidents ? related.filter(isActiveIncident).length : undefined}
+                      selected={selectedId === service.id}
+                      onSelect={() => selectService(selectedId === service.id ? null : service.id)} />
+                  );
+                })}
+              </ul>
             </>
           )}
         </section>
 
         {selectedService && (
-          <aside id="atlas-service-inspector" ref={inspector} tabIndex={-1} aria-label="Editor layanan" className="atlas-editor atlas-inspector">
-            <ServiceForm
-              key={selectedService.id}
-              service={selectedService}
-              busy={isSavingEdit}
-              onSave={(fields) => handleEditSubmit(fields, selectedService.id)}
-              onCancel={() => setEditingId(null)}
-            />
+          <aside id="atlas-service-inspector" ref={inspector} tabIndex={-1}
+            aria-label={isEditingSelected ? "Editor layanan" : "Detail layanan"} className="atlas-editor atlas-inspector">
+            {isEditingSelected ? (
+              <ServiceForm key={selectedService.id} service={selectedService} busy={isSavingEdit}
+                onSave={(fields) => handleEditSubmit(fields, selectedService.id)} onCancel={() => {
+                  setEditingId(null);
+                  setNotice(null);
+                }} />
+            ) : (
+              <ServiceInspector service={selectedService}
+                incidents={incidents ? byService.get(selectedService.id) ?? [] : incidents}
+                runbooks={runbooks?.filter((runbook) => runbook.serviceId === selectedService.id) ?? runbooks}
+                onClose={() => selectService(null)}
+                onEdit={isTechLead ? () => startEditing(selectedService) : undefined} />
+            )}
           </aside>
         )}
       </div>

@@ -1,274 +1,173 @@
 "use client";
 
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, BookOpen, Clock, RefreshCw, Search, Server, X } from "lucide-react";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
+import { ChevronRight, RefreshCw, Search, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { RunbookInspector, type Runbook } from "./runbook-inspector";
 
-interface RunbookItem {
-  id: string;
-  title: string;
-  serviceId: string | null;
-  serviceSlug: string | null;
-  serviceName: string | null;
-  symptomPattern: string;
-  rootCauseSummary: string;
-  resolutionSteps: string;
-  sourceIncidentId: string | null;
-  sourceIncidentCode: string | null;
-  createdAt: string | Date;
+type ArchiveResult = { key: string } & ({ items: Runbook[] } | { error: string });
+
+function HighlightedTitle({ title, query }: { title: string; query: string }) {
+  const index = query ? title.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if (index < 0) return title;
+  return <>{title.slice(0, index)}<mark>{title.slice(index, index + query.length)}</mark>{title.slice(index + query.length)}</>;
 }
 
 function RunbooksArchiveContent() {
   const { demoResetVersion } = useWorkspaceAuth();
-
-  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
-  const [items, setItems] = useState<RunbookItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [reloadTick, setReloadTick] = useState(0);
+  const [reload, setReload] = useState(0);
+  const [result, setResult] = useState<ArchiveResult>();
+  const [selectedId, setSelectedId] = useState<string>();
+  const [reading, setReading] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const readerHeading = useRef<HTMLHeadingElement>(null);
+  const libraryFocus = useRef<string | undefined>(undefined);
+  const searchTerm = search.trim();
+  const requestKey = JSON.stringify([demoResetVersion, reload, appliedQuery]);
+
+  useEffect(() => {
+    if (searchTerm === appliedQuery) return;
+    const timer = window.setTimeout(() => setAppliedQuery(searchTerm), 280);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, appliedQuery]);
 
   useEffect(() => {
     let active = true;
 
-    async function fetchRunbooks() {
+    async function load() {
       try {
         const response = await api.api.runbooks.get({
           headers: getAuthHeaders(),
           query: appliedQuery ? { q: appliedQuery } : {},
         });
-
         if (!active) return;
-
-        if (response.error || !response.data?.items) {
-          setLoadError(
-            extractApiError(
-              response.error,
-              "Could not load runbooks.",
-            ),
-          );
-          return;
-        }
-
-        setLoadError(null);
-        setItems(response.data.items as RunbookItem[]);
+        setResult(response.error || !response.data?.items
+          ? { key: requestKey, error: extractApiError(response.error, "Pustaka runbook tidak dapat dimuat.") }
+          : { key: requestKey, items: response.data.items });
       } catch {
-        if (active) {
-          setLoadError("Could not reach the TRIASE server.");
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
+        if (active) setResult({ key: requestKey, error: "Server TRIASE tidak dapat dihubungi." });
       }
     }
 
-    void fetchRunbooks();
-    return () => {
-      active = false;
-    };
-  }, [appliedQuery, demoResetVersion, reloadTick]);
+    void load();
+    return () => { active = false; };
+  }, [appliedQuery, requestKey]);
 
-  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const current = searchTerm === appliedQuery && result?.key === requestKey ? result : undefined;
+  const items = current && "items" in current ? current.items : [];
+  const selected = items.find(({ id }) => id === selectedId) ?? items[0];
+  const activeId = selected?.id;
+  const hasError = current && "error" in current;
+  const isLoading = !current;
+
+  useEffect(() => {
+    if (reading) {
+      const heading = readerHeading.current;
+      const back = heading?.closest(".playbook-reader")?.querySelector(".playbook-back");
+      if (back?.getClientRects().length) heading?.focus();
+    } else if (libraryFocus.current) {
+      (document.getElementById("runbook-entry-" + libraryFocus.current) ?? searchInput.current)?.focus();
+      libraryFocus.current = undefined;
+    }
+  }, [reading, activeId]);
+
+  function clearSearch() {
+    setSearch("");
+    setAppliedQuery("");
+    setReading(false);
+    searchInput.current?.focus();
+  }
+
+  function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = searchInput.trim();
-    setIsLoading(true);
-    setLoadError(null);
-    if (trimmed === appliedQuery) {
-      setReloadTick((prev) => prev + 1);
-    } else {
-      setAppliedQuery(trimmed);
-    }
-  };
+    setAppliedQuery(searchTerm);
+  }
 
-  const handleResetSearch = () => {
-    setSearchInput("");
-    setIsLoading(true);
-    setLoadError(null);
-    if (appliedQuery === "") {
-      setReloadTick((prev) => prev + 1);
-    } else {
-      setAppliedQuery("");
-    }
-  };
-
-  const handleRefresh = () => {
-    setIsLoading(true);
-    setLoadError(null);
-    setReloadTick((prev) => prev + 1);
-  };
+  function refresh() {
+    setAppliedQuery(searchTerm);
+    setReload((value) => value + 1);
+  }
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Runbooks" description="Find symptoms, root causes, and verified resolutions.">
-        <form
-          onSubmit={handleSearchSubmit}
-          className="flex flex-col gap-2 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-3.5"
-        >
-          <label
-            htmlFor="runbook-search-input"
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]"
-          >
-            Search runbooks
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <div className="flex min-w-0 flex-1 items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] focus-within:bg-[var(--color-white)]">
-              <span
-                className="grid h-10 w-9 shrink-0 place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
-                aria-hidden="true"
-              >
-                <Search size={14} />
-              </span>
-              <input
-                id="runbook-search-input"
-                type="search"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search symptoms, connection pools, or retries…"
-                className="h-10 min-w-0 flex-1 border-0 bg-transparent px-3 text-xs font-medium outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-4 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] hover:bg-[var(--color-powder-blue)]"
-            >
-              <Search size={12} aria-hidden="true" />
-              <span>Search</span>
-            </button>
-
-            {(appliedQuery || searchInput) && (
-              <button
-                type="button"
-                onClick={handleResetSearch}
-                className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
-              >
-                <X size={12} aria-hidden="true" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
-        </form>
-      </PageHeader>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
-        <span>
-          Showing {items.length} {items.length === 1 ? "runbook" : "runbooks"}
-          {appliedQuery ? ` matching "${appliedQuery}"` : ""}
-        </span>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isLoading}
-          className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] px-3 hover:bg-[var(--color-sage)] disabled:cursor-wait disabled:opacity-65"
-        >
-          <RefreshCw
-            size={11}
-            className={isLoading ? "animate-spin" : ""}
-            aria-hidden="true"
-          />
-          <span>Refresh</span>
+    <div className="playbooks">
+      <header className="playbook-header">
+        <div>
+          <p className="playbook-section-label">RUNBOOKS / KNOWLEDGE</p>
+          <h1>Operational Playbooks</h1>
+          <p className="playbook-subtitle">Temukan gejala, akar masalah, dan panduan pemulihan dari resolusi insiden yang diarsipkan.</p>
+        </div>
+        <button className="playbook-button" type="button" onClick={refresh} disabled={isLoading}>
+          <RefreshCw size={15} aria-hidden="true" /> Muat ulang
         </button>
-      </div>
+      </header>
 
-      {loadError && (
-        <AlertBanner action={
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="min-h-8 cursor-pointer rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono text-[10px] font-bold uppercase"
-          >
-            Retry
-          </button>
-        }>{loadError}</AlertBanner>
-      )}
+      <form className="playbook-toolbar" role="search" onSubmit={applySearch}>
+        <label>
+          <span className="playbook-section-label">Cari runbook</span>
+          <span className="playbook-search-field">
+            <Search size={17} aria-hidden="true" />
+            <input ref={searchInput} type="search" value={search} placeholder="Judul, gejala, akar masalah, atau resolusi"
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setReading(false);
+              }} />
+            {search && <button type="button" onClick={clearSearch} aria-label="Hapus pencarian"><X size={17} aria-hidden="true" /></button>}
+          </span>
+        </label>
+        <p role="status" className="playbook-result-count">
+          {isLoading ? searchTerm ? "Mencari runbook…" : "Memuat pustaka…" : hasError
+            ? "Pustaka belum tersedia" : searchTerm ? items.length + " hasil pencarian" : items.length + " runbook"}
+        </p>
+      </form>
 
-      {isLoading ? (
-        <LoadingSkeleton />
-      ) : items.length === 0 ? (
-        <EmptyState title="No runbooks found">
-          {appliedQuery ? 'Try a different search or reset the filter.' : 'Runbooks appear here when a Tech Lead archives an incident resolution.'}
-          {appliedQuery && <button type="button" onClick={handleResetSearch} className="ml-2 underline">Clear search</button>}
+      {hasError ? (
+        <AlertBanner action={<button className="playbook-button" type="button" onClick={refresh}>Coba lagi</button>}>
+          {current.error}
+        </AlertBanner>
+      ) : isLoading ? (
+        <LoadingSkeleton label="Memuat pustaka runbook" />
+      ) : !selected ? (
+        <EmptyState title={searchTerm ? "Tidak ada hasil yang cocok" : "Belum ada runbook di pustaka"}>
+          {searchTerm ? (
+            <>
+              <p>Ubah kata kunci atau hapus pencarian untuk melihat entri lain.</p>
+              <button className="playbook-button mt-3" type="button" onClick={clearSearch}>Hapus pencarian</button>
+            </>
+          ) : "Runbook muncul setelah Tech Lead mengarsipkan resolusi insiden."}
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-5">
-          {items.map((runbook, idx) => (
-            <article
-              key={runbook.id}
-              className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
-            >
-              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-charcoal)] bg-[var(--color-paper)] px-5 py-4">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-paper)]">
-                      RB-{String(idx + 1).padStart(2, "0")}
+        <div className="playbook-workspace" data-reading={reading}>
+          <section className="playbook-library" aria-labelledby="playbook-library-title">
+            <h2 id="playbook-library-title">Pustaka runbook</h2>
+            <ul role="list">
+              {items.map((book) => (
+                <li key={book.id}>
+                  <button className="playbook-entry" type="button" id={"runbook-entry-" + book.id}
+                    aria-current={activeId === book.id ? "true" : undefined}
+                    onClick={() => { setSelectedId(book.id); setReading(true); }}>
+                    <span className="playbook-entry-id" title={book.id}>…{book.id.slice(-8)}</span>
+                    <strong><HighlightedTitle title={book.title} query={appliedQuery} /></strong>
+                    <span className="playbook-entry-context">
+                      {book.serviceId ? book.serviceName ?? book.serviceSlug ?? "Layanan terhubung" : "Tanpa layanan"}
+                      {book.sourceIncidentId && <span>{book.sourceIncidentCode ?? "Insiden terkait"}</span>}
                     </span>
-                    {(runbook.serviceName || runbook.serviceSlug) && (
-                      <span className="inline-flex items-center gap-1 border border-[var(--color-charcoal)] bg-[var(--color-powder-blue)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-                        <Server size={11} aria-hidden="true" />
-                        <span>{runbook.serviceName ?? runbook.serviceSlug}</span>
-                      </span>
-                    )}
-                    {runbook.sourceIncidentId && runbook.sourceIncidentCode && (
-                      <Link
-                        href={`/incidents/${runbook.sourceIncidentId}`}
-                        className="inline-flex items-center gap-1 border border-[var(--color-charcoal)] bg-[var(--color-sage)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-white)]"
-                      >
-                        <span>Source: {runbook.sourceIncidentCode}</span>
-                        <ArrowUpRight size={11} aria-hidden="true" />
-                      </Link>
-                    )}
-                  </div>
-                  <h2 className="m-0 flex items-center gap-2 font-sans text-lg font-extrabold leading-snug">
-                    <BookOpen size={17} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
-                    <span>{runbook.title}</span>
-                  </h2>
-                </div>
-
-                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                  <Clock size={11} aria-hidden="true" />
-                  <span>{formatTimestamp(runbook.createdAt)}</span>
-                </span>
-              </header>
-
-              <div className="grid grid-cols-1 divide-y divide-[var(--color-charcoal)]/30 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-                <section className="p-4 sm:p-5">
-                  <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]">
-                    Symptoms
-                  </h3>
-                  <p className="m-0 whitespace-pre-line font-mono text-xs leading-relaxed text-[var(--color-charcoal)]">
-                    {runbook.symptomPattern}
-                  </p>
-                </section>
-
-                <section className="p-4 sm:p-5">
-                  <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-muted-on-light)]">
-                    Root cause
-                  </h3>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--color-charcoal)]">
-                    {runbook.rootCauseSummary}
-                  </p>
-                </section>
-
-                <section className="bg-[var(--color-paper)] p-4 sm:p-5">
-                  <h3 className="m-0 mb-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--color-charcoal)]">
-                    Resolution steps
-                  </h3>
-                  <p className="m-0 whitespace-pre-line text-xs font-medium leading-relaxed text-[var(--color-charcoal)]">
-                    {runbook.resolutionSteps}
-                  </p>
-                </section>
-              </div>
-            </article>
-          ))}
+                    <time dateTime={new Date(book.createdAt).toJSON() ?? undefined}>{formatTimestamp(book.createdAt)}</time>
+                    <ChevronRight size={15} className="playbook-entry-arrow" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <RunbookInspector key={selected.id} runbook={selected} headingRef={readerHeading}
+            onBack={() => { libraryFocus.current = selected.id; setReading(false); }} />
         </div>
       )}
     </div>
@@ -276,9 +175,5 @@ function RunbooksArchiveContent() {
 }
 
 export default function RunbooksPage() {
-  return (
-    <WorkspaceShell>
-      <RunbooksArchiveContent />
-    </WorkspaceShell>
-  );
+  return <WorkspaceShell><RunbooksArchiveContent /></WorkspaceShell>;
 }
