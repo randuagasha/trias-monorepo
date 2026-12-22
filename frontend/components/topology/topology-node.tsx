@@ -73,9 +73,20 @@ export function TopologyNode({
       }}
       onBlur={() => onExplore(false)}
     >
-      <span className="topology-node-face" aria-hidden="true">
-        <Icon size={kind === "service" ? 21 : 15} strokeWidth={1.6} />
-        <i />
+      <span className="topology-orb" aria-hidden="true">
+        <span className="topology-node-face">
+          <svg className="topology-orb-optics" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="45.5" className="topology-orb-rim" />
+            <path d="M16 44A35 35 0 0 1 48 15" className="topology-orb-highlight" />
+            <path d="M60 88A40 40 0 0 0 87 64" className="topology-orb-reflection" />
+          </svg>
+          <Icon
+            className="topology-orb-icon"
+            size={kind === "service" ? 23 : 16}
+            strokeWidth={1.55}
+          />
+          <i />
+        </span>
       </span>
       <span className="topology-node-label" aria-hidden="true">
         {label}

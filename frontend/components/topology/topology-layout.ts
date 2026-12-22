@@ -32,6 +32,7 @@ const GAP = 10;
 const PRIORITY = { P0: 0, P1: 1, P2: 2, P3: 3 };
 const SERVICE_RADII = [38, 34, 30, 27];
 const INCIDENT_RADII = [24, 22, 20, 18];
+const PAINT_MARGIN = 10;
 
 function footprint(point: Point, radius: number, label: string, maxWidth: number): Footprint {
   return { point, radius, labelWidth: Math.min(maxWidth, Math.max(40, label.length * 8.4 + 12)) };
@@ -59,7 +60,12 @@ export function graphBounds(nodes: Footprint[]): GraphBounds | undefined {
     top = Math.min(top, bounds.top);
     bottom = Math.max(bottom, bounds.bottom);
   }
-  return { left, right, top, bottom };
+  return {
+    left: left - PAINT_MARGIN,
+    right: right + PAINT_MARGIN,
+    top: top - PAINT_MARGIN,
+    bottom: bottom + PAINT_MARGIN,
+  };
 }
 
 function grid() {
@@ -209,9 +215,10 @@ export function relationshipPath(
     y: incident.point.y + y * (incident.radius + 2),
   };
   const end = { x: service.x - x * (radius + 5), y: service.y - y * (radius + 5) };
-  const curve = Math.min(30, distance * 0.18) * bend;
+  const span = Math.max(0, distance - incident.radius - radius - 7);
+  const curve = Math.min(27, span * 0.24) * bend;
   return `M ${start.x} ${start.y}
-    C ${start.x + dx * 0.23 - y * curve} ${start.y + dy * 0.23 + x * curve},
-      ${end.x - dx * 0.24 - y * curve * 0.65} ${end.y - dy * 0.24 + x * curve * 0.65},
+    C ${start.x + x * span * 0.31 - y * curve} ${start.y + y * span * 0.31 + x * curve},
+      ${end.x - x * span * 0.29 - y * curve * 0.58} ${end.y - y * span * 0.29 + x * curve * 0.58},
       ${end.x} ${end.y}`;
 }

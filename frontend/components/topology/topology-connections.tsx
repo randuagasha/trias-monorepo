@@ -38,12 +38,12 @@ export function TopologyConnections({
     };
   }, [reduceMotion]);
 
-  const animated = new Map<string, number>();
+  const animated = new Set<string>();
   if (!reduceMotion && playing) {
     for (const state of ["related", "normal"]) {
       for (const edge of edges) {
-        if (animated.size >= 10) break;
-        if (edge.emphasis === state) animated.set(edge.id, animated.size);
+        if (animated.size >= 8) break;
+        if (edge.emphasis === state) animated.add(edge.id);
       }
     }
   }
@@ -61,11 +61,17 @@ export function TopologyConnections({
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M1.5 1.5 L7 4 L1.5 6.5" fill="none" stroke="context-stroke" strokeWidth="1.1" />
+          <path
+            d="M1.5 1.5 L7 4 L1.5 6.5"
+            fill="none"
+            stroke="context-stroke"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </marker>
       </defs>
       {edges.map((edge, index) => {
-        const order = animated.get(edge.id);
         return (
           <g
             key={edge.id}
@@ -81,13 +87,13 @@ export function TopologyConnections({
               data-incident-link={edge.id}
               data-emphasis={edge.emphasis}
             />
-            {order !== undefined && (
-              <path className="topology-particle" d="M-4 -2.1 L3 0 L-4 2.1 Z">
+            {animated.has(edge.id) && (
+              <path className="topology-particle" d="M-3.6 -1.8 L3.4 0 L-3.6 1.8 L-2.3 0 Z">
                 <animateMotion
                   path={edge.path}
                   rotate="auto"
-                  begin={`-${order * 0.47}s`}
-                  dur={`${3.8 + (order % 4) * 0.4}s`}
+                  begin={`-${(index % 9) * 0.61}s`}
+                  dur={`${4.8 + (index % 4) * 0.5}s`}
                   repeatCount="indefinite"
                 />
               </path>

@@ -36,8 +36,12 @@ interface Camera extends Point {
   zoom: number;
 }
 
+function framePadding(width: number, height: number) {
+  return Math.min(54, width * 0.11, height * 0.11);
+}
+
 function centered(bounds: GraphBounds, width: number, height: number, maxZoom: number): Camera {
-  const padding = Math.min(48, width * 0.1, height * 0.1);
+  const padding = framePadding(width, height);
   const zoom = Math.min(
     maxZoom,
     (width - padding * 2) / (bounds.right - bounds.left),
@@ -77,6 +81,8 @@ export function TopologyMap({
   const board = useRef<HTMLDivElement>(null);
   const scale = useRef<HTMLOutputElement>(null);
   const camera = useRef<Camera>({ x: 0, y: 0, zoom: 1 });
+  const destination = useRef<Camera | null>(null);
+  const framingOverview = useRef(true);
   const tween = useRef<gsap.core.Tween | null>(null);
   const drag = useRef<{ pointer: number; origin: Point; camera: Camera; moved: boolean } | null>(
     null,
@@ -166,20 +172,23 @@ export function TopologyMap({
     const { x, y, zoom } = camera.current;
     if (board.current) {
       board.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
-      board.current.dataset.overview = String(zoom < 0.62);
+      const overview = String(zoom < 0.62);
+      if (board.current.dataset.overview !== overview) board.current.dataset.overview = overview;
     }
-    if (scale.current) scale.current.value = `${Math.round(zoom * 100)}%`;
+    const percentage = `${Math.round(zoom * 100)}%`;
+    if (scale.current && scale.current.value !== percentage) scale.current.value = percentage;
   }, []);
 
   const move = useCallback(
     (next: Camera, animate = true) => {
       tween.current?.kill();
       tween.current = null;
+      destination.current = next;
       if (animate && !reduceMotion) {
         tween.current = gsap.to(camera.current, {
           ...next,
-          duration: 0.38,
-          ease: "power2.out",
+          duration: 0.34,
+          ease: "power3.out",
           onUpdate: paint,
           onComplete: () => {
             tween.current = null;
@@ -221,17 +230,20 @@ export function TopologyMap({
       previousSize.current = DEFAULT_VIEW;
       return;
     }
-    if (!view.width || !view.height) return;
+    const width = view.width || viewport.current?.clientWidth || 0;
+    const height = view.height || viewport.current?.clientHeight || 0;
+    if (!width || !height) return;
     const previous = previousSize.current;
-    if (!previous.width || previousLayout.current !== clusters) {
-      move(centered(bounds, view.width, view.height, 1.1), false);
-    } else if (previous.width !== view.width || previous.height !== view.height) {
+    if (!previous.width || previousLayout.current !== clusters || framingOverview.current) {
+      framingOverview.current = true;
+      move(centered(bounds, width, height, 1.1), false);
+    } else if (previous.width !== width || previous.height !== height) {
       if (!tween.current && !drag.current?.moved) {
         const current = camera.current;
         move(
           {
-            x: current.x + (view.width - previous.width) / 2,
-            y: current.y + (view.height - previous.height) / 2,
+            x: current.x + (width - previous.width) / 2,
+            y: current.y + (height - previous.height) / 2,
             zoom: current.zoom,
           },
           false,
@@ -241,18 +253,21 @@ export function TopologyMap({
       const { x, y, zoom } = camera.current;
       if (
         bounds.right * zoom + x < 0 ||
-        bounds.left * zoom + x > view.width ||
+        bounds.left * zoom + x > width ||
         bounds.bottom * zoom + y < 0 ||
-        bounds.top * zoom + y > view.height
-      )
-        move(centered(bounds, view.width, view.height, 1.1), false);
+        bounds.top * zoom + y > height
+      ) {
+        framingOverview.current = true;
+        move(centered(bounds, width, height, 1.1), false);
+      }
     }
     previousLayout.current = clusters;
-    previousSize.current = view;
+    previousSize.current = { width, height };
   }, [bounds, clusters, move, view]);
 
   function focusSelection() {
     if (neighborhood && view.width && view.height) {
+      framingOverview.current = false;
       move(centered(neighborhood, view.width, view.height, 1.15));
     }
   }
@@ -265,12 +280,13 @@ export function TopologyMap({
     const { x, y, zoom } = camera.current;
     const fit = centered(neighborhood, view.width, view.height, zoom);
     if (fit.zoom < zoom) {
+      framingOverview.current = false;
       move(fit);
       return;
     }
 
     // Keep the current view unless the selection needs to be brought into frame.
-    const padding = Math.min(48, view.width * 0.1, view.height * 0.1);
+    const padding = framePadding(view.width, view.height);
     const nextX = Math.min(
       view.width - padding - neighborhood.right * zoom,
       Math.max(padding - neighborhood.left * zoom, x),
@@ -279,16 +295,21 @@ export function TopologyMap({
       view.height - padding - neighborhood.bottom * zoom,
       Math.max(padding - neighborhood.top * zoom, y),
     );
-    if (nextX !== x || nextY !== y) move({ x: nextX, y: nextY, zoom });
+    if (nextX !== x || nextY !== y) {
+      framingOverview.current = false;
+      move({ x: nextX, y: nextY, zoom });
+    }
   }, [move, neighborhood, selectionKey, view]);
 
   const zoomAt = useCallback(
     (factor: number, point: Point, smooth: boolean) => {
       if (!bounds || !view.width || !view.height) return;
-      const { x, y, zoom } = camera.current;
+      const { x, y, zoom } =
+        (smooth && tween.current ? destination.current : null) ?? camera.current;
       const fit = centered(bounds, view.width, view.height, 1).zoom;
       const next = Math.max(Math.min(0.23, fit), Math.min(MAX_ZOOM, zoom * factor));
       if (next === zoom) return;
+      framingOverview.current = false;
       const ratio = next / zoom;
       move(
         { x: point.x - (point.x - x) * ratio, y: point.y - (point.y - y) * ratio, zoom: next },
@@ -323,17 +344,13 @@ export function TopologyMap({
   }, [bounds, zoomAt]);
 
   function fit(maxZoom = 1.1) {
-    if (bounds && view.width && view.height)
-      move(centered(bounds, view.width, view.height, maxZoom));
+    if (!bounds || !view.width || !view.height) return;
+    framingOverview.current = true;
+    move(centered(bounds, view.width, view.height, maxZoom));
   }
 
   function reset() {
-    if (!bounds || !view.width || !view.height) return;
-    move({
-      x: (view.width - bounds.left - bounds.right) / 2,
-      y: (view.height - bounds.top - bounds.bottom) / 2,
-      zoom: 1,
-    });
+    fit();
   }
 
   function startPan(event: PointerEvent<HTMLDivElement>) {
@@ -358,6 +375,7 @@ export function TopologyMap({
     if (!start.moved) {
       if (Math.hypot(x, y) < DRAG_THRESHOLD) return;
       start.moved = true;
+      framingOverview.current = false;
       tween.current?.kill();
       tween.current = null;
       setPreview(null);
@@ -401,6 +419,7 @@ export function TopologyMap({
       ({ id, kind }) => id === target.dataset.nodeId && kind === target.dataset.kind,
     );
     if (!node) return;
+    framingOverview.current = false;
     const { zoom } = camera.current;
     move({
       x: view.width / 2 - node.point.x * zoom,
@@ -420,8 +439,10 @@ export function TopologyMap({
       ArrowDown: { x: 0, y: -56 },
     };
     const offset = offsets[event.key];
-    if (offset) move({ ...current, x: current.x + offset.x, y: current.y + offset.y }, false);
-    else if (event.key === "+" || event.key === "=") zoomAt(1.25, middle, true);
+    if (offset) {
+      framingOverview.current = false;
+      move({ ...current, x: current.x + offset.x, y: current.y + offset.y }, false);
+    } else if (event.key === "+" || event.key === "=") zoomAt(1.25, middle, true);
     else if (event.key === "-") zoomAt(0.8, middle, true);
     else if (event.key === "0") fit();
     else return;
@@ -535,7 +556,7 @@ export function TopologyMap({
         {!bounds ? (
           <div className="topology-map-state">{fallback}</div>
         ) : (
-          <div ref={board} className="topology-board">
+          <div ref={board} className="topology-board" data-dense={nodes.length > 24}>
             <TopologyConnections edges={edges} reduceMotion={reduceMotion} />
             {graph.map(({ group: { service, totalIncidents }, cluster, incidents }, index) => {
               const serviceSelected = selected?.kind === "service" && selected.id === service.id;

@@ -114,7 +114,7 @@ export function TopologyInspector({
           </div>
         )}
         {service && (
-          <div className="topology-inspector-body" key={service.id}>
+          <div className="topology-inspector-body" key={`service-body:${service.id}`}>
             <div className="topology-inspector-identity">
               <span className="topology-label">Layanan</span>
               <h3>{service.name}</h3>
@@ -173,7 +173,7 @@ export function TopologyInspector({
           </div>
         )}
         {selectedIncident && (
-          <div className="topology-inspector-body" key={selectedIncident.id}>
+          <div className="topology-inspector-body" key={`incident-body:${selectedIncident.id}`}>
             <div className="topology-inspector-identity">
               <span className="topology-label">{selectedIncident.code}</span>
               <h3>{selectedIncident.title}</h3>
@@ -220,7 +220,10 @@ export function TopologyInspector({
           </div>
         )}
         {hasSelection && (
-          <div className="topology-inspector-context">
+          <div
+            className="topology-inspector-context"
+            key={service ? `service-context:${service.id}` : `incident-context:${selectedIncident?.id}`}
+          >
             {contextPending && <p role="status">Memuat konteks operasional…</p>}
             {contextUnavailable && <p>Konteks operasional hanya tersedia sebagian.</p>}
             {runbooks.length > 0 && (

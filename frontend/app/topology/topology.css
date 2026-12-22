@@ -440,13 +440,13 @@
   isolation: isolate;
   height: clamp(490px, 67dvh, 790px);
   overflow: clip;
-  background-color: #10141a;
+  background-color: #11171c;
   background-image:
-    radial-gradient(ellipse at 49% 47%, #202b3470, transparent 76%),
-    radial-gradient(#8899b321 0.6px, transparent 0.6px);
+    radial-gradient(ellipse at 49% 43%, #273a413f, transparent 72%),
+    radial-gradient(#8da8ad19 0.55px, transparent 0.55px);
   background-size:
     100% 100%,
-    29px 29px;
+    26px 26px;
 }
 
 .topology-viewport[data-has-nodes="true"] {
@@ -475,7 +475,7 @@
   pointer-events: none;
 }
 .topology-relationship {
-  --edge-ink: #748998;
+  --edge-ink: #748e98;
 }
 .topology-relationship[data-tone="warning"] {
   --edge-ink: #bd986d;
@@ -489,20 +489,23 @@
 .topology-edge {
   fill: none;
   stroke: var(--edge-ink);
-  stroke-width: 1.15;
+  stroke-width: 1.05;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
   transition:
-    stroke 0.18s,
-    opacity 0.18s;
+    stroke 0.22s,
+    stroke-width 0.22s,
+    opacity 0.22s;
 }
 .topology-edge[data-emphasis="related"] {
-  stroke-width: 1.65;
+  stroke-width: 1.45;
 }
 .topology-edge[data-emphasis="muted"] {
-  opacity: 0.35;
+  opacity: 0.39;
 }
 .topology-particle {
   fill: var(--edge-ink);
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
 .topology-node {
@@ -517,27 +520,49 @@
   cursor: pointer;
 }
 
+.topology-orb {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.35, 1);
+}
+
+.topology-orb::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--network-focus);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+}
+
 .topology-node-face {
-  --sphere-light: #7596a4;
-  --sphere-body: #39515f;
-  --sphere-rim: #1b2934;
+  --sphere-light: #88aeb4;
+  --sphere-body: #375761;
+  --sphere-rim: #151f28;
   position: relative;
   display: grid;
   width: 100%;
   height: 100%;
   place-items: center;
-  border: 1px solid #819caa85;
+  border: 1px solid #9ab4b982;
   border-radius: inherit;
-  background: radial-gradient(
-    circle at 33% 25%,
-    var(--sphere-light),
-    var(--sphere-body) 53%,
-    var(--sphere-rim) 94%
-  );
+  background:
+    radial-gradient(ellipse at 29% 19%, #e5f6f824, transparent 43%),
+    radial-gradient(ellipse at 84% 91%, #09131988, transparent 64%),
+    radial-gradient(
+      circle at 34% 28%,
+      var(--sphere-light),
+      var(--sphere-body) 51%,
+      var(--sphere-rim) 96%
+    );
   color: #f1f6f8;
   box-shadow:
-    inset 0 -5px 10px #0d152257,
-    0 6px 13px #080c1073;
+    inset 0 -4px 9px #0b141c83,
+    0 5px 11px #090e1492;
   transition:
     border-color 0.18s,
     box-shadow 0.18s,
@@ -545,37 +570,54 @@
     filter 0.18s;
 }
 
-.topology-node-face::before {
-  position: absolute;
-  inset: 3px 4px auto;
-  height: 48%;
-  border-radius: inherit;
-  background: radial-gradient(ellipse at top, #eaf9ff20, transparent 70%);
-  content: "";
-}
 .topology-node[data-primary="true"] .topology-node-face {
-  --sphere-light: #9ab6b6;
-  --sphere-body: #4b7377;
-  --sphere-rim: #263f46;
+  --sphere-light: #a9c7c1;
+  --sphere-body: #517c81;
+  --sphere-rim: #233b42;
 }
 .topology-node[data-kind="incident"] .topology-node-face {
-  --sphere-light: #879aab;
-  --sphere-body: #455568;
-  --sphere-rim: #242c3a;
+  --sphere-light: #aa918f;
+  --sphere-body: #684d51;
+  --sphere-rim: #34262e;
 }
 .topology-node[data-kind="incident"][data-tone="P0"] .topology-node-face {
-  --sphere-light: #bd8b82;
-  --sphere-body: #73514e;
-  --sphere-rim: #37292e;
+  --sphere-light: #ce9b91;
+  --sphere-body: #8b5651;
+  --sphere-rim: #42292c;
 }
 .topology-node[data-kind="incident"][data-tone="P1"] .topology-node-face {
-  --sphere-light: #b3a086;
-  --sphere-body: #6d5e50;
-  --sphere-rim: #353039;
+  --sphere-light: #bea38e;
+  --sphere-body: #785753;
+  --sphere-rim: #3e2b31;
 }
-.topology-node-face svg {
+.topology-orb-optics {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.topology-orb-rim {
+  stroke: #e0f1f52b;
+  stroke-width: 0.85;
+}
+.topology-orb-highlight {
+  stroke: #e9f6f657;
+  stroke-width: 1.05;
+  stroke-linecap: round;
+}
+.topology-orb-reflection {
+  stroke: #d9eaed45;
+  stroke-width: 0.85;
+  stroke-linecap: round;
+}
+.topology-orb-icon {
   position: relative;
   opacity: 0.88;
+  filter: drop-shadow(0 1px 2px #071117b5);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
 }
 
 .topology-node-face i {
@@ -589,13 +631,13 @@
 }
 .topology-node-label {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 4px);
   left: 50%;
   width: max-content;
   max-width: var(--node-label-width, 154px);
   overflow: hidden;
   pointer-events: none;
-  padding: 2px 4px;
+  padding: 2px 5px;
   transform: translateX(-50%);
   color: var(--topo-text);
   text-shadow:
@@ -612,11 +654,11 @@
 }
 
 .topology-node[data-kind="incident"] .topology-node-label {
-  color: var(--topo-secondary);
+  color: #d9c4c3;
   font: 500 11px/1.4 var(--topo-mono);
 }
 
-.topology-board[data-overview="true"]
+.topology-board[data-overview="true"][data-dense="true"]
   .topology-node[data-kind="incident"]:not(
     :is(:hover, :focus-visible, [data-emphasis="related"], [data-emphasis="selected"])
   )
@@ -626,7 +668,7 @@
 
 .topology-node[data-emphasis="muted"]:not(:hover, :focus-visible)
   :is(.topology-node-face, .topology-node-label) {
-  opacity: 0.53;
+  opacity: 0.58;
 }
 .topology-node:is(:hover, :focus-visible, [data-emphasis="related"], [data-emphasis="selected"]) {
   z-index: 3;
@@ -634,18 +676,32 @@
 .topology-node:is(:hover, :focus-visible, [data-emphasis="related"], [data-emphasis="selected"])
   .topology-node-face {
   border-color: var(--network-focus);
-  filter: brightness(1.12);
+  filter: brightness(1.1);
+}
+.topology-node:is(:hover, :focus-visible) .topology-orb {
+  transform: scale(1.055);
+}
+.topology-node[data-emphasis="selected"] .topology-orb-icon {
+  opacity: 1;
+  transform: scale(1.1);
+}
+.topology-node[data-emphasis="selected"] .topology-orb::after {
+  opacity: 0.7;
 }
 .topology-node[data-emphasis="selected"] .topology-node-face {
   box-shadow:
-    inset 0 -5px 10px #0d152257,
-    0 0 0 3px #9bdfdc36,
-    0 7px 18px #0a1019c2;
+    inset 0 -4px 9px #09141c70,
+    0 0 9px #8cd6d72e,
+    0 7px 16px #080e14bb;
 }
 
 .topology-node:is(:hover, :focus-visible, [data-emphasis="related"], [data-emphasis="selected"])
   .topology-node-label {
   color: var(--network-focus);
+}
+.topology-node[data-emphasis="selected"] .topology-node-label {
+  border-radius: 3px;
+  background: #16252de8;
 }
 
 .topology-map-state {
@@ -849,6 +905,22 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .topology-node[data-emphasis="selected"] .topology-orb::after {
+    animation: topology-select-ring 0.34s cubic-bezier(0.2, 0.7, 0.35, 1) both;
+  }
+  .topology-layout
+    :is(
+      .topology-canvas-button,
+      .topology-map-controls button,
+      .topology-clear,
+      .topology-categories button,
+      .topology-resource-list button
+    ) {
+    transition:
+      color 0.16s,
+      background-color 0.16s,
+      border-color 0.16s;
+  }
   .topology-relationship {
     animation: topology-edge-in 0.35s ease-out backwards;
     animation-delay: var(--edge-enter-delay);
@@ -860,8 +932,19 @@
     animation: topology-node-in 0.26s ease-out backwards;
     animation-delay: var(--node-enter-delay);
   }
-  .topology-inspector-body {
+  .topology-inspector-body,
+  .topology-inspector-context {
     animation: topology-inspect 0.18s ease-out;
+  }
+}
+@keyframes topology-select-ring {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.7;
   }
 }
 @keyframes topology-edge-in {
@@ -882,8 +965,19 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .topology-layout :is(.topology-edge, .topology-node-face, .topology-node-label) {
+  .topology-layout
+    :is(
+      .topology-edge,
+      .topology-orb,
+      .topology-orb-icon,
+      .topology-node-face,
+      .topology-node-label
+    ) {
     transition: none;
+  }
+  .topology-node:is(:hover, :focus-visible) .topology-orb,
+  .topology-node[data-emphasis="selected"] .topology-orb-icon {
+    transform: none;
   }
 }
 
