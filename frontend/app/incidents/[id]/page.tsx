@@ -3,7 +3,7 @@
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -42,6 +42,17 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
   const [liveEscalation, setLiveEscalation] =
     useState<LiveEscalationOverride | null>(null);
   const [resolvedNotice, setResolvedNotice] = useState<ResolvedIncidentNotice | null>(null);
+  const hasApprovals = Boolean(incident && incident.status !== "INVESTIGATING" && incident.approvalRequests.length > 0);
+  const followedApprovalLink = useRef(false);
+
+  useEffect(() => {
+    if (!hasApprovals || loadError || followedApprovalLink.current || window.location.hash !== "#case-decision-title") return;
+    const heading = document.getElementById("case-decision-title");
+    if (heading) {
+      followedApprovalLink.current = true;
+      heading.scrollIntoView({ block: "start" });
+    }
+  }, [hasApprovals, loadError]);
 
   useEffect(() => {
     let active = true;
@@ -181,7 +192,6 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
   const hasEvidence = Boolean(incident.stackTrace || incident.commitSha || incident.githubEvidence);
   const hasDiagnosis = Boolean(incident.rootCause || incident.immediateMitigation || incident.proposedPatch)
     || incident.confidence !== null;
-  const hasApprovals = incident.status !== "INVESTIGATING" && incident.approvalRequests.length > 0;
   const hasRecovery = incident.status === "MITIGATED" || Boolean(incident.recoveryCheck);
   const hasRunbooks = Boolean(incident.matchedRunbooks?.length);
   const postmortem = incident.status === "RESOLVED" ? incident.postmortem : null;

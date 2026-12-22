@@ -4,7 +4,7 @@
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import {
-  Activity, AlertTriangle, BookOpen, ChevronDown, FileClock, Layers,
+  Activity, AlertTriangle, BookOpen, ChevronDown, ClipboardCheck, FileClock, Layers,
   LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -28,6 +28,7 @@ const NAV_GROUPS = [
     label: "Monitor",
     links: [
       { href: "/incidents", label: "Incidents", icon: AlertTriangle, exact: false },
+      { href: "/incidents/approvals", label: "Approval Queue", icon: ClipboardCheck, exact: true },
       { href: "/status", label: "Public Status", icon: Activity, exact: true },
     ],
   },
@@ -46,6 +47,8 @@ const NAV_GROUPS = [
     ],
   },
 ] as const;
+
+const NAV_LINKS = NAV_GROUPS.flatMap(({ links }) => [...links]);
 
 const MOBILE = "(width <= 45rem)";
 const COMPACT_ONLY = "(width < 68rem)";
@@ -150,6 +153,8 @@ export function WorkspaceNavigation({
   const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const collapseLabel = compact ? "Perluas navigasi" : "Ciutkan navigasi";
   const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
+  const activeHref = NAV_LINKS.find(({ href }) => pathname === href)?.href
+    ?? NAV_LINKS.find(({ href, exact }) => !exact && pathname.startsWith(href + "/"))?.href;
 
   const rail = (
     <>
@@ -207,23 +212,20 @@ export function WorkspaceNavigation({
         {NAV_GROUPS.map(({ label, links }) => (
           <section key={label} className="workspace-rail-group" aria-label={label}>
             <h2 className="workspace-rail-heading">{label}</h2>
-            {links.map(({ href, label, icon: Icon, exact }) => {
-              const active = pathname === href || (!exact && pathname.startsWith(href + "/"));
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className="workspace-rail-item"
-                  aria-current={active ? "page" : undefined}
-                  aria-label={label}
-                  onClick={closeDrawer}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  <span className="workspace-rail-label">{label}</span>
-                  <span className="workspace-rail-tooltip" aria-hidden="true">{label}</span>
-                </Link>
-              );
-            })}
+            {links.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="workspace-rail-item"
+                aria-current={activeHref === href ? "page" : undefined}
+                aria-label={label}
+                onClick={closeDrawer}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span className="workspace-rail-label">{label}</span>
+                <span className="workspace-rail-tooltip" aria-hidden="true">{label}</span>
+              </Link>
+            ))}
           </section>
         ))}
       </nav>

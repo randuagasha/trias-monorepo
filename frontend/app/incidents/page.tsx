@@ -180,7 +180,12 @@ function IncidentsInboxContent() {
         </div>
         <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
           <div><dt>Insiden aktif</dt><dd>{canShowResults ? activeCount : "—"}</dd></div>
-          <div><dt>Menunggu persetujuan</dt><dd>{canShowResults ? waitingApprovalCount : "—"}</dd></div>
+          <div>
+            <dt><Link href="/incidents/approvals" className="register-approval-link">
+              Menunggu persetujuan <ArrowUpRight size={13} aria-hidden="true" />
+            </Link></dt>
+            <dd>{canShowResults ? waitingApprovalCount : "—"}</dd>
+          </div>
           <div><dt>Eskalasi aktif</dt><dd>{canShowResults ? activeEscalatedCount : "—"}</dd></div>
         </dl>
       </header>

@@ -95,6 +95,8 @@
 }
 .register-summary > div:first-child { background: var(--sage-sheet); }
 .register-summary dt { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.register-approval-link { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.register-approval-link svg { flex: none; }
 .register-summary dd {
   font: 700 clamp(32px, 4cqi, 54px)/.9 var(--display-face);
   font-variant-numeric: tabular-nums;
