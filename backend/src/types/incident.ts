@@ -69,7 +69,19 @@ export interface ApprovalActionsConfig {
   createDraftPr?: boolean;
 }
 
+export interface PricingCheck {
+  headSha: string;
+  runId: number | null;
+  runUrl: string | null;
+  attempt: number | null;
+  status: string;
+  conclusion: string | null;
+  durationSeconds: number | null;
+  checkedAt: string;
+}
+
 export interface ApprovalExternalRefs {
+  pricingCheck?: PricingCheck;
   githubIssueUrl?: string;
   githubIssueNumber?: number;
   githubPrUrl?: string;

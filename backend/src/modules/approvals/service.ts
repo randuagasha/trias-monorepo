@@ -7,6 +7,7 @@ import {
 } from "../../agent/tools";
 import { getDatabase } from "../../db";
 import { agentSteps, approvalRequests, incidents, services, users } from "../../db/schema";
+import { fetchPricingCheck } from "../../integrations/github";
 import { getDefaultClientEmail } from "../../integrations/email";
 import { getRegressionTestPath, isApprovalPrDraft } from "../../lib/pr-draft";
 import { computeIncidentSla } from "../../lib/sla";
@@ -36,6 +37,30 @@ export interface ApproveActionInput {
 export interface ApprovalActionError {
   action: "create_github_issue" | "publish_status_update" | "send_client_email" | "create_draft_pr";
   error: string;
+}
+
+export async function readPricingCheck(approvalId: string) {
+  const { db } = getDatabase();
+  const [approval] = await db.select({
+    refs: approvalRequests.externalRefs,
+    draft: approvalRequests.prDraft,
+  }).from(approvalRequests).where(and(
+    eq(approvalRequests.id, approvalId), eq(approvalRequests.status, "EXECUTED"),
+  )).limit(1);
+
+  const refs = approval?.refs;
+  if (!refs?.githubPrNumber || !refs.githubPrBranch || approval.draft?.targetFilePath !== "src/services/pricing.ts") {
+    return null;
+  }
+
+  const check = await fetchPricingCheck(refs.githubPrNumber, refs.githubPrBranch);
+  if (!check) return null;
+
+  // Compare the JSON snapshot to avoid overwriting results from another viewer.
+  await db.update(approvalRequests)
+    .set({ externalRefs: { ...refs, pricingCheck: check } })
+    .where(and(eq(approvalRequests.id, approvalId), eq(approvalRequests.externalRefs, refs)));
+  return check;
 }
 
 export async function listApprovals() {

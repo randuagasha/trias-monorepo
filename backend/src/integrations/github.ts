@@ -9,7 +9,7 @@ import {
   MAX_UPDATED_FILE_BYTES,
 } from "../lib/pr-draft";
 import { isValidUuid } from "../lib/validation";
-import type { ApprovalPrDraft, IncidentGithubEvidence, RecoveryPrStatus } from "../types/incident";
+import type { ApprovalPrDraft, IncidentGithubEvidence, PricingCheck, RecoveryPrStatus } from "../types/incident";
 
 const GITHUB_TIMEOUT_MS = 10_000;
 const DIFF_CACHE_TTL_MS = 60_000;
@@ -314,6 +314,44 @@ async function readSandboxFile(
     if (githubStatus(error) === 404) return null;
     throw error;
   }
+}
+
+export async function fetchPricingCheck(prNumber: number, branch: string): Promise<PricingCheck | null> {
+  const { token, sandboxOwner: owner, sandboxRepo: repo } = getGitHubConfig();
+  const octokit = createOctokit(token);
+  const scope = { owner, repo, request: { signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) } };
+  const { data: pr } = await octokit.pulls.get({ ...scope, pull_number: prNumber });
+  if (pr.head.ref !== branch || pr.head.repo?.id !== pr.base.repo.id) return null;
+
+  // A branch can receive another push while a previous run is still green.
+  const { data } = await octokit.actions.listWorkflowRunsForRepo({
+    ...scope,
+    head_sha: pr.head.sha,
+    event: "pull_request",
+    per_page: 100,
+  });
+  const run = data.workflow_runs
+    .filter((item) =>
+      item.path === ".github/workflows/checkout-pricing.yml" &&
+      item.head_sha === pr.head.sha &&
+      item.pull_requests?.some((pull) => pull.number === prNumber && pull.head.sha === pr.head.sha)
+    )
+    .sort((a, b) => b.run_number - a.run_number)[0];
+
+  const started = run?.run_started_at;
+  const finished = run?.status === "completed" && run.conclusion;
+  return {
+    headSha: pr.head.sha,
+    runId: run?.id ?? null,
+    runUrl: run?.html_url ?? null,
+    attempt: run?.run_attempt ?? null,
+    status: run?.status ?? (pr.state === "closed" ? "closed" : "waiting"),
+    conclusion: finished || null,
+    durationSeconds: started && finished
+      ? Math.max(0, Math.round((Date.parse(run.updated_at) - Date.parse(started)) / 1000))
+      : null,
+    checkedAt: new Date().toISOString(),
+  };
 }
 
 export async function fetchSandboxPullRequestStatus(

@@ -6,11 +6,13 @@ import {
   MAX_TEST_FILE_BYTES,
   MAX_UPDATED_FILE_BYTES,
 } from "../../lib/pr-draft";
+import { checkRateLimit } from "../../lib/rate-limit";
 import { isValidUuid } from "../../lib/validation";
 import { requireSession, requireTechLead } from "../auth/guard";
 import {
   approveAndExecuteRequest,
   listApprovals,
+  readPricingCheck,
   rejectApprovalRequest,
 } from "./service";
 
@@ -40,6 +42,30 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
     const items = await listApprovals();
     return { items };
   })
+  .get("/:id/pricing-check", async ({ params, request, status, set }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    if (!isValidUuid(params.id)) return status(400, { error: "Invalid approval ID." });
+
+    set.headers["Cache-Control"] = "private, no-store";
+    const limit = checkRateLimit("approvals:pricing-check", request);
+    if (!limit.allowed) {
+      set.headers["Retry-After"] = String(limit.retryAfterSeconds);
+      return status(429, { error: "Too many requests. Please try again later." });
+    }
+
+    try {
+      const check = await readPricingCheck(params.id);
+      if (!check) return status(404, { error: "No matching Checkout Pricing PR found." });
+      return { check };
+    } catch (error) {
+      const code = error instanceof Error && "status" in error ? error.status : undefined;
+      if (code === 403 || code === 401) {
+        return status(502, { error: "Check GitHub permissions for Pull requests and Actions (read)." });
+      }
+      return status(502, { error: "Could not refresh GitHub Actions. Please retry." });
+    }
+  }, { params: t.Object({ id: t.String() }) })
   .post(
     "/:id/approve",
     async ({ params, body, request, status }) => {

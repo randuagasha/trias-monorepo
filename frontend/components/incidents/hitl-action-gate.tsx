@@ -26,6 +26,7 @@ import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
 import { formatTimestamp } from "@/lib/incident-ui";
+import { PricingCheckPanel } from "./pricing-check";
 import { DraftPrEditor } from "./draft-pr-editor";
 import type {
   ApprovalActionError,
@@ -110,7 +111,9 @@ function HitlWorkspaceInner({
     actionsConfig.sendClientEmail ||
     createDraftPr,
   );
-  const [activeDraft, setActiveDraft] = useState(0);
+  const [activeDraft, setActiveDraft] = useState(
+    approval.externalRefs?.githubPrNumber && prDraft?.targetFilePath === "src/services/pricing.ts" ? 3 : 0,
+  );
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
   const [isApproving, setIsApproving] = useState(false);
@@ -733,6 +736,15 @@ function HitlWorkspaceInner({
             hidden={activeDraft !== 3}
             className="min-w-0"
           >
+            {activeDraft === 3 &&
+              effectiveExternalRefs?.githubPrNumber &&
+              prDraft?.targetFilePath === "src/services/pricing.ts" && (
+                <PricingCheckPanel
+                  approvalId={approval.id}
+                  prNumber={effectiveExternalRefs.githubPrNumber}
+                  initial={effectiveExternalRefs.pricingCheck}
+                />
+              )}
             {prDraft ? (
               <DraftPrEditor
                 draft={prDraft}

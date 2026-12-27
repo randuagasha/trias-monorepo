@@ -13,9 +13,10 @@ import type {
   IncidentMatchedRunbook,
   IncidentPostmortem,
   IncidentRecoveryCheck,
+  PricingCheck,
 } from "../../../backend/src/types/incident";
 
-export type { ApprovalActionsConfig, ApprovalExternalRefs, ApprovalPrDraft, IncidentPostmortem, IncidentRecoveryCheck };
+export type { PricingCheck, ApprovalActionsConfig, ApprovalExternalRefs, ApprovalPrDraft, IncidentPostmortem, IncidentRecoveryCheck };
 
 export type AgentStepStatus = "RUNNING" | "COMPLETE" | "FAILED" | "REVIEW";
 export type ApprovalStatus =
