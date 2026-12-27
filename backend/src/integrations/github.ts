@@ -379,6 +379,7 @@ export async function fetchSandboxPullRequestStatus(
     return {
       prNumber,
       prUrl: data.html_url,
+      headSha: data.head.sha,
       state: data.state,
       draft: Boolean(data.draft),
       merged: data.merged,

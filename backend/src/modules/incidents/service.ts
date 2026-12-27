@@ -11,7 +11,8 @@ import {
   statusUpdates,
 } from "../../db/schema";
 import { sendEscalationAlertEmail } from "../../integrations/email";
-import { fetchSandboxPullRequestStatus } from "../../integrations/github";
+import { recoveryReadiness, requiresPricingCheck } from "../../lib/recovery-readiness";
+import { fetchPricingCheck, fetchSandboxPullRequestStatus } from "../../integrations/github";
 import { probeSandboxHealth } from "../../integrations/recovery-probe";
 import { computeIncidentSla } from "../../lib/sla";
 import type {
@@ -50,6 +51,8 @@ export interface ResolveIncidentInput {
   runbookTitle?: string;
   preventionNotes?: string;
   confirmUnverified?: boolean;
+  overrideReason?: string;
+  actor: VerifyRecoveryInput["actor"];
 }
 
 export interface VerifyRecoveryInput {
@@ -446,21 +449,19 @@ export async function escalateIncident(input: EscalateIncidentInput) {
   };
 }
 
-function isRecoveryVerified(
-  check: IncidentRecoveryCheck | null,
-  refs: ApprovalExternalRefs | null,
-): boolean {
-  if (check?.status !== "PASSED") return false;
+const recoveryApprovalFields = {
+  externalRefs: approvalRequests.externalRefs,
+  prDraft: approvalRequests.prDraft,
+};
 
-  const pr = check.prStatus;
-  if (refs?.githubPrNumber && (
-    !pr || pr.prNumber !== refs.githubPrNumber ||
-    (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl)
-  )) {
-    return false;
+async function readLivePricingCheck(refs: ApprovalExternalRefs | null) {
+  if (!refs?.githubPrNumber || !refs.githubPrBranch) return null;
+  try {
+    return await fetchPricingCheck(refs.githubPrNumber, refs.githubPrBranch);
+  } catch {
+    // Missing GitHub evidence must never turn a healthy probe into verified recovery.
+    return null;
   }
-
-  return !pr || (pr.merged && !pr.draft);
 }
 
 export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
@@ -475,7 +476,7 @@ export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
     return { ok: false as const, statusCode: 409 as const, error: "Recovery checks require a mitigated incident." };
   }
 
-  const [latestApproval] = await db.select({ refs: approvalRequests.externalRefs })
+  const [latestApproval] = await db.select(recoveryApprovalFields)
     .from(approvalRequests)
     .where(and(
       eq(approvalRequests.incidentId, incident.id),
@@ -483,10 +484,12 @@ export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
     ))
     .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
     .limit(1);
-  const refs = latestApproval?.refs ?? null;
-  const [probe, fetchedPr] = await Promise.all([
+  const refs = latestApproval?.externalRefs ?? null;
+  const needsCi = requiresPricingCheck(latestApproval);
+  const [probe, fetchedPr, ci] = await Promise.all([
     probeSandboxHealth(),
-    refs?.githubPrNumber ? fetchSandboxPullRequestStatus(refs.githubPrNumber) : Promise.resolve(null),
+    refs?.githubPrNumber ? fetchSandboxPullRequestStatus(refs.githubPrNumber) : null,
+    needsCi ? readLivePricingCheck(refs) : null,
   ]);
   const prStatus = fetchedPr && (!refs?.githubPrUrl || fetchedPr.prUrl === refs.githubPrUrl)
     ? fetchedPr
@@ -497,12 +500,14 @@ export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
       ? `${probe.summary} Pull request status could not be verified.`
       : probe.summary,
     prStatus,
+    ...(needsCi && { pricingCheck: ci && ci.headSha === prStatus?.headSha ? ci : null }),
   };
 
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx.update(incidents)
       .set({ recoveryCheck, updatedAt: new Date() })
-      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "MITIGATED")))
+      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "MITIGATED"),
+        incident.recoveryCheck ? eq(incidents.recoveryCheck, incident.recoveryCheck) : isNull(incidents.recoveryCheck)))
       .returning();
     if (!row) return null;
 
@@ -528,11 +533,12 @@ function buildPostmortem(
   serviceName: string | null,
   refs: ApprovalExternalRefs | null,
   now: Date,
+  overrideReason: string | null,
   preventionNotes?: string,
 ): IncidentPostmortem {
   const recovery = incident.recoveryCheck;
   const pr = recovery?.prStatus;
-  const verified = isRecoveryVerified(recovery, refs);
+  const ci = recovery?.pricingCheck;
   const evidence: string[] = [];
 
   if (recovery) {
@@ -552,7 +558,10 @@ function buildPostmortem(
   } else {
     evidence.push("Tidak ada PR terkait pada approval terakhir.");
   }
-  evidence.push(verified
+  if (ci) evidence.push(`Checkout Pricing CI (${ci.headSha.slice(0, 8)}): ${ci.conclusion ?? ci.status} ${ci.runUrl ?? ""}`.trim());
+  if (ci === null) evidence.push("Hasil CI Checkout Pricing belum terverifikasi.");
+  if (overrideReason) evidence.push(`Alasan override: ${overrideReason}`);
+  evidence.push(!overrideReason
     ? "Probe kesehatan lulus; hasil ini terbatas pada endpoint health yang diperiksa."
     : "Insiden ditutup dengan konfirmasi manual Tech Lead meskipun verifikasi pemulihan belum lengkap.");
 
@@ -588,6 +597,18 @@ function buildPostmortem(
 export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
   const { db } = getDatabase();
 
+  // Check for new commits and reruns outside the transaction before accepting a green snapshot.
+  const [snapshot] = await db.select({ check: incidents.recoveryCheck })
+    .from(incidents).where(and(eq(incidents.id, input.incidentId), eq(incidents.status, "MITIGATED")));
+  const previous = snapshot?.check?.pricingCheck;
+  let current = null;
+  if (previous?.conclusion === "success" && snapshot.check?.prStatus?.merged) {
+    const [approval] = await db.select(recoveryApprovalFields).from(approvalRequests)
+      .where(and(eq(approvalRequests.incidentId, input.incidentId), eq(approvalRequests.status, "EXECUTED")))
+      .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id)).limit(1);
+    current = await readLivePricingCheck(approval?.externalRefs ?? null);
+  }
+
   return db.transaction(async (tx) => {
     const [incident] = await tx.select().from(incidents)
       .where(eq(incidents.id, input.incidentId)).for("update").limit(1);
@@ -604,7 +625,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
       };
     }
 
-    const [latestApproval] = await tx.select({ refs: approvalRequests.externalRefs })
+    const [latestApproval] = await tx.select(recoveryApprovalFields)
       .from(approvalRequests)
       .where(and(
         eq(approvalRequests.incidentId, incident.id),
@@ -612,17 +633,29 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
       ))
       .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
       .limit(1);
-    const refs = latestApproval?.refs ?? null;
-    const verified = isRecoveryVerified(incident.recoveryCheck, refs);
+    const refs = latestApproval?.externalRefs ?? null;
+    const readiness = recoveryReadiness(incident.recoveryCheck, latestApproval);
+    const verified = readiness === "Ready to Resolve";
+    const ci = incident.recoveryCheck?.pricingCheck;
+    if (snapshot?.check?.checkedAt !== incident.recoveryCheck?.checkedAt ||
+        (verified && requiresPricingCheck(latestApproval) &&
+          (!ci || !current || current.conclusion !== "success" || current.headSha !== ci.headSha ||
+            current.runId !== ci.runId || current.attempt !== ci.attempt))) {
+      return { ok: false as const, statusCode: 409 as const, error: "Run a new recovery check to verify the latest evidence." };
+    }
+    const overrideReason = verified ? null : input.overrideReason?.trim() || null;
     if (!verified && input.confirmUnverified !== true) {
       return {
         ok: false as const,
         statusCode: 409 as const,
-        error: "Recovery verification is incomplete or the related PR is not merged. Confirm unverified resolution to continue.",
+        error: readiness + ". Confirm manual resolution and provide a reason to continue.",
       };
     }
 
     const now = new Date();
+    if (!verified && !overrideReason) {
+      return { ok: false as const, statusCode: 400 as const, error: "Enter a reason for manual resolution." };
+    }
     let serviceName: string | null = null;
     let serviceRestoredToOperational = false;
     let remainingActiveIncidents = 0;
@@ -651,7 +684,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
         .where(eq(services.id, incident.serviceId));
     }
 
-    const postmortem = buildPostmortem(incident, serviceName, refs, now, input.preventionNotes);
+    const postmortem = buildPostmortem(incident, serviceName, refs, now, overrideReason, input.preventionNotes);
     const [updatedIncident] = await tx.update(incidents)
       .set({ status: "RESOLVED", resolvedAt: now, postmortem, updatedAt: now })
       .where(eq(incidents.id, incident.id))
@@ -701,6 +734,26 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
         .returning();
       createdRunbook = insertedRunbook;
     }
+
+    await tx.insert(auditLogs).values({
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      incidentId: incident.id,
+      action: "INCIDENT_RESOLVED",
+      metadata: {
+        incidentCode: incident.code,
+        statusUpdateId: createdStatusUpdate.id,
+        runbookId: createdRunbook?.id ?? null,
+        serviceRestoredToOperational,
+        remainingActiveIncidents,
+        serviceHealthStatus,
+        confirmedUnverified: !verified,
+        overrideReason,
+        readiness,
+        recoveryCheck: incident.recoveryCheck,
+        slaOutcome: postmortem.slaOutcome,
+      },
+    });
 
     return {
       ok: true as const,

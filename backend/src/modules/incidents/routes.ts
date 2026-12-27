@@ -359,28 +359,13 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         runbookTitle: body?.runbookTitle,
         preventionNotes: body?.preventionNotes,
         confirmUnverified: body?.confirmUnverified,
+        actor: auth.user,
+        overrideReason: body?.overrideReason,
       });
 
       if (!result.ok) {
         return status(result.statusCode, { error: result.error });
       }
-
-      await createAuditLog({
-        actorId: auth.user.id,
-        actorRole: auth.user.role,
-        incidentId: result.incident.id,
-        action: "INCIDENT_RESOLVED",
-        metadata: {
-          incidentCode: result.incident.code,
-          statusUpdateId: result.statusUpdate.id,
-          runbookId: result.runbook?.id ?? null,
-          serviceRestoredToOperational: result.serviceRestoredToOperational,
-          remainingActiveIncidents: result.remainingActiveIncidents,
-          serviceHealthStatus: result.serviceHealthStatus,
-          confirmedUnverified: result.confirmedUnverified,
-          slaOutcome: result.incident.postmortem?.slaOutcome ?? null,
-        },
-      });
 
       return {
         item: result.incident,
@@ -401,6 +386,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
           runbookTitle: t.Optional(t.String({ minLength: 3, maxLength: 180 })),
           preventionNotes: t.Optional(t.String({ maxLength: 2000 })),
           confirmUnverified: t.Optional(t.Boolean()),
+          overrideReason: t.Optional(t.String({ maxLength: 1000 })),
         }),
       ),
     },

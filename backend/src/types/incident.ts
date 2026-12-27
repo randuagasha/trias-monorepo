@@ -111,6 +111,7 @@ export interface IncidentSlaInfo {
 }
 
 export interface RecoveryPrStatus {
+  headSha?: string;
   prNumber: number;
   prUrl: string;
   state: "open" | "closed";
@@ -131,6 +132,7 @@ export interface IncidentRecoveryCheck {
   summary: string;
   error: string | null;
   prStatus: RecoveryPrStatus | null;
+  pricingCheck?: PricingCheck | null;
 }
 
 export interface IncidentPostmortem {

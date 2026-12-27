@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
+import { recoveryReadiness, requiresPricingCheck } from "../../../backend/src/lib/recovery-readiness";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
@@ -31,10 +32,12 @@ interface ResolvePanelProps {
 
 export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck }) {
   const pr = recovery.prStatus;
+  const ci = recovery.pricingCheck;
+  const ciLabel = ci?.conclusion === "success" ? "Passed" : ci?.conclusion ?? ci?.status;
   return (
     <>
       <p className="case-label mt-3" data-recovery={recovery.status}>
-        {recovery.status === "PASSED" ? "Pemeriksaan berhasil" : "Pemeriksaan gagal"}
+        {recovery.status === "PASSED" ? "Health Check Passed" : "Health Check Failed"}
       </p>
       <div className="mt-3 space-y-3 min-w-0">
         <dl className="grid min-w-0 grid-cols-2 gap-3 text-xs">
@@ -75,6 +78,19 @@ export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck 
           </p>
         )}
       </div>
+      {ci && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border border-[var(--color-charcoal)] p-2.5 text-xs">
+          <strong>GitHub Actions · Checkout Pricing</strong>
+          <span className="case-label capitalize">{ciLabel?.replaceAll("_", " ")}</span>
+          <code title={ci.headSha}>{ci.headSha.slice(0, 8)}</code>
+          {ci.runUrl && (
+            <a className="inline-flex items-center gap-1 underline" href={ci.runUrl} target="_blank" rel="noopener noreferrer">
+              View run <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      )}
+      {ci === null && <p className="mt-3 text-xs">Checkout Pricing CI could not be verified for this commit.</p>}
       {pr && (
         <div
           className={`mt-3 border border-[var(--color-charcoal)] p-2.5 text-xs ${pr.warning ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-paper)]"}`}
@@ -120,20 +136,13 @@ export function ResolvePanel({
   const [resolveError, setResolveError] = useState<string | null>(null);
 
   const recovery = incident.recoveryCheck;
-  const pr = recovery?.prStatus;
-  const refs = incident.approvalRequests.find(
-    (approval) => approval.status === "EXECUTED",
-  )?.externalRefs;
-  const prUnverified = Boolean(
-    (refs?.githubPrNumber &&
-      (!pr ||
-        pr.prNumber !== refs.githubPrNumber ||
-        (refs.githubPrUrl && pr.prUrl !== refs.githubPrUrl))) ||
-    (pr && (!pr.merged || pr.draft)),
-  );
-  const ready = recovery?.status === "PASSED" && !prUnverified;
+  const [overrideReason, setOverrideReason] = useState("");
+  const approval = incident.approvalRequests.find((item) => item.status === "EXECUTED");
+  const readiness = recoveryReadiness(recovery, approval);
+  const ready = readiness === "Ready to Resolve";
   const evidenceKey = recovery?.checkedAt ?? "unchecked";
   const confirmedUnverified = confirmedEvidence === evidenceKey;
+  const canResolve = ready || (confirmedUnverified && Boolean(overrideReason.trim()));
   const busy = isChecking || isResolving;
   const isTechLead = userRole === "TECH_LEAD";
 
@@ -142,6 +151,8 @@ export function ResolvePanel({
     setIsChecking(true);
     setCheckError(null);
     setConfirmedEvidence(null);
+    setOverrideReason("");
+    setResolveError(null);
 
     try {
       const response = await api.api
@@ -163,7 +174,7 @@ export function ResolvePanel({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isTechLead || busy || (!ready && !confirmedUnverified)) return;
+    if (!isTechLead || busy || !canResolve) return;
 
     const trimmedTitle = runbookTitle.trim();
     if (saveAsRunbook && trimmedTitle.length > 0 && trimmedTitle.length < 3) {
@@ -180,7 +191,7 @@ export function ResolvePanel({
           saveAsRunbook,
           ...(saveAsRunbook && trimmedTitle ? { runbookTitle: trimmedTitle } : {}),
           ...(preventionNotes.trim() ? { preventionNotes: preventionNotes.trim() } : {}),
-          ...(!ready && confirmedUnverified ? { confirmUnverified: true } : {}),
+          ...(!ready && confirmedUnverified ? { confirmUnverified: true, overrideReason: overrideReason.trim() } : {}),
         },
         { headers: getAuthHeaders() },
       );
@@ -224,9 +235,13 @@ export function ResolvePanel({
           </p>
         )}
 
-        {prUnverified && !pr?.warning && (
+        {requiresPricingCheck(approval) && recovery && recovery.pricingCheck === undefined && (
+          <p className="mt-3 text-xs">Run a new check to verify Checkout Pricing CI.</p>
+        )}
+        {recovery && !ready && (
           <p className="mt-3 border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-xs">
-            The linked PR has not been verified as merged.
+            <strong>{readiness}</strong>
+            {readiness === "Waiting for Merge" && " · Run another recovery check after the PR is merged."}
           </p>
         )}
         {checkError && (
@@ -266,7 +281,7 @@ export function ResolvePanel({
             <span
               className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}
             >
-              {ready ? "Ready to Resolve" : "Unverified / Draft PR Open"}
+              {ready ? readiness : "Manual Override Required"}
             </span>
           </div>
 
@@ -295,6 +310,22 @@ export function ResolvePanel({
                   Confirm resolving this incident despite incomplete recovery verification or
                   open Draft PR.
                 </span>
+              </label>
+            )}
+
+            {!ready && (
+              <label className="grid min-w-0 gap-1 text-xs font-semibold">
+                Override Reason (required)
+                <textarea
+                  required
+                  value={overrideReason}
+                  maxLength={1000}
+                  rows={3}
+                  disabled={busy}
+                  placeholder="Explain why it is safe to close this incident."
+                  onChange={(event) => setOverrideReason(event.target.value)}
+                  className="w-full min-w-0 resize-y border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-2.5 text-sm font-normal"
+                />
               </label>
             )}
 
@@ -335,7 +366,7 @@ export function ResolvePanel({
             </label>
             <button
               type="submit"
-              disabled={busy || (!ready && !confirmedUnverified)}
+              disabled={busy || !canResolve}
               className={
                 "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 " +
                 "border border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-4 " +
@@ -348,7 +379,7 @@ export function ResolvePanel({
               ) : (
                 <CheckCircle2 size={14} aria-hidden="true" />
               )}
-              {isResolving ? "Resolving…" : "Resolve Incident"}
+              {isResolving ? "Resolving…" : ready ? "Resolve Incident" : "Resolve with Override"}
             </button>
           </form>
         </section>
