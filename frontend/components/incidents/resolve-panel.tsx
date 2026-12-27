@@ -9,7 +9,7 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
-import { recoveryReadiness, requiresPricingCheck } from "../../../backend/src/lib/recovery-readiness";
+import { needsPricingProbe, recoveryReadiness, requiresPricingCheck } from "../../../backend/src/lib/recovery-readiness";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
@@ -28,6 +28,48 @@ interface ResolvePanelProps {
   onRecoveryChecked: (check: IncidentRecoveryCheck) => void;
   onResolved: (result: ResolvedIncidentNotice) => void;
   onReload: () => void;
+}
+
+const rupiah = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
+function PricingResults({ result }: { result: NonNullable<IncidentRecoveryCheck["functionalPricing"]> }) {
+  const passed = result.cases.filter((item) => item.actual === item.expected).length;
+  return (
+    <div className="mt-3 min-w-0 border border-[var(--color-charcoal)] p-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong>Checkout Pricing</strong>
+        <span className="case-label" data-recovery={result.status === "PASSED" ? "PASSED" : "FAILED"}>
+          {result.status === "UNVERIFIED" ? "Unverified" : `${passed}/${result.cases.length} passed`}
+        </span>
+      </div>
+      <p className="mt-2 wrap-anywhere font-mono">GET {result.targetPath} · {result.httpStatus ?? "No response"}</p>
+      {result.error ? (
+        <p className="mt-2" role="alert">{result.error}</p>
+      ) : (
+        <>
+          <p className="my-2">Subtotal {rupiah.format(100_000)}</p>
+          <table className="w-full table-fixed text-left text-[11px] tabular-nums">
+            <thead><tr><th>Discount</th><th>Expected</th><th>Actual</th></tr></thead>
+            <tbody>
+              {result.cases.map(({ discount, actual, expected, error }) => (
+                <tr key={discount} className="border-t border-[var(--color-charcoal)]/30">
+                  <td className="py-1.5">{rupiah.format(discount)}</td>
+                  <td>{rupiah.format(expected)}</td>
+                  <td className={actual !== expected ? "bg-[var(--color-dusty-rose)] font-semibold wrap-anywhere" : ""}>
+                    {actual === null ? error : rupiah.format(actual)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
 }
 
 export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck }) {
@@ -78,6 +120,7 @@ export function RecoveryDetails({ recovery }: { recovery: IncidentRecoveryCheck 
           </p>
         )}
       </div>
+      {recovery.functionalPricing && <PricingResults result={recovery.functionalPricing} />}
       {ci && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border border-[var(--color-charcoal)] p-2.5 text-xs">
           <strong>GitHub Actions · Checkout Pricing</strong>
@@ -138,7 +181,7 @@ export function ResolvePanel({
   const recovery = incident.recoveryCheck;
   const [overrideReason, setOverrideReason] = useState("");
   const approval = incident.approvalRequests.find((item) => item.status === "EXECUTED");
-  const readiness = recoveryReadiness(recovery, approval);
+  const readiness = recoveryReadiness(recovery, approval, incident.stackTrace);
   const ready = readiness === "Ready to Resolve";
   const evidenceKey = recovery?.checkedAt ?? "unchecked";
   const confirmedUnverified = confirmedEvidence === evidenceKey;
@@ -235,6 +278,9 @@ export function ResolvePanel({
           </p>
         )}
 
+        {recovery && needsPricingProbe(approval, incident.stackTrace) && !recovery.functionalPricing && (
+          <p className="mt-3 text-xs">Run a new check to verify pricing on the running service.</p>
+        )}
         {requiresPricingCheck(approval) && recovery && recovery.pricingCheck === undefined && (
           <p className="mt-3 text-xs">Run a new check to verify Checkout Pricing CI.</p>
         )}

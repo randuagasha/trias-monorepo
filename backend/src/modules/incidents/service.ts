@@ -11,9 +11,9 @@ import {
   statusUpdates,
 } from "../../db/schema";
 import { sendEscalationAlertEmail } from "../../integrations/email";
-import { recoveryReadiness, requiresPricingCheck } from "../../lib/recovery-readiness";
+import { needsPricingProbe, recoveryReadiness, requiresPricingCheck } from "../../lib/recovery-readiness";
 import { fetchPricingCheck, fetchSandboxPullRequestStatus } from "../../integrations/github";
-import { probeSandboxHealth } from "../../integrations/recovery-probe";
+import { probePricing, probeSandboxHealth } from "../../integrations/recovery-probe";
 import { computeIncidentSla } from "../../lib/sla";
 import type {
   ApprovalExternalRefs,
@@ -486,16 +486,19 @@ export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
     .limit(1);
   const refs = latestApproval?.externalRefs ?? null;
   const needsCi = requiresPricingCheck(latestApproval);
-  const [probe, fetchedPr, ci] = await Promise.all([
+  const needsPricing = needsPricingProbe(latestApproval, incident.stackTrace);
+  const [probe, fetchedPr, ci, functionalPricing] = await Promise.all([
     probeSandboxHealth(),
     refs?.githubPrNumber ? fetchSandboxPullRequestStatus(refs.githubPrNumber) : null,
     needsCi ? readLivePricingCheck(refs) : null,
+    needsPricing ? probePricing() : null,
   ]);
   const prStatus = fetchedPr && (!refs?.githubPrUrl || fetchedPr.prUrl === refs.githubPrUrl)
     ? fetchedPr
     : null;
   const recoveryCheck: IncidentRecoveryCheck = {
     ...probe,
+    ...(functionalPricing && { functionalPricing }),
     summary: refs?.githubPrNumber && !prStatus
       ? `${probe.summary} Pull request status could not be verified.`
       : probe.summary,
@@ -557,6 +560,14 @@ function buildPostmortem(
     evidence.push(`Status PR #${refs.githubPrNumber} belum berhasil diverifikasi.`);
   } else {
     evidence.push("Tidak ada PR terkait pada approval terakhir.");
+  }
+  const pricing = recovery?.functionalPricing;
+  if (pricing) {
+    evidence.push(`GET ${pricing.targetPath} · ${pricing.status} · ${pricing.checkedAt}`);
+    if (pricing.error) evidence.push(pricing.error);
+    for (const item of pricing.cases) {
+      evidence.push(`Subtotal 100000, diskon ${item.discount}, ekspektasi ${item.expected}, aktual ${item.actual ?? item.error}.`);
+    }
   }
   if (ci) evidence.push(`Checkout Pricing CI (${ci.headSha.slice(0, 8)}): ${ci.conclusion ?? ci.status} ${ci.runUrl ?? ""}`.trim());
   if (ci === null) evidence.push("Hasil CI Checkout Pricing belum terverifikasi.");
@@ -634,7 +645,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
       .orderBy(desc(approvalRequests.createdAt), desc(approvalRequests.id))
       .limit(1);
     const refs = latestApproval?.externalRefs ?? null;
-    const readiness = recoveryReadiness(incident.recoveryCheck, latestApproval);
+    const readiness = recoveryReadiness(incident.recoveryCheck, latestApproval, incident.stackTrace);
     const verified = readiness === "Ready to Resolve";
     const ci = incident.recoveryCheck?.pricingCheck;
     if (snapshot?.check?.checkedAt !== incident.recoveryCheck?.checkedAt ||

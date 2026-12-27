@@ -121,7 +121,17 @@ export interface RecoveryPrStatus {
   warning: string | null;
 }
 
+export interface PricingRecovery {
+  targetPath: "/health/checks/pricing";
+  checkedAt: string;
+  httpStatus: number | null;
+  status: "PASSED" | "FAILED" | "UNVERIFIED";
+  cases: { discount: number; expected: number; actual: number | null; error: string | null }[];
+  error: string | null;
+}
+
 export interface IncidentRecoveryCheck {
+  functionalPricing?: PricingRecovery;
   status: "PASSED" | "FAILED";
   checkedAt: string;
   targetPath: string;
