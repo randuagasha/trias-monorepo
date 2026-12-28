@@ -9,8 +9,10 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  Terminal,
   XCircle,
 } from "lucide-react";
+import { ExternalAgentPanel } from "./external-agent-panel";
 import { getAuthToken } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 import type {
@@ -106,6 +108,10 @@ export function LiveAgentTrace({
 
   const canStartInvestigation = incident.status === "OPEN" || incident.status === "REJECTED";
 
+  const external = incident.agentSteps.find((step) => step.toolName === "external_coding_agent");
+  const pending = incident.status === "INVESTIGATING" && external?.status === "RUNNING";
+  const [externalMode, setExternalMode] = useState(false);
+
   const persistedRows: TraceRow[] = incident.agentSteps
     .slice()
     .sort((a, b) => a.stepOrder - b.stepOrder)
@@ -134,7 +140,7 @@ export function LiveAgentTrace({
     });
   };
 
-  const handleStartInvestigation = async () => {
+  const handleStartInvestigation = async (useExternal: boolean) => {
     if (isStreaming) return;
 
     const token = getAuthToken();
@@ -147,6 +153,7 @@ export function LiveAgentTrace({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setExternalMode(useExternal);
     setIsStreaming(true);
     setStreamError(null);
     setStreamSummary(null);
@@ -162,7 +169,7 @@ export function LiveAgentTrace({
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/incidents/${encodeURIComponent(incident.id)}/investigate`,
+        `${API_BASE_URL}/api/incidents/${encodeURIComponent(incident.id)}/investigate${useExternal ? "?mode=external" : ""}`,
         {
           method: "POST",
           headers: {
@@ -243,6 +250,12 @@ export function LiveAgentTrace({
             });
             break;
 
+          case "external_task_ready":
+            receivedTerminalEvent = true;
+            setLiveSteps(null);
+            onInvestigationReady();
+            break;
+
           case "investigation_ready":
             receivedTerminalEvent = true;
             setStreamSummary(
@@ -321,11 +334,17 @@ export function LiveAgentTrace({
             {isStreaming ? "Siaran langsung" : `${displayedRows.length} langkah tercatat`}
           </span>
 
+          {canStartInvestigation && !isStreaming && (
+            <button type="button" onClick={() => handleStartInvestigation(true)} className="case-button">
+              <Terminal size={15} aria-hidden="true" />
+              Agen eksternal
+            </button>
+          )}
           {(canStartInvestigation || isStreaming) && (
             <button
               type="button"
               disabled={isStreaming}
-              onClick={handleStartInvestigation}
+              onClick={() => handleStartInvestigation(false)}
               className="case-button case-button-primary"
             >
               {isStreaming ? (
@@ -347,6 +366,15 @@ export function LiveAgentTrace({
         </div>
       </div>
 
+      {pending && !isStreaming && (
+        <ExternalAgentPanel key={external.id} incident={incident} task={external} onReload={onInvestigationReady} />
+      )}
+      {external?.status === "REVIEW" && incident.status === "WAITING_APPROVAL" && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-[var(--sage-sheet)] p-3 text-sm">
+          <span>Hasil agen eksternal siap ditinjau Tech Lead.</span>
+          <a href="#case-decision-title" className="font-semibold underline">Lihat draf</a>
+        </div>
+      )}
       {isStreaming && (
         <progress
           className="case-trace-progress"
@@ -372,7 +400,7 @@ export function LiveAgentTrace({
             {canStartInvestigation && !isStreaming && (
               <button
                 type="button"
-                onClick={handleStartInvestigation}
+                onClick={() => handleStartInvestigation(externalMode)}
                 className={
                   "min-h-8 cursor-pointer rounded-none border " +
                   "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono " +
@@ -404,7 +432,7 @@ export function LiveAgentTrace({
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
               {canStartInvestigation
-                ? "Mulai investigasi untuk mengumpulkan bukti dan menyusun diagnosis."
+                ? "Pilih Mulai investigasi untuk diagnosis otomatis atau Agen eksternal untuk menganalisis bukti di Command Code."
                 : "Langkah akan tampil saat hasil sudah tercatat."}
             </p>
           </div>
@@ -436,7 +464,7 @@ export function LiveAgentTrace({
                 <p className="case-step-result">{step.outputSummary}</p>
 
                 <div className="case-step-state">
-                  {step.durationMs !== null && (
+                  {step.durationMs !== null && step.status !== "RUNNING" && (
                     <span className="font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
                       {step.durationMs}ms
                     </span>
@@ -453,7 +481,7 @@ export function LiveAgentTrace({
                     ) : (
                       <CheckCircle2 size={11} aria-hidden="true" />
                     )}
-                    <span>{step.status}</span>
+                    <span>{step.toolName === "external_coding_agent" && pending ? "Menunggu" : step.status}</span>
                   </span>
                 </div>
               </li>

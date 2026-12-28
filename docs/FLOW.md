@@ -35,3 +35,13 @@ Gunakan satu baris untuk setiap alur baru dan perbarui saat kontrak API atau ske
 | Status Publik (Lapor Klien) | Publik tanpa login + rate limiter + `{ reporterName, serviceSlug?, title, description }` | `POST /api/status/report` → `submitPublicStatusReport()` | `incidents`, `services`, `audit_logs` | `201` `{ status: "received", incidentCode }` atau `429` |
 | Runbook | Bearer token + query opsional `?q=` | `GET /api/runbooks` → `listRunbooks()` | `runbooks`, `services`, `incidents` | `200` `{ items }` terfilter kata kunci |
 | Audit Logs | Bearer token + query opsional `?incidentId=` | `GET /api/audit-logs` → `listAuditLogs()` | `audit_logs`, `users`, `incidents` | `200` `{ items }` terurut terbaru |
+
+## Investigasi dengan agen eksternal
+
+Mode ini opsional untuk Developer dan Tech Lead. Semua endpoint memerlukan sesi. Tanpa parameter mode, investigasi otomatis tetap memakai LLM backend.
+
+1. Dari linimasa insiden OPEN atau REJECTED, pilih **Agen eksternal**. `POST /api/incidents/:id/investigate?mode=external` menjalankan empat alat baca melalui SSE. Backend menyimpan bukti di `incidents`, membuat langkah kelima di `agent_steps` dan mengirim `external_task_ready`. Status tetap INVESTIGATING. ID langkah kelima menjadi taskId sehingga halaman dapat dimuat ulang.
+2. **Unduh tugas** memakai `GET /api/incidents/:id/external/:taskId`. Periksa log, diff, runbook dan kode sebelum membagikannya. Simpan Markdown di folder kosong, buka Command Code di folder itu dan tempel instruksi dari panel. Hanya file hasil yang perlu dibuat. Tanpa snapshot yang cocok dengan stack trace, agen mengisi diagnosis dengan prDraft null.
+3. **Validasi dan impor** mengirim `{ result: string }` ke `POST /api/incidents/:id/external/:taskId/import`. Backend memeriksa JSON (256 KiB), ID tugas, kode insiden, diagnosis, SHA sumber, path dan isi draf. Kesalahan format dapat diperbaiki lalu diimpor ulang. Tugas kedaluwarsa atau sumber berubah menghasilkan 409. Kode hasil impor tidak dijalankan di server TRIASE.
+4. Satu transaksi mengubah langkah menjadi REVIEW, insiden menjadi WAITING_APPROVAL dan membuat satu `approval_requests` PENDING. Hanya Draft PR yang terpilih secara default jika tersedia. Tech Lead perlu memeriksa isi lengkap kode dan tes sebelum menyetujui. Pemeriksaan CI berjalan setelah PR dibuat. Aturan eskalasi tetap berlaku.
+5. **Batalkan tugas** memakai `POST /api/incidents/:id/external/:taskId/cancel`. Tugas tidak bisa digunakan kembali. Status kembali ke OPEN atau REJECTED, tanpa memulihkan diagnosis lama. Pembuatan, pembatalan, dan impor dicatat di `audit_logs`.

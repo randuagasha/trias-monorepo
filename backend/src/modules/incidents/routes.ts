@@ -1,5 +1,7 @@
+import { buildTaskMarkdown, cancelExternalTask, currentSnapshot, loadExternalTask } from "../../agent/external-task";
 import { Elysia, t } from "elysia";
 import {
+  importExternalResult,
   runIncidentInvestigation,
   type InvestigationSseEvent,
 } from "../../agent/orchestrator";
@@ -38,6 +40,11 @@ const incidentSeveritySchema = t.Union([
 function formatSseFrame(event: InvestigationSseEvent): string {
   return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
 }
+
+const taskParams = t.Object({
+  id: t.String({ format: "uuid" }),
+  taskId: t.String({ format: "uuid" }),
+});
 
 export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/incidents" })
   .get(
@@ -181,7 +188,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   )
   .post(
     "/:id/investigate",
-    async ({ params, request, status }) => {
+    async ({ params, query, request, status }) => {
       const auth = await requireSession(request);
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
@@ -244,6 +251,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
               incidentId: existing.id,
               actor: { id: auth.user.id, role: auth.user.role },
               onEvent: send,
+              external: query.mode === "external",
             });
           } catch (err) {
             const message =
@@ -275,11 +283,39 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       });
     },
     {
+      query: t.Object({ mode: t.Optional(t.Literal("external")) }),
       params: t.Object({
         id: t.String(),
       }),
     },
   )
+  .get("/:id/external/:taskId", async ({ request, params, status, set }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    const task = await loadExternalTask(params.id, params.taskId);
+    if (!task) return status(409, { error: "Tugas sudah tidak aktif. Muat ulang insiden." });
+    const source = await currentSnapshot(task);
+    if ("error" in source) return status(409, { error: source.error });
+    set.headers["Cache-Control"] = "private, no-store";
+    return { markdown: buildTaskMarkdown(task, source.snapshot) };
+  }, { params: taskParams })
+  .post("/:id/external/:taskId/import", async ({ request, params, body, status }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    const result = await importExternalResult(params.id, params.taskId, body.result, auth.user);
+    if (!result.ok) return status(result.status, { error: result.error });
+    return { approvalRequestId: result.approvalRequestId };
+  }, {
+    params: taskParams,
+    body: t.Object({ result: t.String({ minLength: 1, maxLength: 256 * 1024 }) }),
+  })
+  .post("/:id/external/:taskId/cancel", async ({ request, params, status }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    const cancelled = await cancelExternalTask(params.id, params.taskId, auth.user);
+    if (!cancelled) return status(409, { error: "Tugas sudah tidak aktif. Muat ulang insiden." });
+    return { cancelled };
+  }, { params: taskParams })
   .post(
     "/:id/escalate",
     async ({ params, body, request, status }) => {

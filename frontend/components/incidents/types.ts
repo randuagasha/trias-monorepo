@@ -117,6 +117,7 @@ export interface LiveEscalationOverride {
 }
 
 export type InvestigationSseEvent =
+  | { type: "external_task_ready"; taskId: string }
   | {
       type: "step_started";
       stepOrder: number;

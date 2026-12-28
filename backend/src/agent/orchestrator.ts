@@ -1,6 +1,7 @@
+import { EXTERNAL_TOOL, externalTarget, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "../db";
-import { agentSteps, approvalRequests, incidents } from "../db/schema";
+import { agentSteps, approvalRequests, auditLogs, incidents } from "../db/schema";
 import { sendEscalationAlertEmail } from "../integrations/email";
 import type { RepoFileSnapshot } from "../integrations/github";
 import { getRegressionTestPath, isApprovalPrDraft } from "../lib/pr-draft";
@@ -12,6 +13,7 @@ import {
   type ApprovalPrDraft,
   type EscalationSource,
   type IncidentSeverity,
+  type IncidentGithubEvidence,
   type IncidentStatus,
   type UserRole,
 } from "../types/incident";
@@ -39,6 +41,7 @@ export interface InvestigationActor {
 }
 
 export type InvestigationSseEvent =
+  | { type: "external_task_ready"; taskId: string }
   | {
       type: "step_started";
       stepOrder: number;
@@ -317,6 +320,7 @@ async function persistAgentStep(input: {
 export async function runIncidentInvestigation(options: {
   incidentId: string;
   actor: InvestigationActor;
+  external?: boolean;
   onEvent?: (event: InvestigationSseEvent) => void;
 }): Promise<void> {
   const emit = options.onEvent ?? (() => {});
@@ -602,7 +606,9 @@ export async function runIncidentInvestigation(options: {
     (async () => {
       const started = Date.now();
       try {
-        const diff = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
+        const recent = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
+        // A recent commit can touch unrelated files. Only offer the stack trace target for external edits.
+        const diff = options.external ? { ...recent, matchedFile: externalTarget(parsedTrace.filePath) } : recent;
         let snapshotError: string | null = null;
         const targetFileSnapshot = diff.matchedFile
           ? await fetchRepoFileContentTool(diff.matchedFile).catch((error: unknown) => {
@@ -678,6 +684,39 @@ export async function runIncidentInvestigation(options: {
     failedTools.push({ toolName: "fetch_github_diff", error: githubStepOutcome.error });
   }
 
+  if (options.external) {
+    try {
+      const taskId = await db.transaction(async (tx) => {
+        await tx.update(incidents).set({
+          githubEvidence: githubStepOutcome.diff,
+          matchedRunbooks,
+          serviceId: incident.serviceId ?? serviceRegistry.matchedService?.id ?? null,
+          updatedAt: new Date(),
+        }).where(eq(incidents.id, incident.id));
+        const [step] = await tx.insert(agentSteps).values({
+          incidentId: incident.id, stepOrder: 5, toolName: EXTERNAL_TOOL, access: "read",
+          status: "RUNNING", durationMs: 0, outputSummary: "Menunggu impor hasil agen eksternal.",
+          inputArgs: {
+            previousStatus: incident.status,
+            sourceSha: githubStepOutcome.targetFileSnapshot?.sha ?? null,
+            failedTools: failedTools.map(({ toolName }) => toolName),
+          },
+        }).returning({ id: agentSteps.id });
+        await tx.insert(auditLogs).values({
+          actorId: options.actor.id, actorRole: options.actor.role, incidentId: incident.id,
+          action: "EXTERNAL_TASK_READY", metadata: { taskId: step.id, incidentCode: incident.code },
+        });
+        return step.id;
+      });
+      emit({ type: "external_task_ready", taskId });
+    } catch {
+      await db.update(incidents).set({ status: incident.status, updatedAt: new Date() })
+        .where(and(eq(incidents.id, incident.id), eq(incidents.status, "INVESTIGATING")));
+      emit({ type: "error", incidentId: incident.id, message: "Tugas tidak dapat disimpan. Coba lagi." });
+    }
+    return;
+  }
+
   // --- STEP 5: synthesize_and_draft (LLM) ---
   emit({
     type: "step_started",
@@ -737,180 +776,11 @@ export async function runIncidentInvestigation(options: {
 
     const [llmResult, prResult] = await Promise.all([diagnosisPromise, prPromise]);
 
-    const now = new Date();
-    const finalSeverity = enforceServiceCriticalityFloor(
-      llmResult.data.severity,
-      serviceRegistry.matchedService?.criticality,
-    );
-
-    const autoEscalation = evaluateAutoEscalation({
-      failedTools,
-      confidence: llmResult.data.confidence,
-      severity: finalSeverity,
-      createdAt: incident.createdAt,
-      now,
-    });
-
-    const step5Duration = Date.now() - step5Start;
-    const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
-
-    const resolvedServiceId = incident.serviceId ?? serviceRegistry.matchedService?.id ?? null;
-    const resolvedCommitSha = githubStepOutcome.diff?.shortSha ?? incident.commitSha ?? null;
-
-    const approvalRequestId = await db.transaction(async (tx) => {
-      await tx.insert(agentSteps).values({
-        incidentId: incident.id,
-        stepOrder: 5,
-        toolName: "synthesize_and_draft",
-        access: "read",
-        inputArgs: {
-          modelUsed: llmResult.modelUsed,
-          attempts: llmResult.attempts,
-          prDraftModel: prResult.model,
-          prDraftWarning: prResult.warning,
-          matchedRunbooksCount: matchedRunbooks.length,
-          hasGithubDiff: Boolean(githubStepOutcome.diff),
-          failedToolsCount: failedTools.length,
-        },
-        outputSummary: step5Summary,
-        durationMs: step5Duration,
-        status: "REVIEW",
-      });
-
-      await tx
-        .update(incidents)
-        .set({
-          serviceId: resolvedServiceId,
-          status: "WAITING_APPROVAL",
-          severity: finalSeverity,
-          commitSha: resolvedCommitSha,
-          rootCause: llmResult.data.rootCause,
-          confidence: llmResult.data.confidence,
-          proposedPatch: llmResult.data.proposedPatch,
-          immediateMitigation: llmResult.data.immediateMitigation,
-          githubEvidence: githubStepOutcome.diff ?? null,
-          matchedRunbooks,
-          escalatedAt: autoEscalation ? now : null,
-          escalationReason: autoEscalation ? autoEscalation.reason : null,
-          escalationSource: autoEscalation ? autoEscalation.source : null,
-          updatedAt: now,
-        })
-        .where(eq(incidents.id, incident.id));
-
-      const [createdApproval] = await tx
-        .insert(approvalRequests)
-        .values({
-          incidentId: incident.id,
-          status: "PENDING",
-          actionsConfig: {
-            createGithubIssue: true,
-            updateStatusPage: true,
-            sendClientEmail: true,
-            createDraftPr: Boolean(prResult.draft),
-          },
-          githubIssueTitle: llmResult.data.githubIssueTitle,
-          githubIssueBody: llmResult.data.githubIssueBody,
-          statusPageDraft: llmResult.data.statusPageDraft,
-          clientEmailDraft: llmResult.data.clientEmailDraft,
-          prDraft: prResult.draft,
-          updatedAt: now,
-        })
-        .returning({ id: approvalRequests.id });
-
-      return createdApproval.id;
-    });
-
-    emit({
-      type: "step_completed",
-      stepOrder: 5,
-      toolName: "synthesize_and_draft",
-      status: "REVIEW",
-      durationMs: step5Duration,
-      outputSummary: step5Summary,
-    });
-
-    if (autoEscalation) {
-      let alertEmailSent = false;
-      let alertEmailId: string | null = null;
-      let alertEmailError: string | undefined;
-
-      try {
-        const sent = await sendEscalationAlertEmail({
-          incidentCode: incident.code,
-          severity: finalSeverity,
-          title: incident.title,
-          source: autoEscalation.source,
-          reason: autoEscalation.reason,
-        });
-        alertEmailSent = true;
-        alertEmailId = sent.emailId;
-      } catch (emailErr) {
-        alertEmailSent = false;
-        alertEmailError =
-          emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";
-      }
-
-      await createAuditLog({
-        actorId: options.actor.id,
-        actorRole: options.actor.role,
-        incidentId: incident.id,
-        action: autoEscalation.auditAction,
-        metadata: {
-          incidentCode: incident.code,
-          escalationSource: autoEscalation.source,
-          escalationReason: autoEscalation.reason,
-          confidence: llmResult.data.confidence,
-          failedTools,
-          alertEmailSent,
-          alertEmailId,
-          alertEmailError: alertEmailError ?? null,
-        },
-      });
-
-      emit({
-        type: "incident_escalated",
-        incidentId: incident.id,
-        incidentCode: incident.code,
-        escalationSource: autoEscalation.source,
-        escalationReason: autoEscalation.reason,
-        escalatedAt: now.toISOString(),
-        alertEmailSent,
-        ...(alertEmailError ? { alertEmailError } : {}),
-      });
-    }
-
-    await createAuditLog({
-      actorId: options.actor.id,
-      actorRole: options.actor.role,
-      incidentId: incident.id,
-      action: "AGENT_INVESTIGATION_COMPLETED",
-      metadata: {
-        incidentCode: incident.code,
-        approvalRequestId,
-        severity: finalSeverity,
-        confidence: llmResult.data.confidence,
-        modelUsed: llmResult.modelUsed,
-        prDraftAvailable: Boolean(prResult.draft),
-        prDraftModel: prResult.model,
-        prDraftWarning: prResult.warning,
-        commitSha: resolvedCommitSha,
-        autoEscalated: Boolean(autoEscalation),
-        escalationSource: autoEscalation?.source ?? null,
-      },
-    });
-
-    emit({
-      type: "investigation_ready",
-      incidentId: incident.id,
-      incidentCode: incident.code,
-      approvalRequestId,
-      status: "WAITING_APPROVAL",
-      severity: finalSeverity,
-      confidence: llmResult.data.confidence,
-      rootCause: llmResult.data.rootCause,
-      modelUsed: llmResult.modelUsed,
-      escalated: Boolean(autoEscalation),
-      escalationSource: autoEscalation?.source ?? null,
+    await completeInvestigation({
+      incident, actor: options.actor, emit, llmResult, prResult, step5Start,
+      criticality: serviceRegistry.matchedService?.criticality,
+      serviceId: serviceRegistry.matchedService?.id,
+      diff: githubStepOutcome.diff, matchedRunbooks, failedTools,
     });
   } catch (err) {
     const step5Duration = Date.now() - step5Start;
@@ -959,4 +829,239 @@ export async function runIncidentInvestigation(options: {
       message: errorMessage,
     });
   }
+}
+
+export async function importExternalResult(id: string, taskId: string, raw: string, actor: InvestigationActor) {
+  const conflict = { ok: false as const, status: 409 as const, error: "Tugas sudah tidak aktif. Muat ulang insiden." };
+  const task = await loadExternalTask(id, taskId);
+  if (!task) return conflict;
+  const source = await currentSnapshot(task);
+  if ("error" in source) return { ...conflict, error: source.error };
+  const { incident, step, service } = task;
+  const result = validateExternalResult(raw, step.id, incident.code, source.snapshot);
+  if (!result.ok) return { ...result, status: 400 as const };
+  const failed = step.inputArgs.failedTools;
+  const approvalRequestId = await completeInvestigation({
+    incident, actor, taskId, emit: () => {}, step5Start: step.createdAt.getTime(),
+    llmResult: { data: result.diagnosis, modelUsed: "External agent", attempts: 0 },
+    prResult: { draft: result.draft, model: result.draft ? "External agent" : null,
+      warning: result.draft ? null : "Tanpa snapshot sumber." },
+    criticality: service?.criticality, diff: incident.githubEvidence,
+    matchedRunbooks: incident.matchedRunbooks ?? [],
+    failedTools: Array.isArray(failed) ? failed.map(toolName => ({ toolName, error: "Tidak tersedia" })) : [],
+  });
+  return approvalRequestId ? { ok: true as const, approvalRequestId } : conflict;
+}
+
+async function completeInvestigation({
+  incident, actor, taskId, emit, llmResult, prResult, step5Start,
+  criticality, serviceId, diff, matchedRunbooks, failedTools,
+}: {
+  incident: typeof incidents.$inferSelect;
+  actor: InvestigationActor;
+  taskId?: string;
+  emit: (event: InvestigationSseEvent) => void;
+  llmResult: { data: SynthesizedInvestigationOutput; modelUsed: string; attempts: number };
+  prResult: { draft: ApprovalPrDraft | null; model: string | null; warning: string | null };
+  step5Start: number;
+  criticality?: IncidentSeverity;
+  serviceId?: string;
+  diff: IncidentGithubEvidence | null;
+  matchedRunbooks: MatchedRunbook[];
+  failedTools: Array<{ toolName: string; error: string }>;
+}) {
+  const { db } = getDatabase();
+  const now = new Date();
+  const finalSeverity = enforceServiceCriticalityFloor(
+    llmResult.data.severity,
+    criticality,
+  );
+
+  const autoEscalation = evaluateAutoEscalation({
+    failedTools,
+    confidence: llmResult.data.confidence,
+    severity: finalSeverity,
+    createdAt: incident.createdAt,
+    now,
+  });
+
+  const step5Duration = Math.min(2_147_483_647, Date.now() - step5Start);
+  const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
+
+  const resolvedServiceId = incident.serviceId ?? serviceId ?? null;
+  const resolvedCommitSha = diff?.shortSha ?? incident.commitSha ?? null;
+
+  const approvalRequestId = await db.transaction(async (tx) => {
+    const step: typeof agentSteps.$inferInsert = {
+      incidentId: incident.id,
+      stepOrder: 5,
+      toolName: taskId ? EXTERNAL_TOOL : "synthesize_and_draft",
+      access: "read",
+      inputArgs: {
+        modelUsed: llmResult.modelUsed,
+        attempts: llmResult.attempts,
+        prDraftModel: prResult.model,
+        prDraftWarning: prResult.warning,
+        matchedRunbooksCount: matchedRunbooks.length,
+        hasGithubDiff: Boolean(diff),
+        failedToolsCount: failedTools.length,
+      },
+      outputSummary: step5Summary,
+      durationMs: step5Duration,
+      status: "REVIEW",
+    };
+    if (taskId) {
+      const [claimed] = await tx.update(agentSteps).set(step).where(and(
+        eq(agentSteps.id, taskId), eq(agentSteps.incidentId, incident.id),
+        eq(agentSteps.status, "RUNNING"), eq(agentSteps.toolName, EXTERNAL_TOOL),
+      )).returning({ id: agentSteps.id });
+      if (!claimed) return null;
+      await tx.insert(auditLogs).values({
+        actorId: actor.id, actorRole: actor.role, incidentId: incident.id,
+        action: "EXTERNAL_RESULT_IMPORTED", metadata: { taskId, incidentCode: incident.code },
+      });
+    } else {
+      await tx.insert(agentSteps).values(step);
+    }
+
+    const [updated] = await tx
+      .update(incidents)
+      .set({
+        serviceId: resolvedServiceId,
+        status: "WAITING_APPROVAL",
+        severity: finalSeverity,
+        commitSha: resolvedCommitSha,
+        rootCause: llmResult.data.rootCause,
+        confidence: llmResult.data.confidence,
+        proposedPatch: llmResult.data.proposedPatch,
+        immediateMitigation: llmResult.data.immediateMitigation,
+        githubEvidence: diff ?? null,
+        matchedRunbooks,
+        escalatedAt: autoEscalation ? now : incidents.escalatedAt,
+        escalationReason: autoEscalation ? autoEscalation.reason : incidents.escalationReason,
+        escalationSource: autoEscalation ? autoEscalation.source : incidents.escalationSource,
+        updatedAt: now,
+      })
+      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "INVESTIGATING")))
+      .returning({ id: incidents.id });
+    if (!updated) return tx.rollback();
+
+    const [createdApproval] = await tx
+      .insert(approvalRequests)
+      .values({
+        incidentId: incident.id,
+        status: "PENDING",
+        actionsConfig: {
+          createGithubIssue: !taskId,
+          updateStatusPage: !taskId,
+          sendClientEmail: !taskId,
+          createDraftPr: Boolean(prResult.draft),
+        },
+        githubIssueTitle: llmResult.data.githubIssueTitle,
+        githubIssueBody: llmResult.data.githubIssueBody,
+        statusPageDraft: llmResult.data.statusPageDraft,
+        clientEmailDraft: llmResult.data.clientEmailDraft,
+        prDraft: prResult.draft,
+        updatedAt: now,
+      })
+      .returning({ id: approvalRequests.id });
+
+    return createdApproval.id;
+  });
+
+  if (!approvalRequestId) return null;
+
+  emit({
+    type: "step_completed",
+    stepOrder: 5,
+    toolName: taskId ? EXTERNAL_TOOL : "synthesize_and_draft",
+    status: "REVIEW",
+    durationMs: step5Duration,
+    outputSummary: step5Summary,
+  });
+
+  if (autoEscalation) {
+    let alertEmailSent = false;
+    let alertEmailId: string | null = null;
+    let alertEmailError: string | undefined;
+
+    try {
+      const sent = await sendEscalationAlertEmail({
+        incidentCode: incident.code,
+        severity: finalSeverity,
+        title: incident.title,
+        source: autoEscalation.source,
+        reason: autoEscalation.reason,
+      });
+      alertEmailSent = true;
+      alertEmailId = sent.emailId;
+    } catch (emailErr) {
+      alertEmailSent = false;
+      alertEmailError =
+        emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";
+    }
+
+    await createAuditLog({
+      actorId: actor.id,
+      actorRole: actor.role,
+      incidentId: incident.id,
+      action: autoEscalation.auditAction,
+      metadata: {
+        incidentCode: incident.code,
+        escalationSource: autoEscalation.source,
+        escalationReason: autoEscalation.reason,
+        confidence: llmResult.data.confidence,
+        failedTools,
+        alertEmailSent,
+        alertEmailId,
+        alertEmailError: alertEmailError ?? null,
+      },
+    });
+
+    emit({
+      type: "incident_escalated",
+      incidentId: incident.id,
+      incidentCode: incident.code,
+      escalationSource: autoEscalation.source,
+      escalationReason: autoEscalation.reason,
+      escalatedAt: now.toISOString(),
+      alertEmailSent,
+      ...(alertEmailError ? { alertEmailError } : {}),
+    });
+  }
+
+  await createAuditLog({
+    actorId: actor.id,
+    actorRole: actor.role,
+    incidentId: incident.id,
+    action: "AGENT_INVESTIGATION_COMPLETED",
+    metadata: {
+      incidentCode: incident.code,
+      approvalRequestId,
+      severity: finalSeverity,
+      confidence: llmResult.data.confidence,
+      modelUsed: llmResult.modelUsed,
+      prDraftAvailable: Boolean(prResult.draft),
+      prDraftModel: prResult.model,
+      prDraftWarning: prResult.warning,
+      commitSha: resolvedCommitSha,
+      autoEscalated: Boolean(autoEscalation),
+      escalationSource: autoEscalation?.source ?? null,
+    },
+  });
+
+  emit({
+    type: "investigation_ready",
+    incidentId: incident.id,
+    incidentCode: incident.code,
+    approvalRequestId,
+    status: "WAITING_APPROVAL",
+    severity: finalSeverity,
+    confidence: llmResult.data.confidence,
+    rootCause: llmResult.data.rootCause,
+    modelUsed: llmResult.modelUsed,
+    escalated: Boolean(autoEscalation),
+    escalationSource: autoEscalation?.source ?? null,
+  });
+  return approvalRequestId;
 }
