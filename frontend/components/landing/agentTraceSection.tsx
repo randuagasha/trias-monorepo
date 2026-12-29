@@ -14,52 +14,52 @@ gsap.registerPlugin(ScrollTrigger);
 const traces = [
   {
     tool: "logs.search",
-    title: "Fetch application logs",
+    title: "Ambil log aplikasi",
     duration: "0.42s",
     status: "COMPLETE",
     input: 'service="payments-api" level>=error since="14:30"',
-    output: "18 matching events. 12 share the connection pool timeout signature.",
+    output: "Ada 18 kejadian terkait. Sebanyak 12 di antaranya menunjukkan waktu tunggu koneksi habis.",
   },
   {
     tool: "deploy.history",
-    title: "Inspect deployment history",
+    title: "Periksa riwayat deploy",
     duration: "0.31s",
     status: "COMPLETE",
     input: 'service="payments-api" window="2h"',
-    output: "Deployment dpl_771 raised worker concurrency from 4 to 12 at 14:29:52 UTC.",
+    output: "Deploy dpl_771 menaikkan jumlah tugas paralel dari 4 menjadi 12 pada 14.29.52 UTC.",
   },
   {
     tool: "trace.inspect",
-    title: "Analyze stack trace",
+    title: "Analisis stack trace",
     duration: "0.18s",
     status: "COMPLETE",
     input: 'trace_id="tr_8f0a2c" include_spans=true',
-    output: "Pool.acquire() timed out at checkout.ts:184. Database primary remains healthy.",
+    output: "Waktu tunggu Pool.acquire() habis di checkout.ts:184. Database utama masih normal.",
   },
   {
     tool: "incident.search",
-    title: "Search related incidents",
+    title: "Cari insiden serupa",
     duration: "0.29s",
     status: "COMPLETE",
     input: 'query="connection pool exhausted" service="payments-api"',
     output:
-      "Two related incidents. Both followed deployments that increased worker concurrency.",
+      "Dua insiden serupa terjadi setelah jumlah tugas paralel bertambah.",
   },
   {
     tool: "evidence.synthesis",
-    title: "Identify probable root cause",
+    title: "Cari penyebab utama",
     duration: "0.67s",
     status: "COMPLETE",
     input: "evidence=[log:18, trace:tr_8f0a2c, deploy:dpl_771]",
-    output: "Worker concurrency 12 exceeds the database pool limit of 12. Confidence 96.4%.",
+    output: "Sebanyak 12 tugas berjalan bersamaan dan memakai seluruh koneksi database. Tingkat keyakinan 96,4%.",
   },
   {
     tool: "remediation.draft",
-    title: "Prepare remediation",
+    title: "Siapkan perbaikan",
     duration: "0.35s",
     status: "REVIEW",
     input: 'proposal="raise pool limit to 24" requires_approval=true',
-    output: "Patch draft prepared for review. No code changed. Tech Lead approval required.",
+    output: "Draf perbaikan siap ditinjau. Perubahan kode menunggu persetujuan Tech Lead.",
   },
 ];
 
@@ -113,18 +113,17 @@ export function AgentTraceSection() {
     <section className="trace-section" id="trace" ref={sectionRef}>
       <div className="trace-heading" data-scroll-reveal="rise">
         <div>
-          <p className="eyebrow">NO HIDDEN STEPS. NO MAGIC.</p>
+          <p className="eyebrow">SIMULASI INVESTIGASI</p>
           <h2>
-            EVERY STEP.
+            LIHAT CARA
             <br />
-            <span>EVERY TOOL.</span>
+            <span>AI MENCARI</span>
             <br />
-            EVERY TRACE.
+            PENYEBAB.
           </h2>
         </div>
         <p>
-          Inspect the inputs, duration, and evidence returned by each simulated tool call. This
-          trace is local demo data, not a live agent run.
+          Buka setiap langkah untuk melihat data yang diperiksa, waktu yang dibutuhkan, dan hasilnya. Simulasi ini menggunakan data contoh.
         </p>
       </div>
       <div className="trace-console">
@@ -136,21 +135,21 @@ export function AgentTraceSection() {
               <i />
             </span>
             <span className="mono">
-              TRIASE TRACE / INC-2026-0814 / RUN {String(run).padStart(2, "0")}
+              TRIASE / INC-2026-0814 / SESI {String(run).padStart(2, "0")}
             </span>
           </div>
           <button onClick={replay} disabled={replaying}>
             <RotateCcw size={13} />
-            {replaying ? "REPLAYING" : "REPLAY TRACE"}
+            {replaying ? "MENGULANG" : "ULANGI"}
           </button>
         </div>
         <div className="trace-summary">
           <span>
-            <i className="live-dot" /> SIMULATION COMPLETE
+            <i className="live-dot" /> SIMULASI SELESAI
           </span>
-          <span>06 TOOL CALLS</span>
-          <span>2.22s TOTAL</span>
-          <span>0 EXTERNAL ACTIONS</span>
+          <span>6 LANGKAH</span>
+          <span>TOTAL 2,22 DETIK</span>
+          <span>0 TINDAKAN EKSTERNAL</span>
         </div>
         <div className="trace-list">
           {traces.map((trace, index) => (
@@ -173,7 +172,7 @@ export function AgentTraceSection() {
                 <code>{trace.tool}</code>
                 <span className="trace-duration">{trace.duration}</span>
                 <span className={`trace-state ${trace.status === "REVIEW" ? "review" : ""}`}>
-                  {trace.status}
+                  {trace.status === "REVIEW" ? "TINJAU" : "SELESAI"}
                 </span>
                 <ChevronDown size={14} className="trace-chevron" />
               </button>
@@ -187,11 +186,11 @@ export function AgentTraceSection() {
                     transition={{ duration: 0.2, ease: "easeOut" }}
                   >
                     <div>
-                      <span>INPUT ARGUMENTS</span>
+                      <span>DATA MASUKAN</span>
                       <code>{trace.input}</code>
                     </div>
                     <div>
-                      <span>OUTPUT SUMMARY</span>
+                      <span>HASIL</span>
                       <p>{trace.output}</p>
                     </div>
                   </motion.div>
@@ -201,9 +200,9 @@ export function AgentTraceSection() {
           ))}
         </div>
         <div className="trace-console-foot">
-          <span>SIMULATED EXECUTION · LOCAL DATA ONLY</span>
+          <span>SIMULASI · DATA LOKAL</span>
           <span>
-            EXTERNAL ACTIONS <b>LOCKED</b>
+            TINDAKAN EKSTERNAL <b>TERKUNCI</b>
           </span>
         </div>
       </div>

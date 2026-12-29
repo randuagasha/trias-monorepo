@@ -1,5 +1,6 @@
 "use client";
 
+import { roleLabel } from "@/lib/auth";
 import { useState, type Ref } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, Copy, X } from "lucide-react";
@@ -69,13 +70,13 @@ export function EventInspector({
     >
       <div className="ledger-inspector-nav">
         <button className="ledger-button ledger-back" onClick={onClose} type="button">
-          <ArrowLeft size={15} aria-hidden="true" /> Back to Ledger
+          <ArrowLeft size={15} aria-hidden="true" /> Kembali ke riwayat
         </button>
-        <span className="ledger-label">Event Details</span>
+        <span className="ledger-label">Detail aktivitas</span>
         <button
           className="ledger-button ledger-close"
           onClick={onClose}
-          aria-label="Close Event Details"
+          aria-label="Tutup detail aktivitas"
           type="button"
         >
           <X size={17} aria-hidden="true" />
@@ -88,7 +89,7 @@ export function EventInspector({
         <code className="ledger-action-code">{event.action}</code>
         <dl className="ledger-facts">
           <div>
-            <dt>Recorded</dt>
+            <dt>Dicatat</dt>
             <dd>
               <time dateTime={new Date(event.createdAt).toJSON() ?? undefined}>
                 {formatTimestamp(event.createdAt)}
@@ -96,7 +97,7 @@ export function EventInspector({
             </dd>
           </div>
           <div>
-            <dt>Event ID</dt>
+            <dt>ID aktivitas</dt>
             <dd>
               <code>{event.id}</code>
             </dd>
@@ -104,11 +105,11 @@ export function EventInspector({
         </dl>
       </header>
       <section className="ledger-inspector-section">
-        <h3 className="ledger-label">Actor</h3>
+        <h3 className="ledger-label">Pelaku</h3>
         <strong>
-          {event.actorName ?? event.actorEmail ?? event.actorId ?? "Actor not recorded"}
+          {event.actorName ?? event.actorEmail ?? event.actorId ?? "Pelaku tidak tercatat"}
         </strong>
-        <p>{event.actorRole || "Role not recorded"}</p>
+        <p>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak tercatat"}</p>
         {event.actorId && (
           <p>
             <code>{event.actorId}</code>
@@ -116,16 +117,16 @@ export function EventInspector({
         )}
       </section>
       <section className="ledger-inspector-section">
-        <h3 className="ledger-label">Related Context</h3>
+        <h3 className="ledger-label">Informasi terkait</h3>
         {event.incidentId ? (
           <Link className="ledger-reference" href={`/incidents/${event.incidentId}`}>
-            {event.incidentCode ?? "Open Related Incident"}{" "}
+            {event.incidentCode ?? "Buka insiden terkait"}{" "}
             <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         ) : (
-          <p>No incident reference.</p>
+          <p>Tidak ada insiden terkait.</p>
         )}
-        {severity && <p>Recorded Severity · {severity}</p>}
+        {severity && <p>Tingkat keparahan · {severity}</p>}
       </section>
       <section className="ledger-inspector-section ledger-metadata">
         <div className="ledger-metadata-heading">
@@ -137,15 +138,15 @@ export function EventInspector({
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
-              {feedback === "copied" ? "Metadata Copied" : "Copy Metadata"}
+              {feedback === "copied" ? "Metadata disalin" : "Salin metadata"}
             </button>
           )}
         </div>
         <p role="status" className={feedback === "error" ? "ledger-copy-error" : "sr-only"}>
           {feedback === "copied"
-            ? "Metadata payload copied."
+            ? "Metadata berhasil disalin."
             : feedback === "error"
-              ? "Could not copy the metadata. Open Full JSON to copy it manually."
+              ? "Gagal menyalin metadata. Buka JSON lengkap untuk menyalinnya secara manual."
               : ""}
         </p>
         {hasMetadata ? (
@@ -157,14 +158,14 @@ export function EventInspector({
               className="ledger-raw-json"
               open={typeof metadata !== "object" ? true : undefined}
             >
-              <summary>Full JSON</summary>
+              <summary>JSON lengkap</summary>
               <pre tabIndex={0}>
                 <code>{raw}</code>
               </pre>
             </details>
           </>
         ) : (
-          <p>No metadata recorded.</p>
+          <p>Belum ada metadata.</p>
         )}
       </section>
     </aside>

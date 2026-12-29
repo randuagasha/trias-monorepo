@@ -117,11 +117,10 @@ function RunbooksArchiveContent() {
     <div className="playbooks">
       <header className="playbook-header">
         <div>
-          <p className="playbook-section-label">RUNBOOKS / KNOWLEDGE</p>
-          <h1 data-scroll-reveal="rise">Operational Playbooks</h1>
+          <p className="playbook-section-label">PANDUAN TIM</p>
+          <h1 data-scroll-reveal="rise">Pustaka Runbook</h1>
           <p className="playbook-subtitle">
-            Temukan gejala, akar masalah, dan panduan pemulihan dari resolusi insiden yang
-            diarsipkan.
+            Cari gejala, penyebab, dan langkah pemulihan dari insiden sebelumnya.
           </p>
         </div>
         <button
@@ -143,7 +142,7 @@ function RunbooksArchiveContent() {
               ref={searchInput}
               type="search"
               value={search}
-              placeholder="Judul, gejala, akar masalah, atau resolusi"
+              placeholder="Judul, gejala, penyebab, atau solusi"
               onChange={(event) => {
                 setSearch(event.target.value);
                 setReading(false);
@@ -193,7 +192,7 @@ function RunbooksArchiveContent() {
               </button>
             </>
           ) : (
-            "Runbook muncul setelah Tech Lead mengarsipkan resolusi insiden."
+            "Runbook akan muncul setelah Tech Lead menyimpan panduan dari insiden yang selesai."
           )}
         </EmptyState>
       ) : (

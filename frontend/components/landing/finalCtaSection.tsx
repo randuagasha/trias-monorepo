@@ -6,25 +6,25 @@ export function FinalCtaSection() {
     <section className="final-cta" id="enter">
       <div className="final-cta-grid" data-scroll-reveal="mask" aria-hidden="true" />
       <div className="final-cta-meta">
-        <span>TRIASE / INCIDENT RESPONSE SYSTEM</span>
-        <span>FIELD NOTE 05 / RESOLUTION</span>
+        <span>TRIASE / PENANGANAN INSIDEN</span>
+        <span>05 / PENYELESAIAN</span>
       </div>
-      <p className="eyebrow">FROM PRODUCTION FAILURE TO SHARED UNDERSTANDING.</p>
+      <p className="eyebrow">DARI INVESTIGASI HINGGA PEMULIHAN</p>
       <h2 data-scroll-reveal="rise">
-        MAKE EVERY
+        PELAJARI
         <br />
-        INCIDENT LEAVE
+        SETIAP
         <br />
-        <em>AN ANSWER.</em>
+        <em>INSIDEN.</em>
       </h2>
       <div className="final-cta-bottom">
         <p data-scroll-reveal="rise">
-          Evidence you can inspect.
+          Tinjau bukti bersama tim.
           <br />
-          Decisions that stay human.
+          Simpan langkah perbaikan untuk insiden berikutnya.
         </p>
         <Link className="final-cta-button" href="/login">
-          <span>ENTER THE SYSTEM</span>
+          <span>MASUK</span>
           <MoveUpRight size={19} />
         </Link>
       </div>
@@ -32,7 +32,7 @@ export function FinalCtaSection() {
         TRIASE<span>®</span>
       </div>
       <span className="final-cta-coord">
-        13°45&apos;N / 100°31&apos;E <i>·</i> TR-0814-CHK <i>·</i> READY FOR THE NEXT SIGNAL
+        13°45&apos;N / 100°31&apos;E <i>·</i> TR-0814-CHK <i>·</i> SIAP MEMANTAU
       </span>
     </section>
   );

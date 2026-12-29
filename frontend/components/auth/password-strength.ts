@@ -14,22 +14,22 @@ export interface PasswordStrengthState {
 const PASSWORD_RULES = [
   {
     id: "length",
-    label: "8+ characters",
+    label: "Minimal 8 karakter",
     test: (value: string) => value.length >= 8,
   },
   {
     id: "uppercase",
-    label: "Uppercase (A–Z)",
+    label: "Huruf besar (A–Z)",
     test: (value: string) => /[A-Z]/.test(value),
   },
   {
     id: "number",
-    label: "Number (0–9)",
+    label: "Angka (0–9)",
     test: (value: string) => /[0-9]/.test(value),
   },
   {
     id: "special",
-    label: "Special (!@#$%^&*)",
+    label: "Simbol (!@#$%^&*)",
     test: (value: string) => /[^A-Za-z0-9]/.test(value),
   },
 ] as const;

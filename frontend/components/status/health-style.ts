@@ -6,20 +6,20 @@ export const HEALTH_STYLE: Record<
 > = {
   OPERATIONAL: {
     bg: "bg-[var(--color-sage)]",
-    label: "OPERATIONAL",
-    headline: "All systems operational",
-    subtext: "Core services are responding normally.",
+    label: "Normal",
+    headline: "Semua layanan normal",
+    subtext: "Layanan utama berjalan seperti biasa.",
   },
   DEGRADED: {
     bg: "bg-[var(--color-powder-blue)]",
-    label: "DEGRADED",
-    headline: "Some services are degraded",
-    subtext: "Engineering is monitoring and mitigating the affected services.",
+    label: "Terganggu",
+    headline: "Sebagian layanan terganggu",
+    subtext: "Tim kami sedang menangani gangguan dan memantau layanan yang terdampak.",
   },
   OUTAGE: {
     bg: "bg-[var(--color-dusty-rose)]",
-    label: "OUTAGE",
-    headline: "A service outage is being addressed",
-    subtext: "Engineering has identified an active incident and is prioritizing recovery.",
+    label: "Terhenti",
+    headline: "Ada layanan yang terhenti",
+    subtext: "Tim kami sedang memulihkan layanan yang terdampak.",
   },
 };

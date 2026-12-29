@@ -15,14 +15,14 @@ export function ServiceHealth({
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 data-scroll-reveal="rise" className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-          Service health ({data?.services.length ?? 0})
+          Status layanan ({data?.services.length ?? 0})
         </h2>
       </div>
 
       {isLoading && !data ? (
-        <LoadingSkeleton label="Loading service health" />
+        <LoadingSkeleton label="Memuat status layanan" />
       ) : !data?.services.length ? (
-        <EmptyState title="No service health data available" />
+        <EmptyState title="Status layanan belum tersedia" />
       ) : (
         <div data-scroll-stagger className="flex flex-col border border-[var(--color-charcoal)] bg-[var(--color-white)]">
           {(data?.services ?? []).map((service, index) => {

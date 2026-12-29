@@ -23,6 +23,7 @@ import { AuthTopBar } from "@/components/auth/auth-top-bar";
 import { evaluatePasswordStrength } from "@/components/auth/password-strength";
 import { api } from "@/lib/api-client";
 import {
+  roleLabel,
   extractApiError,
   logoutActiveSession,
   saveAuthSession,
@@ -109,18 +110,18 @@ export function RegisterView() {
     const nextErrors: RegisterErrors = {};
 
     if (trimmedName.length < 2) {
-      nextErrors.fullName = "Enter your full name (at least 2 characters).";
+      nextErrors.fullName = "Masukkan nama lengkap, minimal 2 karakter.";
     }
     if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email = "Masukkan alamat email yang valid.";
     }
     if (!strength.isValid) {
-      nextErrors.password = "Password must satisfy all 4 requirements above.";
+      nextErrors.password = "Penuhi keempat syarat kata sandi.";
     }
     if (!confirmPassword) {
-      nextErrors.confirmPassword = "Confirm your password.";
+      nextErrors.confirmPassword = "Ulangi kata sandi.";
     } else if (confirmPassword !== password) {
-      nextErrors.confirmPassword = "Passwords do not match.";
+      nextErrors.confirmPassword = "Kata sandi tidak sama.";
     }
 
     setErrors(nextErrors);
@@ -143,7 +144,7 @@ export function RegisterView() {
       if (response.error || !response.data?.token || !response.data?.user) {
         const message = extractApiError(
           response.error,
-          "Unable to create account. Please try again.",
+          "Gagal membuat akun. Coba lagi.",
         );
         if (response.status === 409) {
           setErrors({ email: message });
@@ -164,13 +165,13 @@ export function RegisterView() {
       setConfirmPassword("");
       setSubmitNotice({
         tone: "success",
-        message: "Account created and signed in. Redirecting to workspace...",
+        message: "Akun berhasil dibuat. Membuka ruang kerja…",
       });
       router.push("/incidents");
     } catch {
       setSubmitNotice({
         tone: "error",
-        message: "Unable to reach the authentication server. Please try again.",
+        message: "Server login tidak dapat dihubungi. Coba lagi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -184,7 +185,7 @@ export function RegisterView() {
       setActiveUser(null);
       setSubmitNotice({
         tone: "info",
-        message: "Signed out of your session.",
+        message: "Anda sudah keluar.",
       });
     } finally {
       setIsSubmitting(false);
@@ -208,7 +209,7 @@ export function RegisterView() {
           "max-[520px]:min-h-[calc(100svh-64px)]"
         }
       >
-        <AuthTopBar actionLabel="Sign In" actionHref="/login" />
+        <AuthTopBar actionLabel="Masuk" actionHref="/login" />
 
         <div
           className={
@@ -226,10 +227,10 @@ export function RegisterView() {
                 "max-[520px]:text-[40px]"
               }
             >
-              JOIN IN.
+              Daftar
             </h1>
             <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
-              Register your credentials for TRIASE access.
+              Buat akun untuk mengakses TRIASE.
             </p>
           </div>
 
@@ -253,7 +254,7 @@ export function RegisterView() {
                   />
                   <div>
                     <strong className="block font-bold">
-                      {activeUser.name} ({activeUser.role})
+                      {activeUser.name} ({roleLabel(activeUser.role)})
                     </strong>
                     <span>{activeUser.email}</span>
                   </div>
@@ -274,7 +275,7 @@ export function RegisterView() {
                     }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Open Incidents
+                      Buka daftar insiden
                     </span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </Link>
@@ -293,7 +294,7 @@ export function RegisterView() {
                     }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Back to Home
+                      Kembali ke beranda
                     </span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </Link>
@@ -314,7 +315,7 @@ export function RegisterView() {
                   >
                     <LogOut size={12} aria-hidden="true" />
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Sign Out
+                      Keluar
                     </span>
                   </button>
                 </div>
@@ -326,7 +327,7 @@ export function RegisterView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="register-name"
               >
-                Full Name
+                Nama lengkap
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${errors.fullName ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
@@ -386,7 +387,7 @@ export function RegisterView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="register-email"
               >
-                Email Address
+                Alamat email
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${errors.email ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
@@ -446,7 +447,7 @@ export function RegisterView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="register-password"
               >
-                Password
+                Kata sandi
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${errors.password ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
@@ -462,7 +463,7 @@ export function RegisterView() {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Create password"
+                  placeholder="Buat kata sandi"
                   className={
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
@@ -501,7 +502,7 @@ export function RegisterView() {
                     "focus-visible:outline-[var(--color-charcoal)]"
                   }
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -519,7 +520,7 @@ export function RegisterView() {
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-muted-on-light)]">
-                    PASSWORD STRENGTH
+                    KEKUATAN KATA SANDI
                   </span>
                   <span className="font-mono text-[11px] font-bold leading-none tracking-[0.06em] text-[var(--color-charcoal)]">
                     {strength.percent}%
@@ -528,7 +529,7 @@ export function RegisterView() {
                 <div
                   className="relative h-[10px] w-full overflow-hidden rounded-none border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)]"
                   role="progressbar"
-                  aria-label="Password strength"
+                  aria-label="Kekuatan kata sandi"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={strength.percent}
@@ -598,7 +599,7 @@ export function RegisterView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="register-confirm-password"
               >
-                Confirm Password
+                Ulangi kata sandi
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${
@@ -620,7 +621,7 @@ export function RegisterView() {
                   name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Repeat password"
+                  placeholder="Ketik ulang kata sandi"
                   className={
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
@@ -661,7 +662,7 @@ export function RegisterView() {
                   }
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={
-                    showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                    showConfirmPassword ? "Sembunyikan konfirmasi kata sandi" : "Tampilkan konfirmasi kata sandi"
                   }
                   aria-pressed={showConfirmPassword}
                 >
@@ -685,7 +686,7 @@ export function RegisterView() {
                   role="alert"
                 >
                   <AlertCircle size={12} aria-hidden="true" />
-                  <span>{errors.confirmPassword ?? "Passwords do not match."}</span>
+                  <span>{errors.confirmPassword ?? "Kata sandi tidak sama."}</span>
                 </p>
               )}
 
@@ -701,7 +702,7 @@ export function RegisterView() {
                   role="status"
                 >
                   <Check size={12} aria-hidden="true" />
-                  <span>Passwords match.</span>
+                  <span>Kata sandi cocok.</span>
                 </p>
               )}
             </div>
@@ -733,7 +734,7 @@ export function RegisterView() {
                   "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
                 }
               >
-                {isSubmitting ? "CREATING..." : "CREATE ACCOUNT"}
+                {isSubmitting ? "MEMPROSES…" : "BUAT AKUN"}
               </span>
             </button>
 

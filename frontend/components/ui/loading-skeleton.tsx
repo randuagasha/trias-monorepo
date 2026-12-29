@@ -1,6 +1,6 @@
 export function LoadingSkeleton({
   count = 3,
-  label = "Loading",
+  label = "Memuat",
 }: {
   count?: number;
   label?: string;

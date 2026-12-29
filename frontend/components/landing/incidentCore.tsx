@@ -16,43 +16,43 @@ import {
 
 const stages = [
   {
-    name: "DETECT",
+    name: "DETEKSI",
     code: "SIG.01",
-    detail: "Anomaly threshold crossed. Incident classified P1.",
-    metric: "LATENCY +312%",
+    detail: "Gangguan melewati ambang batas dan masuk kategori P1.",
+    metric: "LATENSI +312%",
   },
   {
-    name: "INVESTIGATE",
+    name: "SELIDIKI",
     code: "SIG.02",
-    detail: "Six evidence sources correlated to one trace.",
-    metric: "6 SOURCES / 1 TRACE",
+    detail: "Enam sumber bukti mengarah ke satu jejak permintaan.",
+    metric: "6 SUMBER / 1 JEJAK",
   },
   {
-    name: "DIAGNOSE",
+    name: "DIAGNOSIS",
     code: "SIG.03",
-    detail: "Connection pool exhausted after deployment dpl_771.",
-    metric: "CONFIDENCE 96.4%",
+    detail: "Semua koneksi database terpakai setelah deploy dpl_771.",
+    metric: "KEYAKINAN 96,4%",
   },
   {
-    name: "REMEDIATE",
+    name: "USULKAN",
     code: "SIG.04",
-    detail: "Patch proposal prepared. No code changed.",
-    metric: "DRAFT READY",
+    detail: "Draf perbaikan siap ditinjau sebelum kode diubah.",
+    metric: "DRAF SIAP",
   },
   {
-    name: "APPROVE",
+    name: "SETUJUI",
     code: "SIG.05",
-    detail: "Tech Lead review required before any external action.",
-    metric: "HUMAN DECISION",
+    detail: "Tech Lead perlu menyetujui tindakan sebelum tim menjalankannya.",
+    metric: "KEPUTUSAN TIM",
   },
 ];
 
 const sources = [
   { name: "GITHUB", icon: GitBranch, angle: -90 },
-  { name: "APP LOGS", icon: ServerCog, angle: -18 },
-  { name: "MONITOR", icon: Activity, angle: 54 },
+  { name: "LOG", icon: ServerCog, angle: -18 },
+  { name: "PANTAU", icon: Activity, angle: 54 },
   { name: "DEPLOY", icon: RadioTower, angle: 126 },
-  { name: "CLIENT", icon: Mail, angle: 198 },
+  { name: "KLIEN", icon: Mail, angle: 198 },
 ];
 
 const svgNumber = (value: number) => Number(value.toFixed(3)).toString();
@@ -249,7 +249,7 @@ export function IncidentCore() {
           className="core-svg"
           viewBox="0 0 500 500"
           role="group"
-          aria-label="Interactive five-stage incident investigation core"
+          aria-label="Lima tahap investigasi insiden"
         >
           <circle className="core-orbit orbit-outer" cx="250" cy="250" r="236" />
           <circle className="core-orbit orbit-inner" cx="250" cy="250" r="202" />
@@ -332,11 +332,11 @@ export function IncidentCore() {
             <circle className="center-face" cx="250" cy="250" r="96" />
             <circle className="center-hatch" cx="250" cy="250" r="89" />
             <text x="250" y="224" textAnchor="middle" className="center-label">
-              TRIASE / CORE 01
+              TRIASE / 01
             </text>
             <path className="center-rule" d="M213 237H287" />
             <text x="250" y="264" textAnchor="middle" className="center-status">
-              INCIDENT ACTIVE
+              INSIDEN AKTIF
             </text>
             <text x="250" y="285" textAnchor="middle" className="center-meta">
               P1 · CHECKOUT_FAILURE
@@ -364,12 +364,12 @@ export function IncidentCore() {
       <div className="core-metadata">
         <div className="core-annotation annotation-top">
           <span>
-            <i className="core-health" /> SYSTEM STATE
+            <i className="core-health" /> STATUS
           </span>
-          <strong>INVESTIGATING</strong>
+          <strong>DISELIDIKI</strong>
         </div>
         <div className="core-annotation annotation-bottom">
-          <span>INCIDENT ID</span>
+          <span>ID INSIDEN</span>
           <strong>TR-0814-CHK</strong>
         </div>
         <div className="core-annotation annotation-right">
@@ -384,7 +384,7 @@ export function IncidentCore() {
       >
         <span className="core-tooltip-index">
           {stages[selectedStage].code}
-          <i> / STAGE {String(selectedStage + 1).padStart(2, "0")}</i>
+          <i> / TAHAP {String(selectedStage + 1).padStart(2, "0")}</i>
         </span>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -403,10 +403,10 @@ export function IncidentCore() {
       </div>
       <div className="core-controls">
         <span className="core-control-note">
-          <CircleDot size={12} /> SELECT A SEGMENT
+          <CircleDot size={12} /> PILIH TAHAP
         </span>
-        <button type="button" onClick={replaySequence} aria-label="Replay incident sequence">
-          <RotateCcw size={13} /> REPLAY SEQUENCE
+        <button type="button" onClick={replaySequence} aria-label="Ulangi simulasi insiden">
+          <RotateCcw size={13} /> ULANGI
         </button>
       </div>
       <AnimatePresence>
@@ -418,12 +418,12 @@ export function IncidentCore() {
             exit={reduceMotion ? undefined : { opacity: 0, x: 3 }}
             transition={{ duration: reduceMotion ? 0 : 0.14 }}
           >
-            <span>CONNECTED SIGNAL</span>
+            <span>SINYAL TERKAIT</span>
             <strong>{sources[nearSource].name}</strong>
           </motion.div>
         )}
       </AnimatePresence>
-      <span className="core-side-label">INCIDENT CORE // INTERACTIVE SYSTEM MAP</span>
+      <span className="core-side-label">PETA INVESTIGASI INTERAKTIF</span>
       <ShieldCheck className="core-mark" size={15} aria-hidden="true" />
     </div>
   );

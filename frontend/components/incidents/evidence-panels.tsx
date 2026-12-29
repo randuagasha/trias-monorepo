@@ -28,7 +28,7 @@ export function GithubEvidence({
     <div className="case-evidence-item">
       <h3 className="case-subtitle flex items-center gap-2">
         <FileDiff size={16} aria-hidden="true" />
-        Commit terduga
+        Commit yang diduga terkait
       </h3>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="min-w-0 wrap-anywhere">{githubEvidence.repository}</span>
@@ -76,7 +76,7 @@ export function GithubEvidence({
         <CodePreviewFrame wrap={wrap} onWrapChange={setWrap}>
           <pre
             tabIndex={0}
-            aria-label="Commit diff"
+            aria-label="Perubahan kode dalam commit"
             className={
               "min-w-0 max-w-full overflow-x-auto border " +
               "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono " +
@@ -94,7 +94,7 @@ export function GithubEvidence({
         </CodePreviewFrame>
       ) : (
         <p className="mt-3 text-sm text-[var(--color-muted-on-light)]">
-          Cuplikan diff belum tersedia untuk commit ini.
+          Cuplikan perubahan kode belum tersedia.
         </p>
       )}
     </div>

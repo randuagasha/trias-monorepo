@@ -11,6 +11,7 @@ import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspa
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import {
+  APPROVAL_STATUS_LABEL,
   formatTimestamp,
   SEVERITY_BADGE_CLASS,
   type IncidentSeverity,
@@ -23,19 +24,11 @@ type ApprovalList = NonNullable<
 type Approval = ApprovalList[number];
 type QueueResult = { key: string } & ({ items: ApprovalList } | { error: string });
 
-const STATUS_LABELS: Record<ApprovalStatus, string> = {
-  PENDING: "Menunggu",
-  APPROVED: "Disetujui",
-  EXECUTING: "Dalam eksekusi",
-  EXECUTED: "Dieksekusi",
-  REJECTED: "Ditolak",
-};
-
 const ACTION_LABELS = {
   createGithubIssue: "Buat GitHub Issue",
   createDraftPr: "Buat Draft PR",
   updateStatusPage: "Perbarui status publik",
-  sendClientEmail: "Kirim email klien",
+  sendClientEmail: "Kirim email pelanggan",
 } satisfies Partial<Record<keyof NonNullable<Approval["actionsConfig"]>, string>>;
 
 function requestedActions(config: Approval["actionsConfig"]) {
@@ -62,11 +55,11 @@ function ApprovalEntry({ item, actions }: { item: Approval; actions: string[] })
           <p>{service?.name ?? "Layanan belum tercatat"}</p>
         </div>
         <div className="approval-entry-actions">
-          <p className="case-label">Aksi yang diajukan</p>
-          <p>{actions.length ? actions.join(" · ") : "Rincian aksi belum tercatat"}</p>
+          <p className="case-label">Tindakan yang diajukan</p>
+          <p>{actions.length ? actions.join(" · ") : "Rincian tindakan belum tersedia"}</p>
         </div>
         <div className="approval-entry-decision">
-          <span className="case-marker approval-entry-status">{STATUS_LABELS[status]}</span>
+          <span className="case-marker approval-entry-status">{APPROVAL_STATUS_LABEL[status]}</span>
           <p>
             {"Diajukan "}
             <time dateTime={new Date(createdAt).toJSON() ?? undefined}>
@@ -168,14 +161,14 @@ function ApprovalQueueContent() {
   return (
     <div className="approval-queue">
       <Link href="/incidents" className="approval-back">
-        <ArrowLeft size={15} aria-hidden="true" /> Incident Inbox
+        <ArrowLeft size={15} aria-hidden="true" /> Daftar Insiden
       </Link>
 
       <header className="approval-masthead">
         <div className="approval-heading">
           <div data-scroll-reveal="rise">
-            <h1>Approval Queue</h1>
-            <p>Review pending response decisions across incidents.</p>
+            <h1>Antrean Persetujuan</h1>
+            <p>Tinjau tindakan yang diajukan untuk setiap insiden.</p>
           </div>
           <button type="button" className="case-button" onClick={refresh} disabled={!current}>
             <RefreshCw size={15} aria-hidden="true" /> Muat ulang
@@ -188,7 +181,7 @@ function ApprovalQueueContent() {
           </div>
           <div data-scroll-reveal="rise">
             <dt>
-              Disetujui <small>Termasuk yang telah dieksekusi</small>
+              Disetujui <small>Termasuk tindakan yang sudah dijalankan</small>
             </dt>
             <dd>{approved ?? "—"}</dd>
           </div>
@@ -216,7 +209,7 @@ function ApprovalQueueContent() {
               <input
                 type="search"
                 className="case-select"
-                placeholder="Kode insiden, layanan, atau aksi"
+                placeholder="Kode insiden, layanan, atau tindakan"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -230,7 +223,7 @@ function ApprovalQueueContent() {
                 onChange={(event) => setStatus(event.target.value as ApprovalStatus | "")}
               >
                 <option value="">Semua status</option>
-                {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                {Object.entries(APPROVAL_STATUS_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
@@ -238,14 +231,14 @@ function ApprovalQueueContent() {
               </select>
             </label>
             <label>
-              <span className="case-label">Severitas insiden</span>
+              <span className="case-label">Tingkat keparahan</span>
               <select
                 className="case-select"
                 data-filtered={Boolean(severity)}
                 value={severity}
                 onChange={(event) => setSeverity(event.target.value as IncidentSeverity | "")}
               >
-                <option value="">Semua severitas</option>
+                <option value="">Semua tingkat</option>
                 {Object.keys(SEVERITY_BADGE_CLASS).map((value) => (
                   <option key={value} value={value}>
                     {value}
@@ -276,7 +269,7 @@ function ApprovalQueueContent() {
         {items && items.length > 0 && matches?.length === 0 && (
           <EmptyState title="Tidak ada permintaan yang cocok">
             <button type="button" className="case-button" onClick={clearFilters}>
-              Reset filter
+              Hapus filter
             </button>
           </EmptyState>
         )}

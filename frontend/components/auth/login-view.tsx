@@ -24,6 +24,7 @@ import { AuthBlueprintPanel } from "@/components/auth/auth-blueprint-panel";
 import { AuthTopBar } from "@/components/auth/auth-top-bar";
 import { api } from "@/lib/api-client";
 import {
+  roleLabel,
   extractApiError,
   logoutActiveSession,
   saveAuthSession,
@@ -94,10 +95,10 @@ export function LoginView() {
     const nextErrors: { identifier?: string; password?: string } = {};
 
     if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.identifier = "Enter a valid email address.";
+      nextErrors.identifier = "Masukkan alamat email yang valid.";
     }
     if (!password) {
-      nextErrors.password = "Enter your password.";
+      nextErrors.password = "Masukkan kata sandi.";
     }
 
     setFieldErrors(nextErrors);
@@ -121,7 +122,7 @@ export function LoginView() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Invalid email or password. Please try again.",
+            "Email atau kata sandi salah. Coba lagi.",
           ),
         });
         return;
@@ -135,13 +136,13 @@ export function LoginView() {
       setPassword("");
       setLoginNotice({
         tone: "success",
-        message: "Signed in successfully. Redirecting to workspace...",
+        message: "Berhasil masuk. Membuka ruang kerja…",
       });
       router.push("/incidents");
     } catch {
       setLoginNotice({
         tone: "error",
-        message: "Unable to reach the authentication server. Please try again.",
+        message: "Server login tidak dapat dihubungi. Coba lagi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -163,7 +164,7 @@ export function LoginView() {
           tone: "error",
           message: extractApiError(
             response.error,
-            "Demo login failed. Ensure demo accounts are seeded.",
+            "Gagal masuk ke demo. Pastikan akun demo sudah tersedia.",
           ),
         });
         return;
@@ -176,13 +177,13 @@ export function LoginView() {
       setActiveUser(response.data.user);
       setLoginNotice({
         tone: "success",
-        message: `Signed in as demo ${role === "TECH_LEAD" ? "Tech Lead" : "Developer"}. Redirecting...`,
+        message: `Masuk ke demo sebagai ${roleLabel(role)}. Membuka ruang kerja…`,
       });
       router.push("/incidents");
     } catch {
       setLoginNotice({
         tone: "error",
-        message: "Unable to reach the authentication server. Please try again.",
+        message: "Server login tidak dapat dihubungi. Coba lagi.",
       });
     } finally {
       setDemoLoadingRole(null);
@@ -196,7 +197,7 @@ export function LoginView() {
       setActiveUser(null);
       setLoginNotice({
         tone: "info",
-        message: "Signed out of your session.",
+        message: "Anda sudah keluar.",
       });
     } finally {
       setIsSubmitting(false);
@@ -210,14 +211,14 @@ export function LoginView() {
     if (!trimmed || !EMAIL_PATTERN.test(trimmed)) {
       setResetFeedback({
         tone: "error",
-        message: "Enter a valid email address.",
+        message: "Masukkan alamat email yang valid.",
       });
       return;
     }
 
     setResetFeedback({
       tone: "info",
-      message: "Password reset is not available yet.",
+      message: "Fitur atur ulang kata sandi belum tersedia.",
     });
   };
 
@@ -240,7 +241,7 @@ export function LoginView() {
           "max-[520px]:min-h-[calc(100svh-64px)]"
         }
       >
-        <AuthTopBar actionLabel="Create An Account" actionHref="/register" />
+        <AuthTopBar actionLabel="Buat akun" actionHref="/register" />
 
         <div
           className={
@@ -257,10 +258,10 @@ export function LoginView() {
                 "max-[520px]:text-[40px]"
               }
             >
-              OH, HI! AGHUNG
+              Halo!
             </h1>
             <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
-              Sign in to resume incident investigation.
+              Masuk untuk melanjutkan investigasi insiden.
             </p>
           </div>
 
@@ -284,7 +285,7 @@ export function LoginView() {
                   />
                   <div>
                     <strong className="block font-bold">
-                      {activeUser.name} ({activeUser.role})
+                      {activeUser.name} ({roleLabel(activeUser.role)})
                     </strong>
                     <span>{activeUser.email}</span>
                   </div>
@@ -305,7 +306,7 @@ export function LoginView() {
                     }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Open Incidents
+                      Buka daftar insiden
                     </span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </Link>
@@ -324,7 +325,7 @@ export function LoginView() {
                     }
                   >
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Back to Home
+                      Kembali ke beranda
                     </span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </Link>
@@ -345,7 +346,7 @@ export function LoginView() {
                   >
                     <LogOut size={12} aria-hidden="true" />
                     <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Sign Out
+                      Keluar
                     </span>
                   </button>
                 </div>
@@ -357,7 +358,7 @@ export function LoginView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="login-identifier"
               >
-                Email Address
+                Alamat email
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${fieldErrors.identifier ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
@@ -415,7 +416,7 @@ export function LoginView() {
                       setIdentifier("");
                       if (loginNotice) setLoginNotice(null);
                     }}
-                    aria-label="Clear email address"
+                    aria-label="Hapus alamat email"
                   >
                     <X size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -443,7 +444,7 @@ export function LoginView() {
                 className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
                 htmlFor="login-password"
               >
-                Password
+                Kata sandi
               </label>
               <div
                 className={`${INPUT_SHELL_BASE} ${fieldErrors.password ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
@@ -459,7 +460,7 @@ export function LoginView() {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  placeholder="Enter password"
+                  placeholder="Masukkan kata sandi"
                   className={
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
@@ -495,7 +496,7 @@ export function LoginView() {
                     "focus-visible:outline-[var(--color-charcoal)]"
                   }
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -549,7 +550,7 @@ export function LoginView() {
                   "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
                 }
               >
-                {isSubmitting ? "SIGNING IN..." : "LOGIN"}
+                {isSubmitting ? "MEMPROSES…" : "MASUK"}
               </span>
             </button>
 
@@ -588,7 +589,7 @@ export function LoginView() {
 
           <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
             <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.13em] text-[var(--color-muted-on-light)]">
-              1-Click Demo Access
+              Coba demo sebagai
             </span>
             <div className="grid grid-cols-2 gap-[10px]">
               <button
@@ -610,7 +611,7 @@ export function LoginView() {
               >
                 <Shield size={13} strokeWidth={2} aria-hidden="true" />
                 <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
-                  {demoLoadingRole === "TECH_LEAD" ? "Loading..." : "Tech Lead"}
+                  {demoLoadingRole === "TECH_LEAD" ? "Memuat…" : "Tech Lead"}
                 </span>
               </button>
               <button
@@ -632,7 +633,7 @@ export function LoginView() {
               >
                 <Terminal size={13} strokeWidth={2} aria-hidden="true" />
                 <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
-                  {demoLoadingRole === "DEVELOPER" ? "Loading..." : "Developer"}
+                  {demoLoadingRole === "DEVELOPER" ? "Memuat…" : "Developer"}
                 </span>
               </button>
             </div>
@@ -651,11 +652,11 @@ export function LoginView() {
                 >
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-muted-on-light)]">
-                      PASSWORD RECOVERY
+                      PEMULIHAN AKUN
                     </span>
                   </div>
                   <p className="mt-0 mb-3 font-sans text-[11px] font-medium leading-[1.5] text-[var(--color-charcoal)]">
-                    Enter your email and we&apos;ll send you the reset link.
+                    Fitur atur ulang kata sandi belum tersedia.
                   </p>
                   <form
                     className="flex items-stretch gap-2 max-[520px]:flex-col"
@@ -680,8 +681,8 @@ export function LoginView() {
                       <input
                         type="email"
                         name="resetEmail"
-                        aria-label="Recovery email address"
-                        placeholder="you@domain.com"
+                        aria-label="Email pemulihan"
+                        placeholder="nama@contoh.com"
                         className={
                           "h-[38px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-[10px] " +
                           "font-sans text-[12px] font-medium leading-none " +
@@ -711,7 +712,7 @@ export function LoginView() {
                       }
                     >
                       <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-paper)] group-hover:text-[var(--color-charcoal)]">
-                        RESET
+                        Atur ulang
                       </span>
                     </button>
                   </form>
@@ -758,7 +759,7 @@ export function LoginView() {
               onClick={() => setForgotOpen((prev) => !prev)}
             >
               <span className="font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.09em] text-[var(--color-charcoal)]">
-                Forgot password?
+                Lupa kata sandi?
               </span>
             </button>
           </div>

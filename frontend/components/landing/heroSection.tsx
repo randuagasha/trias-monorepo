@@ -46,43 +46,42 @@ export function HeroSection() {
         <div className="hero-copy-column">
           <div className="hero-title-mask">
             <h1>
-              <span className="hero-title-line">PRODUCTION</span>
-              <span className="hero-title-line">BREAKS</span>
-              <span className="hero-title-line hero-title-outline">TRIASE FINDS</span>
-              <span className="hero-title-line hero-title-outline">WHY</span>
+              <span className="hero-title-line">LAYANAN</span>
+              <span className="hero-title-line">TERGANGGU?</span>
+              <span className="hero-title-line hero-title-outline">TEMUKAN</span>
+              <span className="hero-title-line hero-title-outline">SEBABNYA.</span>
             </h1>
           </div>
           <p className="hero-copy">
-            An AI-powered incident investigation system that turns production failures into
-            actionable evidence—with human approval at every critical decision.
+            TRIASE membantu tim menelusuri penyebab insiden dengan AI. Tinjau bukti dan usulan perbaikan sebelum menyetujui tindakan.
           </p>
           <div className="hero-actions">
             <Link className="button-primary" href="/login">
-              Enter the system <ArrowUpRight size={15} />
+              Masuk <ArrowUpRight size={15} />
             </Link>
             <a className="button-text" href="#sequence">
-              Explore the process <ArrowDown size={14} />
+              Lihat cara kerja <ArrowDown size={14} />
             </a>
           </div>
           <div className="hero-telemetry">
             <div>
               <span>
-                <Activity size={12} /> DETECTION SIGNAL
+                <Activity size={12} /> SINYAL AWAL
               </span>
-              <strong>LATENCY +312%</strong>
+              <strong>LATENSI +312%</strong>
             </div>
             <div>
               <span>
-                <Radio size={12} /> ACTIVE INCIDENT
+                <Radio size={12} /> INSIDEN AKTIF
               </span>
               <strong>
                 TR-0814-CHK <i>P1</i>
               </strong>
             </div>
             <div>
-              <span>SYSTEM</span>
+              <span>STATUS</span>
               <strong className="healthy-state">
-                <i /> INVESTIGATING
+                <i /> DISELIDIKI
               </strong>
             </div>
           </div>
@@ -90,9 +89,9 @@ export function HeroSection() {
         <IncidentCore />
       </div>
       <div className="hero-bottomline">
-        <span>PRODUCTION BREAKS. CONTEXT SHOULDN&apos;T.</span>
+        <span>SETIAP LANGKAH TERCATAT</span>
         <span>
-          HUMAN APPROVAL REQUIRED <i>●</i>
+          PERLU PERSETUJUAN TIM <i>●</i>
         </span>
       </div>
     </section>

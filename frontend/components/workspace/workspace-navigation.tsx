@@ -1,4 +1,3 @@
-
 "use client";
 
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
@@ -8,7 +7,7 @@ import {
   LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { AuthUser } from "@/lib/auth";
+import { roleLabel, type AuthUser } from "@/lib/auth";
 import "./workspace-navigation.css";
 
 const sans = IBM_Plex_Sans({
@@ -25,25 +24,25 @@ const mono = IBM_Plex_Mono({
 
 const NAV_GROUPS = [
   {
-    label: "Monitor",
+    label: "Pemantauan",
     links: [
-      { href: "/incidents", label: "Incidents", icon: AlertTriangle, exact: false },
-      { href: "/incidents/approvals", label: "Approval Queue", icon: ClipboardCheck, exact: true },
-      { href: "/status", label: "Public Status", icon: Activity, exact: true },
+      { href: "/incidents", label: "Daftar Insiden", icon: AlertTriangle, exact: false },
+      { href: "/incidents/approvals", label: "Antrean Persetujuan", icon: ClipboardCheck, exact: true },
+      { href: "/status", label: "Status Publik", icon: Activity, exact: true },
     ],
   },
   {
-    label: "Infrastructure",
+    label: "Infrastruktur",
     links: [
-      { href: "/services", label: "Services", icon: Server, exact: false },
-      { href: "/topology", label: "Topology", icon: Network, exact: true },
+      { href: "/services", label: "Layanan", icon: Server, exact: false },
+      { href: "/topology", label: "Peta Layanan", icon: Network, exact: true },
     ],
   },
   {
-    label: "Operations",
+    label: "Operasional",
     links: [
-      { href: "/runbooks", label: "Runbooks", icon: BookOpen, exact: false },
-      { href: "/audit-logs", label: "Audit Logs", icon: FileClock, exact: false },
+      { href: "/runbooks", label: "Pustaka Runbook", icon: BookOpen, exact: false },
+      { href: "/audit-logs", label: "Riwayat Aktivitas", icon: FileClock, exact: false },
     ],
   },
 ] as const;
@@ -160,7 +159,7 @@ export function WorkspaceNavigation({
     <>
       <div className="workspace-rail-head">
         <div className="workspace-rail-brand-row">
-          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Incidents" onClick={closeDrawer}>
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden" onClick={closeDrawer}>
             <span className="workspace-rail-mark" aria-hidden="true">T</span>
             <span className="workspace-rail-wordmark workspace-rail-label">TRIASE <small>OPS</small></span>
             <span className="workspace-rail-tooltip" aria-hidden="true">TRIASE OPS</span>
@@ -191,15 +190,15 @@ export function WorkspaceNavigation({
             className="workspace-rail-context-trigger"
             ref={contextTrigger}
             type="button"
-            aria-label="Konteks workspace TRIASE"
+            aria-label="Informasi ruang kerja TRIASE"
             aria-expanded={contextOpen}
             aria-controls="workspace-installation"
             onClick={() => setContextOpen((open) => !open)}
           >
             <Layers size={17} aria-hidden="true" />
-            <span className="workspace-rail-label"><small>Workspace</small><strong>TRIASE</strong></span>
+            <span className="workspace-rail-label"><small>Ruang kerja</small><strong>TRIASE</strong></span>
             <ChevronDown className="workspace-rail-chevron" size={14} aria-hidden="true" />
-            <span className="workspace-rail-tooltip" aria-hidden="true">Workspace TRIASE</span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">Ruang kerja TRIASE</span>
           </button>
           <div id="workspace-installation" className="workspace-rail-context-panel" hidden={!contextOpen}>
             <span>Instalasi aktif</span>
@@ -208,7 +207,7 @@ export function WorkspaceNavigation({
         </div>
       </div>
 
-      <nav id="workspace-rail-destinations" className="workspace-rail-links" aria-label="Navigasi workspace">
+      <nav id="workspace-rail-destinations" className="workspace-rail-links" aria-label="Navigasi ruang kerja">
         {NAV_GROUPS.map(({ label, links }) => (
           <section key={label} className="workspace-rail-group" aria-label={label}>
             <h2 className="workspace-rail-heading">{label}</h2>
@@ -235,7 +234,7 @@ export function WorkspaceNavigation({
           <span className="workspace-rail-avatar" aria-hidden="true">{initials}</span>
           <span className="workspace-rail-label">
             <strong title={user.name}>{user.name}</strong>
-            <small>{user.role}</small>
+            <small>{roleLabel(user.role)}</small>
             {mobile && <small className="workspace-rail-email">{user.email}</small>}
           </span>
         </div>
@@ -245,7 +244,7 @@ export function WorkspaceNavigation({
             ref={resetTrigger}
             type="button"
             className="workspace-rail-item workspace-rail-reset"
-            aria-label="Reset Demo"
+            aria-label="Atur ulang demo"
             aria-expanded={resetOpen}
             aria-controls={resetOpen ? "workspace-demo-confirmation" : undefined}
             onClick={() => {
@@ -254,20 +253,20 @@ export function WorkspaceNavigation({
             }}
           >
             <RotateCcw size={17} aria-hidden="true" />
-            <span className="workspace-rail-label">Reset Demo</span>
-            <span className="workspace-rail-tooltip" aria-hidden="true">Reset Demo</span>
+            <span className="workspace-rail-label">Atur ulang demo</span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">Atur ulang demo</span>
           </button>
         )}
         <button
           type="button"
           className="workspace-rail-item"
-          aria-label={isSigningOut ? "Signing out…" : "Sign Out"}
+          aria-label={isSigningOut ? "Keluar…" : "Keluar"}
           disabled={isSigningOut}
           onClick={onSignOut}
         >
           <LogOut size={17} aria-hidden="true" />
-          <span className="workspace-rail-label">{isSigningOut ? "Signing out…" : "Sign Out"}</span>
-          <span className="workspace-rail-tooltip" aria-hidden="true">Sign Out</span>
+          <span className="workspace-rail-label">{isSigningOut ? "Keluar…" : "Keluar"}</span>
+          <span className="workspace-rail-tooltip" aria-hidden="true">Keluar</span>
         </button>
       </div>
     </>
@@ -292,12 +291,12 @@ export function WorkspaceNavigation({
         {mobile && <div className="workspace-drawer-body">{rail}</div>}
       </dialog>
       {!mobile && (
-        <aside className="workspace-rail" aria-label="Sidebar TRIASE">{rail}</aside>
+        <aside className="workspace-rail" aria-label="Menu samping TRIASE">{rail}</aside>
       )}
 
       <div className="workspace-frame-content">
         <header className="workspace-mobile-bar">
-          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Incidents">
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden">
             <span className="workspace-rail-mark" aria-hidden="true">T</span>
             <span className="workspace-rail-wordmark">TRIASE <small>OPS</small></span>
           </Link>

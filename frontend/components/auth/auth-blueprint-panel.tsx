@@ -77,19 +77,19 @@ const SECTORS = Array.from({ length: 5 }, (_, index) => {
 });
 
 const TRACE_NODES = [
-  { id: "n1", angle: -90, radius: 194, label: "GATE", delay: "0s" },
-  { id: "n2", angle: -18, radius: 194, label: "AUTH", delay: "0.9s" },
-  { id: "n3", angle: 54, radius: 194, label: "SIGN", delay: "1.8s" },
-  { id: "n4", angle: 126, radius: 194, label: "SYNC", delay: "2.7s" },
-  { id: "n5", angle: 198, radius: 194, label: "CORE", delay: "3.6s" },
+  { id: "n1", angle: -90, radius: 194, label: "AKSES", delay: "0s" },
+  { id: "n2", angle: -18, radius: 194, label: "IZIN", delay: "0.9s" },
+  { id: "n3", angle: 54, radius: 194, label: "MASUK", delay: "1.8s" },
+  { id: "n4", angle: 126, radius: 194, label: "SINKRON", delay: "2.7s" },
+  { id: "n5", angle: 198, radius: 194, label: "INTI", delay: "3.6s" },
 ];
 
 export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
   const isLogin = variant === "login";
 
-  const watermarkTop = isLogin ? "TRIASE" : "ACCESS";
-  const watermarkBottom = isLogin ? "GATE·01" : "NODE·02";
-  const hubTitle = isLogin ? "AUTH GATEWAY" : "KEY REGISTRY";
+  const watermarkTop = isLogin ? "TRIASE" : "AKSES";
+  const watermarkBottom = isLogin ? "AKSES·01" : "AKUN·02";
+  const hubTitle = isLogin ? "AKSES TIM" : "AKUN BARU";
 
   const borderClass = isLogin
     ? "border-r border-[var(--color-charcoal)] max-[960px]:border-r-0 max-[960px]:border-b"

@@ -1,8 +1,10 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { Clock } from "lucide-react";
-import { formatTimestamp } from "@/lib/incident-ui";
+import { statusMessage } from "@/lib/ui-messages";
+import { UPDATE_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import type { PublicStatusData, UpdateState } from "./types";
+
 const UPDATE_STATE_STYLE: Record<UpdateState, string> = {
   INVESTIGATING: "bg-[var(--color-dusty-rose)]",
   IDENTIFIED: "bg-[var(--color-powder-blue)]",
@@ -21,14 +23,14 @@ export function StatusTimeline({
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 data-scroll-reveal="rise" className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
-          Incident updates
+          Kabar terbaru
         </h2>
       </div>
 
       {isLoading && !data ? (
-        <LoadingSkeleton count={1} label="Loading incident updates" />
+        <LoadingSkeleton count={1} label="Memuat kabar terbaru" />
       ) : !data || data.updates.length === 0 ? (
-        <EmptyState title="No public updates yet" />
+        <EmptyState title="Belum ada pembaruan" />
       ) : (
         <ol data-scroll-stagger className="m-0 flex list-none flex-col gap-3 p-0">
           {data.updates.map((update) => (
@@ -42,7 +44,7 @@ export function StatusTimeline({
                   <span
                     className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${UPDATE_STATE_STYLE[update.state]}`}
                   >
-                    {update.state}
+                    {UPDATE_LABEL[update.state]}
                   </span>
                   {update.serviceName && (
                     <span className="font-mono text-[10px] font-bold uppercase text-[var(--color-muted-on-light)]">
@@ -57,7 +59,7 @@ export function StatusTimeline({
               </div>
               <h3 className="m-0 text-sm font-bold">{update.title}</h3>
               <p className="mt-1.5 mb-0 text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-                {update.message}
+                {statusMessage(update.message)}
               </p>
             </li>
           ))}

@@ -22,49 +22,49 @@ gsap.registerPlugin(ScrollTrigger);
 
 const stages = [
   {
-    name: "DETECT",
+    name: "DETEKSI",
     key: "01",
     icon: CircleDot,
-    title: "Signal found.",
-    text: "An anomaly becomes an incident. Impact, severity, and scope emerge from the signal.",
+    title: "Gangguan terdeteksi.",
+    text: "TRIASE mencatat insiden, tingkat keparahan, dan layanan yang terdampak.",
     output: "P1 / CHECKOUT_FAILURE",
-    detail: "p95 latency +312% · 42 failed requests",
+    detail: "Latensi p95 naik 312% · 42 permintaan gagal",
   },
   {
-    name: "INVESTIGATE",
+    name: "SELIDIKI",
     key: "02",
     icon: Search,
-    title: "Evidence gathered.",
-    text: "Logs, traces, and deployment history join a single timeline with shared context.",
-    output: "6 SOURCES CORRELATED",
+    title: "Bukti terkumpul.",
+    text: "TRIASE menyusun log, jejak permintaan, dan riwayat deploy dalam satu kronologi.",
+    output: "6 SUMBER BUKTI",
     detail: "trace_id tr_8f0a2c · deploy dpl_771",
   },
   {
-    name: "DIAGNOSE",
+    name: "DIAGNOSIS",
     key: "03",
     icon: Fingerprint,
-    title: "Cause connected.",
-    text: "The investigation follows the failure across service boundaries to the change that triggered it.",
-    output: "CONNECTION POOL EXHAUSTION",
-    detail: "Worker concurrency increased 3×; pool stayed at 12.",
+    title: "Penyebab ditemukan.",
+    text: "AI menelusuri layanan yang terdampak hingga menemukan perubahan yang memicu gangguan.",
+    output: "KONEKSI DATABASE PENUH",
+    detail: "Tugas paralel naik 3 kali lipat. Batas koneksi tetap 12.",
   },
   {
-    name: "REMEDIATE",
+    name: "USULKAN",
     key: "04",
     icon: Wrench,
-    title: "A fix prepared.",
-    text: "A proposed patch and communication drafts are assembled for Tech Lead review.",
-    output: "PATCH DRAFT READY",
-    detail: "Pool limit 12 → 24 · no code changed",
+    title: "Draf perbaikan siap.",
+    text: "AI menyiapkan usulan perubahan kode dan draf pesan pelanggan untuk ditinjau Tech Lead.",
+    output: "DRAF SIAP",
+    detail: "Batas koneksi 12 → 24 · Menunggu persetujuan",
   },
   {
-    name: "APPROVE",
+    name: "SETUJUI",
     key: "05",
     icon: ShieldCheck,
-    title: "A human decides.",
-    text: "A Tech Lead reviews the evidence and chooses whether a proposed external action can proceed.",
-    output: "AWAITING TECH LEAD",
-    detail: "No action executes without explicit approval.",
+    title: "Tech Lead memutuskan.",
+    text: "Tech Lead meninjau bukti dan memilih tindakan yang boleh dijalankan.",
+    output: "MENUNGGU TECH LEAD",
+    detail: "Tindakan hanya berjalan setelah disetujui.",
   },
 ];
 
@@ -155,22 +155,21 @@ export function InvestigationSection() {
       <div className="sequence-story" ref={storyRef}>
         <div className="sequence-heading" data-scroll-reveal="rise">
           <div>
-            <p className="eyebrow">EVIDENCE, IN ORDER.</p>
+            <p className="eyebrow">LIMA TAHAP INVESTIGASI</p>
             <h2>
-              FROM SIGNAL
+              DARI GEJALA
               <br />
-              <span>TO ROOT CAUSE.</span>
+              <span>KE PENYEBAB.</span>
             </h2>
           </div>
           <p>
-            Five movements. One accountable investigation. Scroll through the sequence or select
-            a stage to inspect its output.
+            Gulir atau pilih salah satu tahap untuk melihat hasilnya.
           </p>
         </div>
         <div className="sequence-layout">
           <div className="sequence-rail">
             <div className="sequence-rail-label">
-              <span>INVESTIGATION PATH</span>
+              <span>ALUR INVESTIGASI</span>
               <span>TR.001</span>
             </div>
             <div className="sequence-track">
@@ -199,8 +198,8 @@ export function InvestigationSection() {
               })}
             </div>
             <div className="sequence-rail-foot">
-              <span>DETECTION</span>
-              <span>HUMAN AUTHORITY</span>
+              <span>DETEKSI</span>
+              <span>PERSETUJUAN</span>
             </div>
           </div>
           <div className="sequence-readout" aria-live="polite">
@@ -212,8 +211,8 @@ export function InvestigationSection() {
               transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 0.7, 0.2, 1] }}
             >
               <div className="sequence-readout-top">
-                <span>STAGE / {current.key}</span>
-                <span>TRIASE INVESTIGATION CORE</span>
+                <span>TAHAP / {current.key}</span>
+                <span>INVESTIGASI TRIASE</span>
               </div>
               <div className="sequence-readout-body">
                 <div className="sequence-watermark">{current.key}</div>
@@ -223,17 +222,17 @@ export function InvestigationSection() {
                 <h3>{current.title}</h3>
                 <p>{current.text}</p>
                 <div className="sequence-output">
-                  <span className="eyebrow">SIMULATED OUTPUT</span>
+                  <span className="eyebrow">HASIL SIMULASI</span>
                   <strong>{current.output}</strong>
                   <span>{current.detail}</span>
                 </div>
               </div>
               <div className="sequence-readout-bottom">
                 <span>
-                  <i className="live-dot" /> LOCAL DEMO STATE
+                  <i className="live-dot" /> SIMULASI LOKAL
                 </span>
                 <button onClick={nextStage}>
-                  NEXT STAGE <ArrowRight size={14} />
+                  LANJUT <ArrowRight size={14} />
                 </button>
               </div>
             </motion.div>
@@ -243,9 +242,9 @@ export function InvestigationSection() {
       <div className="sequence-foot">
         <GitBranch size={14} />
         <span>
-          Every conclusion carries its evidence. Every external action waits for a human.
+          Periksa bukti di setiap tahap sebelum menyetujui tindakan.
         </span>
-        <span className="mono">5 / 5 STAGES</span>
+        <span className="mono">5 TAHAP</span>
       </div>
     </section>
   );

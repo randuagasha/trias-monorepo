@@ -39,7 +39,7 @@ export function ServiceRow({
           {SERVICE_HEALTH_LABEL[service.healthStatus]}
         </span>
         <span className="atlas-criticality" data-signal={service.criticality}>
-          <span className="sr-only">Kritikalitas </span>
+          <span className="sr-only">Prioritas </span>
           {service.criticality}
         </span>
       </div>

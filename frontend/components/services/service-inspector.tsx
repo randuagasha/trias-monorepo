@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, Pencil, X } from "lucide-react";
-import { formatTimestamp } from "@/lib/incident-ui";
+import { INCIDENT_STATUS_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import { SERVICE_HEALTH_LABEL, type ServiceItem } from "./types";
 import type { ServiceIncident, ServiceRunbook } from "./registry-context";
 
@@ -44,7 +44,7 @@ export function ServiceInspector({
           </dd>
         </div>
         <div>
-          <dt>Kritikalitas</dt>
+          <dt>Prioritas</dt>
           <dd>{service.criticality}</dd>
         </div>
         <div>
@@ -60,7 +60,7 @@ export function ServiceInspector({
       </dl>
       {onEdit && (
         <button type="button" className="atlas-button" onClick={onEdit}>
-          <Pencil size={15} aria-hidden="true" /> Edit layanan
+          <Pencil size={15} aria-hidden="true" /> Ubah layanan
         </button>
       )}
 
@@ -81,7 +81,7 @@ export function ServiceInspector({
                 <Link href={`/incidents/${incident.id}`} className="atlas-incident-link">
                   <span className="atlas-kicker">
                     {incident.code} · {incident.severity}{" · "}
-                    {incident.status.replaceAll("_", " ")}
+                    {INCIDENT_STATUS_LABEL[incident.status]}
                   </span>
                   <strong>{incident.title}</strong>
                   <time dateTime={new Date(incident.createdAt).toJSON() ?? undefined}>

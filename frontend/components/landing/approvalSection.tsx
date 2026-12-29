@@ -9,21 +9,21 @@ import { ArrowRight, Check, Circle, RotateCcw, ShieldCheck, X } from "lucide-rea
 const actions = [
   {
     id: "pr",
-    kind: "TECHNICAL ACTION",
-    title: "Prepare GitHub issue / draft PR",
-    detail: "Raise pool limit 12 → 24 · Draft only",
+    kind: "PERBAIKAN KODE",
+    title: "Siapkan GitHub Issue dan Draft PR",
+    detail: "Batas koneksi 12 → 24 · Draf",
   },
   {
     id: "status",
-    kind: "CLIENT COMMUNICATION",
-    title: "Update public Status Page",
-    detail: "Incident update · Awaiting review",
+    kind: "INFORMASI PELANGGAN",
+    title: "Perbarui status publik",
+    detail: "Menunggu tinjauan",
   },
   {
     id: "email",
-    kind: "CLIENT COMMUNICATION",
-    title: "Prepare client email",
-    detail: "42 affected accounts · Not sent",
+    kind: "INFORMASI PELANGGAN",
+    title: "Siapkan email pelanggan",
+    detail: "42 akun terdampak · Belum dikirim",
   },
 ];
 
@@ -49,37 +49,37 @@ export function ApprovalSection() {
   const isTerminal = status === "complete" || isRejected;
   const statusMessage = {
     waiting: "",
-    approved: "Tech Lead decision recorded.",
-    executing: `Simulating: ${action.title}.`,
-    complete: "Simulation finished locally.",
-    rejected: "Tech Lead rejected the action.",
+    approved: "Keputusan Tech Lead dicatat.",
+    executing: `Simulasi · ${action.title}.`,
+    complete: "Simulasi selesai.",
+    rejected: "Tech Lead menolak tindakan ini.",
   }[status];
 
   return (
     <section className="approval-section" id="approval">
       <div className="section-index"></div>
       <div className="approval-heading">
-        <p className="eyebrow">RECOMMENDATIONS ARE NOT PERMISSIONS.</p>
+        <p className="eyebrow">PERSETUJUAN TECH LEAD</p>
         <h2 data-scroll-reveal="rise">
-          AI INVESTIGATES.
+          AI MENGUSULKAN.
           <br />
-          <span>HUMANS DECIDE.</span>
+          <span>TIM MEMUTUSKAN.</span>
         </h2>
         <div className="approval-warning">
           <ShieldCheck size={17} />
           <span>
-            EXTERNAL ACTIONS STAY LOCKED
+            TINDAKAN MENUNGGU
             <br />
-            <strong>UNTIL A TECH LEAD APPROVES.</strong>
+            <strong>PERSETUJUAN TECH LEAD.</strong>
           </span>
         </div>
       </div>
       <div className="approval-workspace">
         <div className="approval-topline">
           <span>
-            <i className="live-dot" /> DECISION REQUIRED
+            <i className="live-dot" /> PERLU KEPUTUSAN
           </span>
-          <span className="mono">TR-0814-CHK / ACTION GATE</span>
+          <span className="mono">TR-0814-CHK / TINJAUAN</span>
         </div>
         <div className="approval-connectors" aria-hidden="true">
           <span />
@@ -88,8 +88,8 @@ export function ApprovalSection() {
         <div className="approval-columns">
           <section className="evidence-pane">
             <div className="pane-title">
-              <span>01 / EVIDENCE</span>
-              <span>VERIFIED / 4 SOURCES</span>
+              <span>01 / BUKTI</span>
+              <span>4 SUMBER</span>
             </div>
             <div className="approval-evidence">
               <article>
@@ -98,33 +98,33 @@ export function ApprovalSection() {
                 <code>checkout.ts:184</code>
               </article>
               <article>
-                <span>DEPLOYMENT</span>
-                <strong>Concurrency ×3</strong>
+                <span>DEPLOY</span>
+                <strong>Tugas paralel ×3</strong>
                 <code>dpl_771 · 14:29:52 UTC</code>
               </article>
               <article>
-                <span>SERVICE LOGS</span>
-                <strong>18 events correlated</strong>
+                <span>LOG LAYANAN</span>
+                <strong>18 kejadian terkait</strong>
                 <code>pool_wait_timeout</code>
               </article>
               <article>
-                <span>IMPACT</span>
-                <strong>42 failed requests</strong>
+                <span>DAMPAK</span>
+                <strong>42 permintaan gagal</strong>
                 <code>P1 · checkout_api</code>
               </article>
             </div>
             <a href="#trace">
-              INSPECT AGENT TRACE <ArrowRight size={12} />
+              LIHAT LANGKAH AI <ArrowRight size={12} />
             </a>
           </section>
           <section className="action-pane">
             <div className="pane-title">
-              <span>02 / PROPOSED ACTION</span>
-              <span>AGENT CONFIDENCE 96.4%</span>
+              <span>02 / USULAN</span>
+              <span>KEYAKINAN AI 96,4%</span>
             </div>
             <div className="action-cause">
-              <span>PROBABLE ROOT CAUSE</span>
-              <p>Worker concurrency outgrew the database connection pool after deployment.</p>
+              <span>DUGAAN PENYEBAB</span>
+              <p>Setelah deploy, tugas yang berjalan bersamaan memakai seluruh koneksi database.</p>
               <div className="code-diff">
                 <del>poolLimit: 12</del>
                 <strong>poolLimit: 24</strong>
@@ -147,14 +147,14 @@ export function ApprovalSection() {
                     <em>{item.detail}</em>
                   </span>
                   <span className="action-check">
-                    {selected === item.id ? "SELECTED" : "CHOOSE"}
+                    {selected === item.id ? "DIPILIH" : "PILIH"}
                   </span>
                 </motion.button>
               ))}
             </div>
             <div className="approval-submit flex-wrap">
               <span>
-                <Circle size={12} /> TECH LEAD CONTROL
+                <Circle size={12} /> KEPUTUSAN TECH LEAD
               </span>
               <div className="flex flex-wrap gap-2">
                 {isWaiting && (
@@ -164,14 +164,14 @@ export function ApprovalSection() {
                       className="approve-button"
                       onClick={() => setStatus("approved")}
                     >
-                      APPROVE SIMULATION <ArrowRight size={13} />
+                      SETUJUI SIMULASI <ArrowRight size={13} />
                     </button>
                     <button
                       type="button"
                       className="approve-button approve-button-secondary"
                       onClick={() => setStatus("rejected")}
                     >
-                      <X size={13} /> REJECT
+                      <X size={13} /> TOLAK
                     </button>
                   </>
                 )}
@@ -181,7 +181,7 @@ export function ApprovalSection() {
                     className="approve-button approve-button-secondary"
                     onClick={() => setStatus("waiting")}
                   >
-                    <RotateCcw size={13} /> REPLAY
+                    <RotateCcw size={13} /> ULANGI
                   </button>
                 )}
               </div>
@@ -209,8 +209,8 @@ export function ApprovalSection() {
                     <strong>{statusMessage}</strong>
                     <br />
                     {isRejected
-                      ? "External actions were canceled. The incident returns to investigation."
-                      : "No external service was contacted or changed."}
+                      ? "Tindakan dibatalkan. Tim akan menyelidiki insiden ini kembali."
+                      : "Simulasi ini hanya memakai data lokal."}
                   </p>
                 </motion.div>
               )}
@@ -218,41 +218,39 @@ export function ApprovalSection() {
           </section>
           <section className="comms-pane">
             <div className="pane-title">
-              <span>03 / CLIENT COMMS</span>
-              <span>DRAFT ONLY</span>
+              <span>03 / PELANGGAN</span>
+              <span>DRAF</span>
             </div>
             <div className="status-draft">
               <div>
-                <span>PUBLIC STATUS PAGE</span>
-                <b>NOT PUBLISHED</b>
+                <span>STATUS PUBLIK</span>
+                <b>BELUM TERBIT</b>
               </div>
-              <strong>Checkout requests affected</strong>
+              <strong>Gangguan saat checkout</strong>
               <p>
-                We&apos;ve identified elevated errors in checkout and are reviewing a proposed
-                fix.
+                Kami mendeteksi peningkatan jumlah transaksi yang gagal saat checkout dan sedang meninjau perbaikannya.
               </p>
             </div>
             <div className="email-draft">
               <div>
-                <span>CLIENT EMAIL</span>
-                <b>NOT SENT</b>
+                <span>EMAIL PELANGGAN</span>
+                <b>BELUM DIKIRIM</b>
               </div>
-              <strong>Service update: checkout</strong>
-              <p>Draft prepared. No recipients selected. No message sent.</p>
+              <strong>Informasi terbaru tentang checkout</strong>
+              <p>Draf siap. Penerima belum dipilih.</p>
             </div>
             <div className="approval-authority">
               <ShieldCheck size={21} />
               <span>
-                FINAL AUTHORITY<strong>TECH LEAD</strong>
+                KEPUTUSAN AKHIR OLEH<strong>TECH LEAD</strong>
               </span>
-              <i>ONLY</i>
             </div>
           </section>
         </div>
         <div className="approval-bottomline">
-          <span>SIMULATED APPROVAL / LOCAL STATE ONLY</span>
+          <span>SIMULASI PERSETUJUAN</span>
           <span>
-            GITHUB · STATUS PAGE · EMAIL <b>NOT CONNECTED</b>
+            GITHUB · STATUS PUBLIK · EMAIL <b>TIDAK TERHUBUNG</b>
           </span>
         </div>
       </div>

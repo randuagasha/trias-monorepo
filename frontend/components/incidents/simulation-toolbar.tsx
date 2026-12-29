@@ -23,7 +23,7 @@ export function SimulationToolbar({
         ) : (
           <Flame size={14} aria-hidden="true" />
         )}
-        Checkout pool
+        Koneksi checkout penuh
       </button>
       <button
         type="button"
@@ -36,7 +36,7 @@ export function SimulationToolbar({
         ) : (
           <Sparkles size={14} aria-hidden="true" />
         )}
-        Notification retries
+        Notifikasi berulang
       </button>
     </div>
   );

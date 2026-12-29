@@ -65,12 +65,12 @@ function WorkspaceLoadingScreen() {
             T
           </span>
           <span className="font-mono text-sm font-bold uppercase tracking-[0.14em]">
-            TRIASE // SESSION CHECK
+            TRIASE // SESI
           </span>
         </div>
         <div className="flex items-center gap-2 font-mono text-sm text-[var(--color-muted-on-light)]">
           <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          <span>Checking your session…</span>
+          <span>Memeriksa sesi Anda…</span>
         </div>
       </div>
     </div>
@@ -146,7 +146,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
       if (response.error) {
         setNotice({
           tone: "error",
-          message: extractApiError(response.error, "Could not reset demo data."),
+          message: extractApiError(response.error, "Data demo gagal diatur ulang."),
         });
         return;
       }
@@ -156,12 +156,12 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
       onDemoReset?.();
       setNotice({
         tone: "success",
-        message: "Demo data was reset.",
+        message: "Data demo berhasil diatur ulang.",
       });
     } catch {
       setNotice({
         tone: "error",
-        message: "Could not reach the server to reset demo data.",
+        message: "Server tidak dapat dihubungi untuk mengatur ulang demo.",
       });
     } finally {
       setIsResettingDemo(false);
@@ -216,14 +216,13 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
               className="workspace-command-confirmation"
               tabIndex={-1}
               role="region"
-              aria-label="Konfirmasi reset demo"
+              aria-label="Konfirmasi pengaturan ulang demo"
             >
               <div className="workspace-command-feedback">
                 <div className="workspace-command-feedback-copy">
                   <AlertCircle size={15} strokeWidth={2.2} aria-hidden="true" />
                   <span>
-                    Resetting restores the original demo incidents, agent traces, approvals, and
-                    service statuses.
+                    Insiden, riwayat investigasi, persetujuan, dan status layanan akan kembali ke kondisi awal demo.
                   </span>
                 </div>
                 <div className="workspace-command-actions">
@@ -238,14 +237,14 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                     ) : (
                       <RotateCcw size={12} aria-hidden="true" />
                     )}
-                    <span>{isResettingDemo ? "Resetting…" : "Reset demo data"}</span>
+                    <span>{isResettingDemo ? "Mengatur ulang…" : "Atur ulang demo"}</span>
                   </button>
                   <button
                     type="button"
                     disabled={isResettingDemo}
                     onClick={() => setConfirmResetOpen(false)}
                   >
-                    Cancel
+                    Batal
                   </button>
                 </div>
               </div>
@@ -273,7 +272,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                 <button
                   type="button"
                   onClick={() => setNotice(null)}
-                  aria-label="Dismiss notification"
+                  aria-label="Tutup pemberitahuan"
                   className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
                 >
                   <X size={12} />
@@ -293,8 +292,8 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                 "tracking-[0.04em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
               }
             >
-              <span>TRIASE // OPERATIONS WORKSPACE</span>
-              <span>HUMAN-IN-THE-LOOP AUTHORITY GATE</span>
+              <span>TRIASE // RUANG KERJA</span>
+              <span>TINDAKAN PERLU PERSETUJUAN TECH LEAD</span>
             </div>
           </footer>
         </WorkspaceNavigation>

@@ -1,6 +1,13 @@
+import { systemMessage } from "@/lib/ui-messages";
 import { api } from "@/lib/api-client";
 
 export type UserRole = "TECH_LEAD" | "DEVELOPER";
+
+export function roleLabel(role: string) {
+  if (role === "TECH_LEAD") return "Tech Lead";
+  if (role === "DEVELOPER") return "Developer";
+  return role;
+}
 
 export interface AuthUser {
   id: string;
@@ -82,17 +89,17 @@ export function extractApiError(error: unknown, fallback: string): string {
   if (record.value && typeof record.value === "object") {
     const valueRecord = record.value as { error?: unknown; message?: unknown };
     if (typeof valueRecord.error === "string" && valueRecord.error.trim()) {
-      return valueRecord.error;
+      return systemMessage(valueRecord.error);
     }
     if (typeof valueRecord.message === "string" && valueRecord.message.trim()) {
-      return valueRecord.message;
+      return systemMessage(valueRecord.message);
     }
   } else if (typeof record.value === "string" && record.value.trim()) {
-    return record.value;
+    return systemMessage(record.value);
   }
 
   if (typeof record.message === "string" && record.message.trim()) {
-    return record.message;
+    return systemMessage(record.message);
   }
 
   return fallback;

@@ -17,6 +17,8 @@ import {
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import {
+  INCIDENT_STATUS_LABEL,
+  SOURCE_LABEL,
   ESCALATION_SOURCE_LABEL,
   SEVERITY_BADGE_CLASS,
   SLA_BADGE_CLASS,
@@ -131,7 +133,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
     if (trimmed.length < 3) {
       setFeedback({
         tone: "error",
-        message: "The escalation reason must be at least 3 characters.",
+        message: "Masukkan alasan eskalasi, minimal 3 karakter.",
       });
       return;
     }
@@ -150,7 +152,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
           tone: "info",
           message: extractApiError(
             response.error,
-            "This incident was already escalated. Refreshing details…",
+            "Insiden ini sudah diteruskan ke Tech Lead. Memuat ulang detail…",
           ),
         });
         onReload();
@@ -160,29 +162,29 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
       if (response.error || !response.data?.item) {
         setFeedback({
           tone: "error",
-          message: extractApiError(response.error, "Could not escalate the incident."),
+          message: extractApiError(response.error, "Gagal meneruskan insiden."),
         });
         return;
       }
 
       const emailInfo = response.data.alertEmail;
       const emailDetail = emailInfo?.sent
-        ? "Alert email sent to the Tech Lead."
+        ? "Email peringatan terkirim ke Tech Lead."
         : emailInfo?.error
-          ? `Escalation recorded. Alert email failed: ${emailInfo.error}`
-          : "Escalation recorded.";
+          ? `Eskalasi dicatat. Email peringatan gagal dikirim karena ${emailInfo.error}`
+          : "Eskalasi dicatat.";
 
       setEscalateFormOpen(false);
       setEscalationReason("");
       setFeedback({
         tone: "success",
-        message: `The incident was escalated to the Tech Lead. ${emailDetail}`,
+        message: `Insiden diteruskan ke Tech Lead. ${emailDetail}`,
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Could not reach the server to escalate the incident.",
+        message: "Server tidak dapat dihubungi untuk meneruskan insiden.",
       });
     } finally {
       setIsEscalating(false);
@@ -194,7 +196,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
       <div className="case-toolbar">
         <Link href="/incidents" className="case-back">
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-          <span>Incident Inbox</span>
+          <span>Daftar Insiden</span>
         </Link>
 
         <div>
@@ -224,9 +226,9 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
               {incident.severity}
             </span>
             <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>
-              {incident.status.replaceAll("_", " ")}
+              {INCIDENT_STATUS_LABEL[incident.status]}
             </span>
-            <span className="case-source">Sumber · {incident.source}</span>
+            <span className="case-source">Sumber · {SOURCE_LABEL[incident.source]}</span>
           </div>
         </div>
 
@@ -236,7 +238,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
           </span>
           <strong>
             {liveSla.state === "MET"
-              ? `${incident.sla.targetMinutes}m`
+              ? `${incident.sla.targetMinutes} menit`
               : formatRemainingDuration(liveSla.remainingSeconds)}
           </strong>
           <span>
@@ -257,10 +259,10 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
             <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-[0.1em]">
               <AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" />
               <span>
-                ACTIVE ESCALATION //{" "}
+                ESKALASI AKTIF ·{" "}
                 {effectiveEscalation.escalationSource
                   ? ESCALATION_SOURCE_LABEL[effectiveEscalation.escalationSource]
-                  : "ESCALATION"}
+                  : "ESKALASI"}
               </span>
             </div>
             <span className="font-mono text-[10px] font-bold uppercase">
@@ -283,8 +285,8 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
               <Mail size={11} aria-hidden="true" />
               <span>
                 {effectiveEscalation.alertEmailSent
-                  ? "Alert email sent to the Tech Lead."
-                  : `Alert email pending: ${effectiveEscalation.alertEmailError ?? "unknown error"}`}
+                  ? "Email peringatan terkirim ke Tech Lead."
+                  : `Email peringatan tertunda · ${effectiveEscalation.alertEmailError ?? "penyebab belum diketahui"}`}
               </span>
             </div>
           )}
@@ -299,12 +301,12 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
         >
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]">
-              Manual escalation
+              Teruskan ke Tech Lead
             </span>
             <button
               type="button"
               onClick={() => setEscalateFormOpen(false)}
-              aria-label="Close escalation form"
+              aria-label="Tutup formulir eskalasi"
               className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
             >
               <X size={12} />
@@ -316,8 +318,8 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
               value={escalationReason}
               onChange={(e) => setEscalationReason(e.target.value)}
               disabled={isEscalating}
-              placeholder="Explain why this incident needs escalation."
-              aria-label="Escalation reason"
+              placeholder="Mengapa insiden ini perlu ditinjau Tech Lead?"
+              aria-label="Alasan eskalasi"
               className={
                 "h-10 min-w-0 flex-1 rounded-none border border-[var(--color-charcoal)] " +
                 "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
@@ -340,7 +342,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
               ) : (
                 <BellRing size={13} aria-hidden="true" />
               )}
-              <span>{isEscalating ? "Sending…" : "Escalate incident"}</span>
+              <span>{isEscalating ? "Mengirim…" : "Kirim ke Tech Lead"}</span>
             </button>
           </div>
         </form>
@@ -368,7 +370,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            aria-label="Dismiss message"
+            aria-label="Tutup pesan"
             className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)]"
           >
             <X size={12} />
@@ -390,7 +392,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
           {incident.service && (
             <dd className="case-context-note">
               <code>{incident.service.endpointPath}</code>
-              <Link href="/services">Buka Service Atlas</Link>
+              <Link href="/services">Buka daftar layanan</Link>
             </dd>
           )}
         </div>

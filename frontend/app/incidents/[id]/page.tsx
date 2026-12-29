@@ -73,7 +73,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
     async function fetchDetail() {
       if (!incidentId) {
         if (active) {
-          setLoadError({ statusCode: 400, message: "Invalid incident ID." });
+          setLoadError({ statusCode: 400, message: "ID insiden tidak valid." });
           setIsLoading(false);
         }
         return;
@@ -89,10 +89,10 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         if (response.error || !response.data?.item) {
           const fallback =
             response.status === 404
-              ? "The incident was not found or was reset."
+              ? "Insiden tidak ditemukan atau data demo telah diatur ulang."
               : response.status === 400
-                ? "Invalid incident ID format."
-                : "Could not load the incident.";
+                ? "Format ID insiden tidak valid."
+                : "Detail insiden gagal dimuat.";
           setIncident(null);
           setLoadError({
             statusCode: response.status,
@@ -113,7 +113,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
       } catch {
         if (active) {
           setLoadError({
-            message: "Could not reach the TRIASE server.",
+            message: "Server TRIASE tidak dapat dihubungi.",
           });
         }
       } finally {
@@ -170,12 +170,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           <AlertCircle size={16} aria-hidden="true" />
           <span>
             {loadError?.statusCode
-              ? `ERROR HTTP ${loadError.statusCode}`
-              : "COULD NOT LOAD INCIDENT"}
+              ? `KESALAHAN HTTP ${loadError.statusCode}`
+              : "Insiden gagal dimuat"}
           </span>
         </div>
         <p className="mt-0 mb-5 text-sm leading-relaxed text-[var(--color-muted-on-light)]">
-          {loadError?.message ?? "Incident not found."}
+          {loadError?.message ?? "Insiden tidak ditemukan."}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
@@ -188,7 +188,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
             }
           >
             <ArrowLeft size={13} aria-hidden="true" />
-            <span>Kembali ke Incident Inbox</span>
+            <span>Kembali ke daftar insiden</span>
           </Link>
           <button
             type="button"
@@ -239,18 +239,18 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           <div className="flex items-start gap-2.5 font-mono text-xs font-semibold">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <strong className="block uppercase">Incident {incident.code} resolved</strong>
+              <strong className="block uppercase">Insiden {incident.code} selesai</strong>
               <span>
                 {resolvedNotice.remainingActiveIncidents > 0
-                  ? "The service still has active incidents."
+                  ? "Layanan ini masih memiliki insiden aktif."
                   : resolvedNotice.serviceRestoredToOperational
-                    ? "The service registry is marked operational."
-                    : "Resolution was recorded."}
+                    ? "Layanan sudah ditandai beroperasi normal."
+                    : "Penyelesaian insiden sudah dicatat."}
                 {resolvedNotice.confirmedUnverified
-                  ? " Recovery verification was incomplete at closure."
+                  ? " Pemeriksaan pemulihan belum lengkap saat insiden ditutup."
                   : ""}
                 {resolvedNotice.runbookTitle
-                  ? ` Runbook "${resolvedNotice.runbookTitle}" was archived.`
+                  ? ` Runbook "${resolvedNotice.runbookTitle}" sudah disimpan.`
                   : ""}
               </span>
             </div>
@@ -267,7 +267,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
               }
             >
               <BookOpen size={13} aria-hidden="true" />
-              <span>View runbooks</span>
+              <span>Lihat runbook</span>
               <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           )}
@@ -276,12 +276,12 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
 
       <nav className="case-index" aria-label="Bagian detail insiden">
         <a href="#incident-overview">Ringkasan</a>
-        <a href="#case-timeline-title">Linimasa</a>
+        <a href="#case-timeline-title">Kronologi</a>
         {hasEvidence && <a href="#incident-evidence">Bukti</a>}
         {hasRunbooks && <a href="#related-runbooks-heading">Runbook</a>}
         {hasApprovals && <a href="#case-decision-title">Persetujuan</a>}
         {hasRecovery && <a href="#recovery-heading">Pemulihan</a>}
-        {postmortem && <a href="#postmortem-heading">Postmortem</a>}
+        {postmortem && <a href="#postmortem-heading">Laporan insiden</a>}
       </nav>
 
       <section className="case-overview" aria-labelledby="incident-overview">
@@ -296,13 +296,13 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
             <div className="case-section-header">
               <h3 className="case-subtitle">Diagnosis awal AI</h3>
               {incident.confidence !== null && (
-                <span className="case-label">Keyakinan {incident.confidence}%</span>
+                <span className="case-label">Tingkat keyakinan {incident.confidence}%</span>
               )}
             </div>
             {incident.rootCause && <p>{incident.rootCause}</p>}
             {incident.immediateMitigation && (
               <details>
-                <summary>Mitigasi segera</summary>
+                <summary>Penanganan awal</summary>
                 <p>{incident.immediateMitigation}</p>
               </details>
             )}

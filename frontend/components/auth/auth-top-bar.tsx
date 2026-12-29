@@ -18,7 +18,7 @@ export function AuthTopBar({ actionLabel, actionHref }: AuthTopBarProps) {
         text-[var(--color-charcoal)] 
         no-underline"
         href="/"
-        aria-label="TRIASE home"
+        aria-label="Beranda TRIASE"
       >
         <span
           className="grid h-6 w-6 place-items-center border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-[13px] font-extrabold leading-none text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow] duration-[140ms] ease-out group-hover:-translate-x-px group-hover:-translate-y-px group-hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"

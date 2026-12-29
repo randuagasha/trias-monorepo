@@ -480,7 +480,7 @@ export function TopologyMap({
   return (
     <section className="topology-map" aria-labelledby="topology-map-heading">
       <header className="topology-map-header">
-        <h2 id="topology-map-heading">Peta relasi</h2>
+        <h2 id="topology-map-heading">Peta layanan</h2>
         <div className="topology-map-controls" role="group" aria-label="Kontrol tampilan peta">
           <button
             type="button"
@@ -505,8 +505,8 @@ export function TopologyMap({
           </button>
           <button
             type="button"
-            aria-label="Muat seluruh peta"
-            title="Muat seluruh peta"
+            aria-label="Tampilkan seluruh peta"
+            title="Tampilkan seluruh peta"
             disabled={!bounds}
             onClick={() => fit()}
           >
@@ -514,8 +514,8 @@ export function TopologyMap({
           </button>
           <button
             type="button"
-            aria-label="Fokus pilihan"
-            title="Fokus pilihan"
+            aria-label="Fokus pada pilihan"
+            title="Fokus pada pilihan"
             disabled={!neighborhood}
             onClick={focusSelection}
           >
@@ -523,8 +523,8 @@ export function TopologyMap({
           </button>
           <button
             type="button"
-            aria-label="Reset tampilan peta"
-            title="Reset tampilan peta"
+            aria-label="Atur ulang peta"
+            title="Atur ulang peta"
             disabled={!bounds}
             onClick={reset}
           >
@@ -567,7 +567,7 @@ export function TopologyMap({
                 );
               const count =
                 totalIncidents === undefined
-                  ? "Relasi belum tersedia"
+                  ? "Hubungan belum tersedia"
                   : `${totalIncidents} insiden`;
               return (
                 <div
@@ -637,7 +637,7 @@ export function TopologyMap({
           </span>
         </span>
         <span id="topology-map-help">
-          Geser untuk menjelajah. Fokuskan kanvas lalu gulir untuk zoom.
+          Geser peta untuk menjelajah. Klik peta lalu gulir untuk memperbesar atau memperkecil.
         </span>
       </footer>
     </section>

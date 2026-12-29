@@ -6,7 +6,7 @@ export function ServiceDistribution({ services, pending, associated }: {
   associated: number | undefined;
 }) {
   return (
-    <dl className="atlas-summary" aria-label="Ringkasan seluruh registry">
+    <dl className="atlas-summary" aria-label="Ringkasan layanan">
       <div className="atlas-total"><dt>Layanan terdaftar</dt><dd>{pending ? "—" : services.length}</dd></div>
       <div className="atlas-summary-health">
         <dt>Kesehatan layanan</dt>
@@ -19,7 +19,7 @@ export function ServiceDistribution({ services, pending, associated }: {
           ))}
         </dd>
       </div>
-      <div><dt>Kritikalitas P0</dt><dd>{pending ? "—" : services.filter(({ criticality }) => criticality === "P0").length}</dd></div>
+      <div><dt>Prioritas P0</dt><dd>{pending ? "—" : services.filter(({ criticality }) => criticality === "P0").length}</dd></div>
       <div><dt>Layanan dengan insiden</dt><dd>{pending ? "—" : associated ?? "—"}</dd></div>
     </dl>
   );

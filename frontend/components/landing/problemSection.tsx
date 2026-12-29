@@ -1,14 +1,14 @@
 const signals = [
-  { source: "ALERTING", detail: "Checkout errors cross the P1 threshold", reading: "14:30:04" },
+  { source: "PERINGATAN", detail: "Gangguan checkout mencapai tingkat P1", reading: "14:30:04" },
   {
-    source: "DEPLOYMENT",
-    detail: "Worker concurrency changed from 4 to 12",
+    source: "DEPLOY",
+    detail: "Jumlah tugas paralel naik dari 4 menjadi 12",
     reading: "14:29:52",
   },
-  { source: "DATABASE", detail: "Connection pool holds at 12 / 12", reading: "14:30:08" },
+  { source: "DATABASE", detail: "Seluruh 12 koneksi database terpakai", reading: "14:30:08" },
   {
-    source: "CUSTOMER IMPACT",
-    detail: "42 requests fail before the cause is clear",
+    source: "DAMPAK PELANGGAN",
+    detail: "42 permintaan gagal",
     reading: "14:30:11",
   },
 ];
@@ -17,37 +17,36 @@ export function ProblemSection() {
   return (
     <section className="failure-section" id="problem" aria-labelledby="problem-title">
       <div className="problem-topline">
-        <span>02 / THE INVESTIGATION GAP</span>
-        <span>INCIDENT / TR-0814-CHK</span>
+        <span>02 / MENCARI PENYEBAB</span>
+        <span>INSIDEN / TR-0814-CHK</span>
         <span className="problem-rule" data-scroll-reveal="line" aria-hidden="true" />
       </div>
       <div className="problem-layout">
         <div className="problem-heading" data-scroll-reveal="rise">
-          <p className="eyebrow">THE FIRST ERROR IS NEVER THE WHOLE STORY.</p>
+          <p className="eyebrow">MELIHAT GEJALA AWAL</p>
           <h2 id="problem-title">
-            ONE FAILURE.
+            CHECKOUT
             <br />
             <em>
-              A THOUSAND
+              GAGAL.
               <br />
-              QUESTIONS.
+              KENAPA?
             </em>
           </h2>
           <div className="failure-callout">
             <strong>42</strong>
             <span>
-              REQUESTS FAILED
+              PERMINTAAN GAGAL
               <br />
-              IN 4.8 SECONDS
+              DALAM 4,8 DETIK
             </span>
           </div>
         </div>
         <div className="problem-reading">
           <p className="problem-lead" data-scroll-reveal="rise">
-            The signal is easy to find. The cause is buried across services, logs, and a change
-            that looked harmless on its own.
+            Untuk menemukan penyebabnya, tim perlu memeriksa beberapa layanan, membaca log, dan meninjau perubahan terakhir.
           </p>
-          <div className="problem-signals" data-scroll-stagger aria-label="Signals collected during the incident">
+          <div className="problem-signals" data-scroll-stagger aria-label="Gejala selama insiden">
             {signals.map((signal, index) => (
               <article className="problem-signal" key={signal.source} data-scroll-reveal="rise">
                 <span className="problem-signal-index">
@@ -62,7 +61,7 @@ export function ProblemSection() {
             ))}
           </div>
           <p className="problem-foot">
-            ONE DEPLOY. WORKER CONCURRENCY +3×. <span>THE CAUSE IS TWO SERVICES AWAY.</span>
+            SETELAH DEPLOY, TUGAS PARALEL NAIK 3 KALI LIPAT. <span>MASALAH BERMULA DI DATABASE.</span>
           </p>
         </div>
       </div>

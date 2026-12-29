@@ -22,15 +22,15 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
     const trimmedDesc = description.trim();
 
     if (trimmedName.length < 2) {
-      setReportError("Your name must be at least 2 characters.");
+      setReportError("Masukkan nama minimal 2 karakter.");
       return;
     }
     if (trimmedTitle.length < 3) {
-      setReportError("The summary must be at least 3 characters.");
+      setReportError("Tulis ringkasan minimal 3 karakter.");
       return;
     }
     if (trimmedDesc.length < 5) {
-      setReportError("The details must be at least 5 characters.");
+      setReportError("Tulis detail masalah minimal 5 karakter.");
       return;
     }
 
@@ -51,15 +51,15 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
           ? new Headers(response.headers).get("Retry-After")
           : null;
         const fallback = retryAfter
-          ? `Too many reports (429). Try again in ${retryAfter} seconds.`
-          : "Report rate limit reached (429). Wait a moment and try again.";
+          ? `Batas laporan tercapai (429). Coba lagi dalam ${retryAfter} detik.`
+          : "Terlalu banyak laporan (429). Silakan coba lagi nanti.";
         setReportError(extractApiError(response.error, fallback));
         return;
       }
 
       if (response.error || !response.data?.incidentCode) {
         setReportError(
-          extractApiError(response.error, "Could not submit the incident report."),
+          extractApiError(response.error, "Laporan gagal dikirim."),
         );
         return;
       }
@@ -70,7 +70,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
       setTitle("");
       setDescription("");
     } catch {
-      setReportError("Could not reach the server to submit the report.");
+      setReportError("Server tidak dapat dihubungi untuk mengirim laporan.");
     } finally {
       setIsSubmitting(false);
     }
@@ -81,13 +81,13 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
       <div className="mb-4 border-b border-[var(--color-charcoal)] pb-3">
         <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-muted-on-light)]">
           <MessageSquareWarning size={13} aria-hidden="true" />
-          <span>CUSTOMER REPORT</span>
+          <span>LAPORAN PELANGGAN</span>
         </p>
         <h2 className="m-0 font-sans text-xl font-extrabold uppercase tracking-[-0.03em]">
-          Report an issue
+          Laporkan masalah
         </h2>
         <p className="mt-1 mb-0 text-xs leading-relaxed text-[var(--color-muted-on-light)]">
-          Your report goes directly to the engineering team.
+          Tim teknis kami akan menerima laporan Anda.
         </p>
       </div>
 
@@ -98,9 +98,9 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
         >
           <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div className="font-mono text-[11px] leading-relaxed">
-            <strong className="block uppercase">Report received</strong>
+            <strong className="block uppercase">Laporan diterima</strong>
             <span>
-              Your incident code{" "}
+              Kode insiden Anda{" "}
               <code className="max-w-full wrap-anywhere border border-[var(--color-charcoal)] bg-[var(--color-white)] px-1.5 py-0.5 font-bold">
                 {submittedCode}
               </code>
@@ -129,7 +129,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             htmlFor="status-reporter-name"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
           >
-            Your name
+            Nama Anda
           </label>
           <input
             id="status-reporter-name"
@@ -140,7 +140,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
               setReporterName(e.target.value);
               if (reportError) setReportError(null);
             }}
-            placeholder="e.g. Alex Morgan"
+            placeholder="Rani Putri"
             disabled={isSubmitting}
             className={
               "h-10 rounded-none border border-[var(--color-charcoal)] " +
@@ -155,7 +155,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             htmlFor="status-service-slug"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
           >
-            Affected service (optional)
+            Layanan terdampak (opsional)
           </label>
           <select
             id="status-service-slug"
@@ -168,7 +168,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
               "outline-none focus:bg-[var(--color-white)]"
             }
           >
-            <option value="">Not sure / General issue</option>
+            <option value="">Tidak yakin atau masalah umum</option>
             {services.map((svc) => (
               <option key={svc.slug} value={svc.slug}>
                 {svc.name} ({svc.slug})
@@ -182,7 +182,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             htmlFor="status-report-title"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
           >
-            Issue summary
+            Ringkasan masalah
           </label>
           <input
             id="status-report-title"
@@ -193,7 +193,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
               setTitle(e.target.value);
               if (reportError) setReportError(null);
             }}
-            placeholder="e.g. Could not complete checkout"
+            placeholder="Checkout gagal"
             disabled={isSubmitting}
             className={
               "h-10 rounded-none border border-[var(--color-charcoal)] " +
@@ -208,7 +208,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             htmlFor="status-report-desc"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
           >
-            Issue details
+            Detail masalah
           </label>
           <textarea
             id="status-report-desc"
@@ -219,7 +219,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
               setDescription(e.target.value);
               if (reportError) setReportError(null);
             }}
-            placeholder="Include the page, error message, and when it happened."
+            placeholder="Sebutkan halaman, pesan error, dan waktu kejadian."
             disabled={isSubmitting}
             className={
               "rounded-none border border-[var(--color-charcoal)] " +
@@ -241,7 +241,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             "disabled:opacity-65 motion-reduce:transition-none"
           }
         >
-          <span>{isSubmitting ? "Submitting…" : "Submit report"}</span>
+          <span>{isSubmitting ? "Mengirim…" : "Kirim laporan"}</span>
           {isSubmitting ? (
             <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
           ) : (

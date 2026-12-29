@@ -64,7 +64,7 @@ function ServicesRegistryContent() {
         if (!active) return;
 
         if (response.error || !response.data?.items) {
-          setLoadError(extractApiError(response.error, "Registry layanan tidak dapat dimuat."));
+          setLoadError(extractApiError(response.error, "Daftar layanan gagal dimuat."));
           return;
         }
 
@@ -154,7 +154,7 @@ function ServicesRegistryContent() {
       setCreateOpen(false);
       setNotice({
         tone: "success",
-        message: `Layanan "${response.data.item.name}" (${response.data.item.slug}) ditambahkan ke registry.`,
+        message: `Layanan "${response.data.item.name}" (${response.data.item.slug}) berhasil ditambahkan.`,
       });
       setReloadTick((prev) => prev + 1);
     } catch {
@@ -292,14 +292,14 @@ function ServicesRegistryContent() {
     <div className="service-atlas">
       <header className="atlas-masthead">
         <div className="atlas-intro" data-scroll-reveal="rise">
-          <h1>Services</h1>
+          <h1>Layanan</h1>
           <p>
-            Temukan layanan terdaftar dan tinjau kesehatan, endpoint, serta insiden terkait.
+            Periksa status layanan, endpoint, dan insiden terkait.
           </p>
         </div>
         <div className="atlas-actions">
           <Link href="/topology" className="atlas-button">
-            <Network size={15} aria-hidden="true" /> Buka Topology
+            <Network size={15} aria-hidden="true" /> Buka peta layanan
           </Link>
           <button
             type="button"
@@ -349,7 +349,7 @@ function ServicesRegistryContent() {
       {!isTechLead && (
         <p className="atlas-readonly">
           <Lock size={13} aria-hidden="true" />
-          Akses baca · Perubahan registry memerlukan peran Tech Lead.
+          Hanya Tech Lead yang bisa mengubah data layanan.
         </p>
       )}
 
@@ -404,7 +404,7 @@ function ServicesRegistryContent() {
         </section>
       )}
 
-      <section className="atlas-filters" aria-label="Filter registry layanan">
+      <section className="atlas-filters" aria-label="Filter layanan">
         <label className="atlas-filter atlas-search">
           <span>Cari layanan</span>
           <span className="atlas-search-field">
@@ -434,7 +434,7 @@ function ServicesRegistryContent() {
           </select>
         </label>
         <label className="atlas-filter">
-          <span>Kritikalitas</span>
+          <span>Tingkat prioritas</span>
           <select
             value={priority}
             data-filtered={Boolean(priority)}
@@ -448,7 +448,7 @@ function ServicesRegistryContent() {
         </label>
         {hasFilters && (
           <button type="button" className="atlas-button" onClick={clearFilters}>
-            Reset filter
+            Hapus filter
           </button>
         )}
       </section>
@@ -460,7 +460,7 @@ function ServicesRegistryContent() {
           aria-busy={isLoading}
         >
           <div className="atlas-register-heading">
-            <h2 id="atlas-register-title" data-scroll-reveal="rise">Registry layanan</h2>
+            <h2 id="atlas-register-title" data-scroll-reveal="rise">Daftar layanan</h2>
             {!countsPending && (
               <span role="status" className="atlas-kicker">
                 {visibleItems.length} dari {items.length} layanan
@@ -483,7 +483,7 @@ function ServicesRegistryContent() {
 
           {isLoading ? (
             <div className="atlas-loading">
-              <LoadingSkeleton label="Memuat register layanan" />
+              <LoadingSkeleton label="Memuat daftar layanan" />
             </div>
           ) : items.length === 0 ? (
             !loadError && (
@@ -497,14 +497,14 @@ function ServicesRegistryContent() {
               <p>Tidak ada layanan yang cocok.</p>
               <p>Ubah kata kunci atau kosongkan filter untuk memperluas hasil.</p>
               <button type="button" className="atlas-button" onClick={clearFilters}>
-                Reset pencarian dan filter
+                Hapus pencarian dan filter
               </button>
             </div>
           ) : (
             <>
               <div className="atlas-register-columns" aria-hidden="true">
                 <span>Layanan</span>
-                <span>Kesehatan / P</span>
+                <span>Status / Prioritas</span>
                 <span>Endpoint / Pembaruan</span>
                 <span>Insiden</span>
               </div>
@@ -536,7 +536,7 @@ function ServicesRegistryContent() {
             id="atlas-service-inspector"
             ref={inspector}
             tabIndex={-1}
-            aria-label={isEditingSelected ? "Editor layanan" : "Detail layanan"}
+            aria-label={isEditingSelected ? "Ubah layanan" : "Detail layanan"}
             className="atlas-editor atlas-inspector"
           >
             {isEditingSelected ? (

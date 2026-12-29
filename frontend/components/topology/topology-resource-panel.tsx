@@ -36,11 +36,11 @@ export function TopologyResourcePanel({
 }) {
   const unplacedIds = new Set(unplaced.map(({ id }) => id));
   const Collapse = open ? PanelLeftClose : PanelLeftOpen;
-  const collapseLabel = open ? "Ciutkan sumber daya" : "Buka sumber daya";
+  const collapseLabel = open ? "Ciutkan daftar" : "Buka daftar";
   return (
-    <aside className="topology-resources" aria-label="Sumber daya topologi">
+    <aside className="topology-resources" aria-label="Daftar layanan dan insiden">
       <div className="topology-resources-header">
-        {open && <h2>Sumber daya</h2>}
+        {open && <h2>Daftar</h2>}
         <button
           className="topology-canvas-button"
           type="button"

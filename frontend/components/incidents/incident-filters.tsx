@@ -1,15 +1,16 @@
+import { INCIDENT_STATUS_LABEL } from "@/lib/incident-ui";
 import { RefreshCw, Search } from "lucide-react";
 import type { IncidentSeverity, IncidentStatus } from "@/lib/incident-ui";
 
 const STATUS_OPTIONS: Array<{ value: "" | IncidentStatus; label: string }> = [
   { value: "", label: "Semua status" },
-  { value: "OPEN", label: "OPEN" },
-  { value: "INVESTIGATING", label: "INVESTIGATING" },
-  { value: "WAITING_APPROVAL", label: "WAITING APPROVAL" },
-  { value: "EXECUTING", label: "EXECUTING" },
-  { value: "MITIGATED", label: "MITIGATED" },
-  { value: "RESOLVED", label: "RESOLVED" },
-  { value: "REJECTED", label: "REJECTED" },
+  { value: "OPEN", label: INCIDENT_STATUS_LABEL.OPEN },
+  { value: "INVESTIGATING", label: INCIDENT_STATUS_LABEL.INVESTIGATING },
+  { value: "WAITING_APPROVAL", label: INCIDENT_STATUS_LABEL.WAITING_APPROVAL },
+  { value: "EXECUTING", label: INCIDENT_STATUS_LABEL.EXECUTING },
+  { value: "MITIGATED", label: INCIDENT_STATUS_LABEL.MITIGATED },
+  { value: "RESOLVED", label: INCIDENT_STATUS_LABEL.RESOLVED },
+  { value: "REJECTED", label: INCIDENT_STATUS_LABEL.REJECTED },
 ];
 
 const SEVERITY_OPTIONS: Array<{ value: "" | IncidentSeverity; label: string }> = [
@@ -93,7 +94,7 @@ export function IncidentFilters({
             onClick={onReset}
             className="case-button"
           >
-            Reset filter
+            Hapus filter
           </button>
         )}
         <button

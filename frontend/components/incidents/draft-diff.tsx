@@ -45,7 +45,7 @@ export function DraftDiff({ approvalId, draft, traceError }: {
   if (error) {
     return (
       <div role="alert" className="draft-diff-error">
-        <p>Diff tidak tersedia. {error}</p>
+        <p>Perbandingan kode tidak tersedia. {error}</p>
         <button type="button" className="case-button" onClick={() => { setError(""); setRetry((n) => n + 1); }}>
           Coba lagi
         </button>

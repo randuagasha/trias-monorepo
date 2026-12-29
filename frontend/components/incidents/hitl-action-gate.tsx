@@ -23,9 +23,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
+import { roleLabel, extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
-import { formatTimestamp } from "@/lib/incident-ui";
+import { APPROVAL_STATUS_LABEL, FAILED_ACTION_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import { PricingCheckPanel } from "./pricing-check";
 import { DraftPrEditor } from "./draft-pr-editor";
 import { draftTarget } from "./draft-review";
@@ -48,8 +48,8 @@ interface HitlActionGateProps {
 const ACTIONS = [
   { key: "createGithubIssue", label: "GitHub Issue", icon: GitBranch },
   { key: "updateStatusPage", label: "Status publik", icon: Globe },
-  { key: "sendClientEmail", label: "Email klien", icon: Mail },
-  { key: "createDraftPr", label: "Draft PR & Test", icon: GitPullRequest },
+  { key: "sendClientEmail", label: "Email pelanggan", icon: Mail },
+  { key: "createDraftPr", label: "Draft PR dan tes", icon: GitPullRequest },
 ] as const;
 
 const APPROVAL_STATUS_STYLE: Record<ApprovalStatus, string> = {
@@ -163,7 +163,7 @@ function HitlWorkspaceInner({
       !navigator.clipboard ||
       typeof navigator.clipboard.writeText !== "function"
     ) {
-      setPromptCopyError("Clipboard access is unavailable. Open the preview to copy the text.");
+      setPromptCopyError("Buka pratinjau untuk menyalin teks secara manual.");
       return;
     }
 
@@ -178,7 +178,7 @@ function HitlWorkspaceInner({
         copyTimerRef.current = null;
       }, 2000);
     } catch {
-      setPromptCopyError("Clipboard access was blocked. Open the preview to copy the text.");
+      setPromptCopyError("Akses salin diblokir. Buka pratinjau untuk menyalin teks.");
     }
   };
 
@@ -192,7 +192,7 @@ function HitlWorkspaceInner({
     if (trimmedRecipient && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedRecipient)) {
       setFeedback({
         tone: "error",
-        message: "Enter a valid recipient email address.",
+        message: "Masukkan email penerima yang valid.",
       });
       return;
     }
@@ -220,7 +220,7 @@ function HitlWorkspaceInner({
           tone: "info",
           message: extractApiError(
             response.error,
-            "This approval is already processing or complete.",
+            "Permintaan ini sedang diproses atau sudah selesai.",
           ),
         });
         onReload();
@@ -234,7 +234,7 @@ function HitlWorkspaceInner({
         }
         setFeedback({
           tone: "error",
-          message: extractApiError(response.error, "Could not execute the approved actions."),
+          message: extractApiError(response.error, "Tindakan yang disetujui gagal dijalankan."),
         });
         onReload();
         return;
@@ -250,14 +250,14 @@ function HitlWorkspaceInner({
         tone: returnedErrors.length > 0 ? "info" : "success",
         message:
           returnedErrors.length > 0
-            ? "The incident was mitigated. Some external actions failed."
-            : "Approved actions completed. The incident is mitigated.",
+            ? "Dampak insiden sudah dikurangi. Beberapa tindakan eksternal gagal."
+            : "Tindakan selesai. Dampak insiden sudah dikurangi.",
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Could not reach the server to execute the approval.",
+        message: "Server tidak dapat dihubungi untuk menjalankan tindakan.",
       });
     } finally {
       setIsApproving(false);
@@ -272,7 +272,7 @@ function HitlWorkspaceInner({
     if (trimmedReason.length < 3) {
       setFeedback({
         tone: "error",
-        message: "The rejection reason must be at least 3 characters.",
+        message: "Masukkan alasan penolakan, minimal 3 karakter.",
       });
       return;
     }
@@ -288,7 +288,7 @@ function HitlWorkspaceInner({
       if (response.status === 409) {
         setFeedback({
           tone: "info",
-          message: extractApiError(response.error, "This approval was already processed."),
+          message: extractApiError(response.error, "Permintaan ini sudah diproses."),
         });
         onReload();
         return;
@@ -297,7 +297,7 @@ function HitlWorkspaceInner({
       if (response.error || !response.data) {
         setFeedback({
           tone: "error",
-          message: extractApiError(response.error, "Could not reject the approval request."),
+          message: extractApiError(response.error, "Gagal menolak permintaan."),
         });
         return;
       }
@@ -306,13 +306,13 @@ function HitlWorkspaceInner({
       setRejectionReason("");
       setFeedback({
         tone: "info",
-        message: "Actions rejected. The team can investigate the incident again.",
+        message: "Tindakan ditolak. Tim bisa menyelidiki ulang insiden ini.",
       });
       onReload();
     } catch {
       setFeedback({
         tone: "error",
-        message: "Could not reach the server to reject the approval.",
+        message: "Server tidak dapat dihubungi untuk menolak permintaan.",
       });
     } finally {
       setIsRejecting(false);
@@ -337,7 +337,7 @@ function HitlWorkspaceInner({
         <span
           className={`rounded-none border border-[var(--color-charcoal)] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] ${APPROVAL_STATUS_STYLE[approval.status]}`}
         >
-          {approval.status}
+          {APPROVAL_STATUS_LABEL[approval.status]}
         </span>
       </div>
 
@@ -363,7 +363,7 @@ function HitlWorkspaceInner({
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            aria-label="Dismiss notification"
+            aria-label="Tutup pemberitahuan"
             className="grid h-6 w-6 cursor-pointer place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)]"
           >
             <X size={12} />
@@ -378,12 +378,12 @@ function HitlWorkspaceInner({
               <div role="alert" className="draft-warning">
                 <AlertTriangle size={18} aria-hidden="true" />
                 <div>
-                  <strong>Target file berbeda</strong>
+                  <strong>File yang diubah berbeda</strong>
                   <p>
                     {target.traceMismatch
-                      ? "Draf mengubah file yang berbeda dari lokasi error pada stack trace."
-                      : "Target draf berbeda dari file yang diperiksa saat investigasi."}
-                    {isPending && " Periksa alasannya sebelum menyetujui PR."}
+                      ? "Draf mengubah file yang berbeda dari lokasi error di stack trace."
+                      : "Draf mengubah file yang berbeda dari file yang diperiksa."}
+                    {isPending && " Tinjau perubahan kode sebelum menyetujui tindakan."}
                   </p>
                 </div>
               </div>
@@ -476,7 +476,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-gh-title"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Judul issue
+                Judul GitHub Issue
               </label>
               <input
                 id="hitl-gh-title"
@@ -497,7 +497,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-gh-body"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Deskripsi issue (Markdown)
+                Deskripsi GitHub Issue (Markdown)
               </label>
               <textarea
                 id="hitl-gh-body"
@@ -552,7 +552,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-email-draft"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Draf email klien
+                Draf email pelanggan
               </label>
               <textarea
                 id="hitl-email-draft"
@@ -635,7 +635,7 @@ function HitlWorkspaceInner({
               }
             >
               <h3>{canEdit ? "Pilih tindakan" : "Tindakan"}</h3>
-              <span>{userRole}</span>
+              <span>{roleLabel(userRole)}</span>
             </div>
 
             <div className="draft-options">
@@ -673,13 +673,13 @@ function HitlWorkspaceInner({
                 {hasSelectedAction && (
                   <p className="text-sm">
                     <strong>{selectedCount} tindakan dipilih.</strong>
-                    {createDraftPr && " PR tidak akan otomatis di-merge."}
+                    {createDraftPr && " PR tetap perlu di-merge secara manual."}
                   </p>
                 )}
                 {createDraftPr && target?.mismatch && (
                   <p className="draft-warning" role="status">
                     <AlertTriangle size={17} aria-hidden="true" />
-                    Target file berbeda. Pastikan perubahan pada {prDraft?.targetFilePath} relevan,
+                    File yang diubah berbeda. Pastikan perubahan pada {prDraft?.targetFilePath} relevan,
                     atau batalkan pilihan Draft PR.
                   </p>
                 )}
@@ -784,7 +784,7 @@ function HitlWorkspaceInner({
 
             {approval.status === "REJECTED" && approval.rejectionReason && (
               <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 font-mono text-[11px]">
-                <strong className="block uppercase">Rejection reason</strong>
+                <strong className="block uppercase">Alasan penolakan</strong>
                 <p className="mt-1 mb-0">{approval.rejectionReason}</p>
               </div>
             )}
@@ -796,7 +796,7 @@ function HitlWorkspaceInner({
                 effectiveExternalRefs.clientEmailId) && (
                 <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3">
                   <span className="mb-2 block font-mono text-[9px] font-extrabold uppercase tracking-[0.12em]">
-                    External results
+                    Hasil tindakan
                   </span>
                   <ul className="m-0 flex list-none flex-col gap-2 p-0 font-mono text-[11px]">
                     {effectiveExternalRefs.githubIssueUrl && (
@@ -836,7 +836,7 @@ function HitlWorkspaceInner({
                     )}
                     {effectiveExternalRefs.statusUpdateId && (
                       <li className="flex items-center justify-between gap-2 border-b border-[rgba(52,58,54,0.25)] pb-1.5">
-                        <span className="font-bold">Status Update ID</span>
+                        <span className="font-bold">ID pembaruan status</span>
                         <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
                           {effectiveExternalRefs.statusUpdateId}
                         </code>
@@ -844,7 +844,7 @@ function HitlWorkspaceInner({
                     )}
                     {effectiveExternalRefs.clientEmailId && (
                       <li className="flex items-center justify-between gap-2">
-                        <span className="font-bold">Resend Email ID</span>
+                        <span className="font-bold">ID email Resend</span>
                         <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
                           {effectiveExternalRefs.clientEmailId}
                         </code>
@@ -861,13 +861,13 @@ function HitlWorkspaceInner({
               >
                 <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase">
                   <AlertTriangle size={12} aria-hidden="true" />
-                  <span>Failed external actions</span>
+                  <span>Tindakan yang gagal</span>
                 </div>
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
                   {actionErrors.map((item) => (
                     <li key={item.action}>
                       <strong>
-                        {item.action === "create_draft_pr" ? "Create Draft PR" : item.action}:
+                        {FAILED_ACTION_LABEL[item.action] ?? item.action}:
                       </strong>{" "}
                       {item.error}
                     </li>
@@ -879,12 +879,12 @@ function HitlWorkspaceInner({
 
           <div className="border-t border-[var(--color-soft-gray)] pt-2.5 font-mono text-[10px] text-[var(--color-muted-on-light)]">
             <div className="flex items-center justify-between">
-              <span>Created</span>
+              <span>Dibuat</span>
               <span>{formatTimestamp(approval.createdAt)}</span>
             </div>
             {approval.decidedAt && (
               <div className="mt-1 flex items-center justify-between">
-                <span>Decided</span>
+                <span>Diputuskan</span>
                 <span>{formatTimestamp(approval.decidedAt)}</span>
               </div>
             )}
@@ -895,10 +895,10 @@ function HitlWorkspaceInner({
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
                 <Sparkles size={11} aria-hidden="true" />
-                <span>Coding Agent Fix Prompt</span>
+                <span>Prompt perbaikan kode</span>
               </span>
               <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
-                READ-ONLY
+                Hanya baca
               </span>
             </div>
 
@@ -917,7 +917,7 @@ function HitlWorkspaceInner({
                 ) : (
                   <Copy size={12} aria-hidden="true" />
                 )}
-                <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
+                <span>{promptCopied ? "Tersalin" : "Salin prompt"}</span>
               </button>
 
               <button
@@ -936,7 +936,7 @@ function HitlWorkspaceInner({
                 ) : (
                   <Eye size={12} aria-hidden="true" />
                 )}
-                <span>{promptPreviewOpen ? "Hide preview" : "Show preview"}</span>
+                <span>{promptPreviewOpen ? "Tutup pratinjau" : "Lihat pratinjau"}</span>
               </button>
             </div>
 
@@ -974,7 +974,7 @@ function HitlWorkspaceInner({
         <div className="mt-4 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3">
           <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
             <FileText size={12} aria-hidden="true" />
-            <span>Approval history ({historyApprovals.length})</span>
+            <span>Riwayat persetujuan ({historyApprovals.length})</span>
           </div>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0 font-mono text-[10px]">
             {historyApprovals.map((past) => (
@@ -983,7 +983,7 @@ function HitlWorkspaceInner({
                 className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(52,58,54,0.16)] pt-1.5"
               >
                 <span className="font-bold">
-                  [{past.status}] {past.githubIssueTitle}
+                  [{APPROVAL_STATUS_LABEL[past.status]}] {past.githubIssueTitle}
                 </span>
                 <span className="text-[var(--color-muted-on-light)]">
                   {past.rejectionReason ?? formatTimestamp(past.decidedAt ?? past.createdAt)}

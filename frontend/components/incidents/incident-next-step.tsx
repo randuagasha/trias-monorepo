@@ -20,14 +20,14 @@ function nextStep(incident: IncidentDetail, role: UserRole) {
     }
     case "WAITING_APPROVAL": {
       const approval = incident.approvalRequests.find((item) => item.status === "PENDING");
-      if (!approval) return { text: "Draf belum tersedia.", label: "Lihat linimasa", href: timeline };
+      if (!approval) return { text: "Draf belum tersedia.", label: "Lihat kronologi", href: timeline };
       const target = approval.prDraft?.targetFilePath;
       const warning = Boolean(target && draftTarget(incident, target).mismatch);
       const text = lead ? "Tinjau tindakan sebelum menyetujui." : "Menunggu persetujuan Tech Lead.";
       return { text, label: lead ? "Tinjau draf" : "Lihat draf", href: decision, warning };
     }
     case "EXECUTING":
-      return { text: "Tindakan yang disetujui sedang dijalankan.", label: "Lihat progres", href: incident.approvalRequests.length ? decision : timeline };
+      return { text: "Tindakan yang disetujui sedang dijalankan.", label: "Lihat perkembangan", href: incident.approvalRequests.length ? decision : timeline };
     case "MITIGATED": {
       const approval = incident.approvalRequests.find((item) => item.status === "EXECUTED");
       const readiness = recoveryReadiness(incident.recoveryCheck, approval, incident.stackTrace);
@@ -37,13 +37,13 @@ function nextStep(incident: IncidentDetail, role: UserRole) {
           : { text: "Menunggu penutupan oleh Tech Lead.", label: "Lihat hasil verifikasi", href: "#recovery-heading" };
       }
       const text = readiness === "Waiting for Merge"
-        ? "PR belum di-merge. Verifikasi ulang setelah merge."
+        ? "PR belum di-merge. Periksa pemulihan lagi setelah merge."
         : "Pastikan layanan pulih sebelum insiden ditutup.";
       return { text, label: "Periksa pemulihan", href: "#recovery-heading" };
     }
     case "RESOLVED":
       return incident.postmortem
-        ? { text: "Insiden selesai. Tinjau langkah pencegahan.", label: "Baca postmortem", href: "#postmortem-heading" }
+        ? { text: "Insiden selesai. Tinjau langkah pencegahan.", label: "Baca laporan insiden", href: "#postmortem-heading" }
         : { text: "Insiden selesai.", label: "Lihat ringkasan", href: "#incident-overview" };
     default:
       return null;
@@ -66,7 +66,7 @@ export function IncidentNextStep({ incident, role, setControls }: {
         <strong>{incident.status === "RESOLVED" ? "Hasil akhir" : "Langkah berikutnya"}</strong>
         <p>{step?.text ?? prompt}</p>
         {step?.warning && (
-          <span><AlertTriangle size={15} aria-hidden="true" /> Target file berbeda. Periksa diff.</span>
+          <span><AlertTriangle size={15} aria-hidden="true" /> File yang diubah berbeda. Tinjau perubahan kode.</span>
         )}
       </div>
       {step ? (

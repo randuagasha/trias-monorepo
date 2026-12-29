@@ -3,9 +3,9 @@ import type { IncidentSeverity } from "@/lib/incident-ui";
 export type ServiceHealthStatus = "OPERATIONAL" | "DEGRADED" | "OUTAGE";
 
 export const SERVICE_HEALTH_LABEL: Record<ServiceHealthStatus, string> = {
-  OPERATIONAL: "Operasional",
-  DEGRADED: "Terdegradasi",
-  OUTAGE: "Gangguan",
+  OPERATIONAL: "Normal",
+  DEGRADED: "Terganggu",
+  OUTAGE: "Terhenti",
 };
 
 export const SERVICE_PRIORITIES = ["P0", "P1", "P2", "P3"] as const;

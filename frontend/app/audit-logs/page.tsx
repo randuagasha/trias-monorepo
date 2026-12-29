@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
-import { extractApiError, getAuthHeaders } from "@/lib/auth";
+import { roleLabel, extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/incident-ui";
 import {
   actorLabel,
@@ -72,7 +72,7 @@ function AuditLedgerContent() {
           response.error || !response.data?.items
             ? {
                 key,
-                error: extractApiError(response.error, "Ledger aktivitas tidak dapat dimuat."),
+                error: extractApiError(response.error, "Riwayat aktivitas gagal dimuat."),
               }
             : { key, events: response.data.items },
         );
@@ -158,10 +158,10 @@ function AuditLedgerContent() {
     <div className="audit-ledger">
       <header className="ledger-header">
         <div>
-          <p className="ledger-label">AUDIT / OPERATIONS</p>
-          <h1 data-scroll-reveal="rise">Operational Activity Ledger</h1>
+          <p className="ledger-label">AUDIT</p>
+          <h1 data-scroll-reveal="rise">Riwayat Aktivitas</h1>
           <p>
-            Telusuri tindakan operasional, aktor yang tercatat, dan peristiwa terkait insiden.
+            Lihat siapa yang melakukan tindakan, kapan, dan insiden apa yang terkait.
           </p>
         </div>
         <button className="ledger-button" type="button" onClick={refresh} disabled={loading}>
@@ -170,7 +170,7 @@ function AuditLedgerContent() {
       </header>
       <dl className="ledger-overview" data-scroll-stagger aria-label="Ringkasan hasil yang dimuat">
         <div data-scroll-reveal="rise">
-          <dt>Event dimuat</dt>
+          <dt>Aktivitas dimuat</dt>
           <dd>{loading || error ? "—" : loaded.length}</dd>
         </div>
         <div data-scroll-reveal="rise">
@@ -188,7 +188,7 @@ function AuditLedgerContent() {
           </dd>
         </div>
         <div data-scroll-reveal="rise">
-          <dt>Aktor tercatat</dt>
+          <dt>Pelaku tercatat</dt>
           <dd>{loading || error ? "—" : actorCount}</dd>
         </div>
       </dl>
@@ -202,12 +202,12 @@ function AuditLedgerContent() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Tipe, aktor, atau kode insiden"
+              placeholder="Jenis aktivitas, pelaku, atau kode insiden"
             />
           </span>
         </label>
         <label>
-          <span className="ledger-label">Tipe event</span>
+          <span className="ledger-label">Jenis aktivitas</span>
           <select
             value={action}
             data-filtered={Boolean(action)}
@@ -222,7 +222,7 @@ function AuditLedgerContent() {
           </select>
         </label>
         <label>
-          <span className="ledger-label">Aktor</span>
+          <span className="ledger-label">Pelaku</span>
           <select
             value={actor?.id ?? ""}
             data-filtered={Boolean(actor)}
@@ -231,7 +231,7 @@ function AuditLedgerContent() {
               setActor(id ? { id, label: actors.get(id) ?? id } : undefined);
             }}
           >
-            <option value="">Semua aktor</option>
+            <option value="">Semua pelaku</option>
             {[...actors]
               .sort((a, b) => a[1].localeCompare(b[1], "id"))
               .map(([id, name]) => (
@@ -261,12 +261,12 @@ function AuditLedgerContent() {
         </label>
         {hasFilters && (
           <button className="ledger-button" type="button" onClick={clearFilters}>
-            Reset filter
+            Hapus filter
           </button>
         )}
       </section>
       {loading ? (
-        <LoadingSkeleton label="Memuat ledger aktivitas" />
+        <LoadingSkeleton label="Memuat riwayat aktivitas" />
       ) : error ? (
         <AlertBanner
           action={
@@ -289,10 +289,10 @@ function AuditLedgerContent() {
         >
           {hasFilters ? (
             <button type="button" className="ledger-button mt-2" onClick={clearFilters}>
-              Reset pencarian dan filter
+              Hapus pencarian dan filter
             </button>
           ) : (
-            "Tindakan operasional yang dicatat akan muncul di ledger ini."
+            "Tindakan tim akan muncul di sini."
           )}
         </EmptyState>
       ) : (
@@ -301,12 +301,12 @@ function AuditLedgerContent() {
             <div className="ledger-list-heading">
               <h2 id="ledger-events-title" data-scroll-reveal="rise">Catatan aktivitas</h2>
               <p role="status">
-                {events.length} dari {loaded.length} event dimuat
+                {events.length} dari {loaded.length} aktivitas dimuat
               </p>
             </div>
             <div className="ledger-columns" aria-hidden="true">
-              <span>Event</span>
-              <span>Aktor</span>
+              <span>Aktivitas</span>
+              <span>Pelaku</span>
               <span>Insiden</span>
               <span>Waktu</span>
             </div>
@@ -339,7 +339,7 @@ function AuditLedgerContent() {
                     </button>
                     <span className="ledger-actor">
                       <strong>{actorLabel(event)}</strong>
-                      <small>{event.actorRole || "Peran tidak tercatat"}</small>
+                      <small>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak tercatat"}</small>
                     </span>
                     <span className="ledger-incident">
                       {event.incidentId ? (

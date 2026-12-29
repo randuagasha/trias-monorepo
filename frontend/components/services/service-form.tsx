@@ -47,13 +47,13 @@ export function ServiceForm({
     <form aria-labelledby={titleId} className="atlas-form" onSubmit={handleSubmit} noValidate>
       <header className="atlas-form-heading">
         <div>
-          <span className="atlas-kicker">{service ? "Edit layanan" : "Entri baru"}</span>
+          <span className="atlas-kicker">{service ? "Ubah layanan" : "Layanan baru"}</span>
           <h2 id={titleId}>{service?.name ?? "Tambah layanan"}</h2>
           {service && <code>{service.slug}</code>}
         </div>
         <button
           type="button"
-          aria-label="Tutup editor"
+          aria-label="Tutup formulir"
           disabled={busy}
           onClick={onCancel}
           className="atlas-icon-button"
@@ -93,9 +93,9 @@ export function ServiceForm({
         </fieldset>
 
         <fieldset className="atlas-form-group atlas-form-classification">
-          <legend>Klasifikasi operasional</legend>
+          <legend>Pengaturan layanan</legend>
           <label>
-            Kritikalitas
+            Prioritas
             <select
               name="criticality"
               defaultValue={service?.criticality ?? "P1"}

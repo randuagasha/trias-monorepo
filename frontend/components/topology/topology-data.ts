@@ -71,7 +71,7 @@ export function useTopologyData(version: string) {
 
     void load("services", api.api.services.get({ headers }).then(
       ({ data, error }) => ({ value: data?.items, error }),
-    ), "Registry layanan tidak dapat dimuat.");
+    ), "Daftar layanan gagal dimuat.");
     void load("incidents", api.api.incidents.get({ headers, query: {} }).then(
       ({ data, error }) => ({ value: data?.items, error }),
     ), "Daftar insiden tidak dapat dimuat.");
@@ -89,20 +89,12 @@ export function useTopologyData(version: string) {
 }
 
 export const HEALTH_LABEL: Record<ServiceHealthStatus, string> = {
-  OPERATIONAL: "Operasional",
-  DEGRADED: "Terdegradasi",
-  OUTAGE: "Gangguan",
+  OPERATIONAL: "Normal",
+  DEGRADED: "Terganggu",
+  OUTAGE: "Terhenti",
 };
 
-export const INCIDENT_STATUS_LABEL: Record<IncidentStatus, string> = {
-  OPEN: "Terbuka",
-  INVESTIGATING: "Investigasi",
-  WAITING_APPROVAL: "Menunggu persetujuan",
-  EXECUTING: "Menjalankan tindakan",
-  MITIGATED: "Dimitigasi",
-  RESOLVED: "Selesai",
-  REJECTED: "Ditolak",
-};
+export { INCIDENT_STATUS_LABEL } from "@/lib/incident-ui";
 
 export interface TopologyFilters {
   search: string;

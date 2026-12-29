@@ -42,7 +42,7 @@ export function RunbookInspector({
   onBack: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
-  const serviceLabel = runbook.serviceName ?? runbook.serviceSlug ?? "Open Service Registry";
+  const serviceLabel = runbook.serviceName ?? runbook.serviceSlug ?? "Buka daftar layanan";
 
   async function copyResolution() {
     try {
@@ -56,7 +56,7 @@ export function RunbookInspector({
   return (
     <article className="playbook-reader" aria-labelledby="playbook-title">
       <button className="playbook-button playbook-back" type="button" onClick={onBack}>
-        <ArrowLeft size={15} aria-hidden="true" /> Back to Library
+        <ArrowLeft size={15} aria-hidden="true" /> Kembali ke pustaka
       </button>
       <header className="playbook-overview">
         <h2 id="playbook-title" tabIndex={-1} ref={headingRef}>
@@ -64,13 +64,13 @@ export function RunbookInspector({
         </h2>
         <dl className="playbook-facts">
           <div>
-            <dt>Runbook ID</dt>
+            <dt>ID runbook</dt>
             <dd>
               <code>{runbook.id}</code>
             </dd>
           </div>
           <div>
-            <dt>Related Service</dt>
+            <dt>Layanan terkait</dt>
             <dd>
               {runbook.serviceId ? (
                 <Link href="/services">
@@ -78,26 +78,26 @@ export function RunbookInspector({
                   <ArrowUpRight size={12} aria-hidden="true" />
                 </Link>
               ) : (
-                "No related service"
+                "Tidak ada layanan terkait"
               )}
               {runbook.serviceSlug && runbook.serviceName && <code>{runbook.serviceSlug}</code>}
             </dd>
           </div>
           <div>
-            <dt>Source Incident</dt>
+            <dt>Asal insiden</dt>
             <dd>
               {runbook.sourceIncidentId ? (
                 <Link href={`/incidents/${runbook.sourceIncidentId}`}>
-                  {runbook.sourceIncidentCode ?? "Open Incident"}
+                  {runbook.sourceIncidentCode ?? "Buka insiden"}
                   <ArrowUpRight size={12} aria-hidden="true" />
                 </Link>
               ) : (
-                "No source incident"
+                "Insiden asal tidak tercatat"
               )}
             </dd>
           </div>
           <div>
-            <dt>Archived</dt>
+            <dt>Diarsipkan</dt>
             <dd>
               <time dateTime={new Date(runbook.createdAt).toJSON() ?? undefined}>
                 {formatTimestamp(runbook.createdAt)}
@@ -107,21 +107,21 @@ export function RunbookInspector({
         </dl>
         {runbook.resolutionSteps.trim() && (
           <a className="playbook-jump" href="#playbook-resolution">
-            <ArrowDown size={15} aria-hidden="true" /> Jump to Resolution
+            <ArrowDown size={15} aria-hidden="true" /> Lihat langkah penanganan
           </a>
         )}
       </header>
       <section className="playbook-section" aria-labelledby="playbook-symptoms">
         <p className="playbook-section-label">02</p>
         <div>
-          <h3 id="playbook-symptoms">Symptoms</h3>
+          <h3 id="playbook-symptoms">Gejala</h3>
           <p>{runbook.symptomPattern}</p>
         </div>
       </section>
       <section className="playbook-section" aria-labelledby="playbook-cause">
         <p className="playbook-section-label">03</p>
         <div>
-          <h3 id="playbook-cause">Root Cause</h3>
+          <h3 id="playbook-cause">Akar masalah</h3>
           <p>{runbook.rootCauseSummary}</p>
         </div>
       </section>
@@ -133,7 +133,7 @@ export function RunbookInspector({
         <div>
           <div className="playbook-resolution-heading">
             <h3 id="playbook-resolution" tabIndex={-1}>
-              Resolution
+              Langkah penanganan
             </h3>
             {runbook.resolutionSteps.trim() && (
               <button className="playbook-button" type="button" onClick={copyResolution}>
@@ -142,7 +142,7 @@ export function RunbookInspector({
                 ) : (
                   <Copy size={15} aria-hidden="true" />
                 )}
-                {copyStatus === "copied" ? "Resolution Copied" : "Copy Resolution"}
+                {copyStatus === "copied" ? "Langkah disalin" : "Salin langkah"}
               </button>
             )}
           </div>
@@ -151,15 +151,15 @@ export function RunbookInspector({
             className={copyStatus === "error" ? "playbook-copy-error" : "sr-only"}
           >
             {copyStatus === "copied"
-              ? "Resolution text copied."
+              ? "Langkah penanganan berhasil disalin."
               : copyStatus === "error"
-                ? "Could not copy the resolution. Select and copy the text below."
+                ? "Gagal menyalin. Pilih dan salin teks di bawah ini."
                 : ""}
           </p>
           {runbook.resolutionSteps.trim() ? (
             <ResolutionText text={runbook.resolutionSteps} />
           ) : (
-            <p>No resolution recorded.</p>
+            <p>Langkah penanganan belum tercatat.</p>
           )}
         </div>
       </section>

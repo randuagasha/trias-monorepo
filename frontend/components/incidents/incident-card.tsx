@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight } from "lucide-react";
 import {
+  INCIDENT_STATUS_LABEL,
   ESCALATION_SOURCE_LABEL,
   SEVERITY_BADGE_CLASS,
   SLA_STATE_LABEL,
@@ -55,7 +56,7 @@ export function IncidentCard({ item }: { item: IncidentListItem }) {
 
       <div className="register-row-status">
         <span className={`case-marker ${SEVERITY_BADGE_CLASS[item.severity]}`}>{item.severity}</span>
-        <span className="register-status" data-status={item.status}>{item.status.replaceAll("_", " ")}</span>
+        <span className="register-status" data-status={item.status}>{INCIDENT_STATUS_LABEL[item.status]}</span>
       </div>
 
       <div className="register-service">
@@ -74,7 +75,7 @@ export function IncidentCard({ item }: { item: IncidentListItem }) {
       <div className="register-row-end">
         <time dateTime={new Date(item.createdAt).toJSON() ?? undefined}>{formatTimestamp(item.createdAt)}</time>
         <Link href={href} className="register-open" aria-label={`Buka insiden ${item.code}`}>
-          Buka kasus <ArrowUpRight size={14} aria-hidden="true" />
+          Buka insiden <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>
 

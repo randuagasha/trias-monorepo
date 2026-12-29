@@ -15,15 +15,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TRIASE — Production breaks. TRIASE finds why.",
+  title: "TRIASE — Temukan penyebab insiden",
   description:
-    "AI-powered incident investigation that turns production failures into actionable evidence—with human approval at every critical decision.",
+    "TRIASE membantu tim menyelidiki insiden dan meninjau bukti dengan bantuan AI. Tech Lead menyetujui tindakan sebelum dijalankan.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

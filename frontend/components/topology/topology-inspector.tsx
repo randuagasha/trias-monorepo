@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowUpRight, PanelRightClose, PanelRightOpen, X } from "lucide-react";
 import type { ServiceItem } from "@/components/services/types";
 import type { PublicStatusUpdate } from "@/components/status/types";
-import { formatTimestamp } from "@/lib/incident-ui";
+import { statusMessage } from "@/lib/ui-messages";
+import { UPDATE_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import {
   HEALTH_LABEL,
   INCIDENT_STATUS_LABEL,
@@ -48,7 +49,7 @@ export function TopologyInspector({
   const service = selectedGroup?.service;
   const hasSelection = Boolean(service || selectedIncident);
   const Panel = open ? PanelRightClose : PanelRightOpen;
-  const toggleLabel = open ? "Ciutkan inspector" : "Buka inspector";
+  const toggleLabel = open ? "Ciutkan panel detail" : "Buka panel detail";
 
   return (
     <aside
@@ -110,7 +111,7 @@ export function TopologyInspector({
                 <dd>{unplacedCount ?? "—"}</dd>
               </div>
             </dl>
-            <p>Pilih node untuk meninjau layanan terdampak, insiden, dan catatan terkait.</p>
+            <p>Pilih layanan atau insiden di peta untuk melihat detailnya.</p>
           </div>
         )}
         {service && (
@@ -127,7 +128,7 @@ export function TopologyInspector({
                 <dd data-health={service.healthStatus}>{HEALTH_LABEL[service.healthStatus]}</dd>
               </div>
               <div>
-                <dt>Kritikalitas</dt>
+                <dt>Prioritas</dt>
                 <dd>{service.criticality}</dd>
               </div>
               <div>
@@ -224,8 +225,8 @@ export function TopologyInspector({
             className="topology-inspector-context"
             key={service ? `service-context:${service.id}` : `incident-context:${selectedIncident?.id}`}
           >
-            {contextPending && <p role="status">Memuat konteks operasional…</p>}
-            {contextUnavailable && <p>Konteks operasional hanya tersedia sebagian.</p>}
+            {contextPending && <p role="status">Memuat informasi terkait…</p>}
+            {contextUnavailable && <p>Sebagian informasi belum tersedia.</p>}
             {runbooks.length > 0 && (
               <section className="topology-inspector-section" aria-label="Runbook terkait">
                 <h4>Runbook terkait</h4>
@@ -254,9 +255,9 @@ export function TopologyInspector({
                       <details>
                         <summary>{update.title}</summary>
                         <p className="topology-label">
-                          {update.state} · {formatTimestamp(update.publishedAt)}
+                          {UPDATE_LABEL[update.state]} · {formatTimestamp(update.publishedAt)}
                         </p>
-                        <p>{update.message}</p>
+                        <p>{statusMessage(update.message)}</p>
                       </details>
                     </li>
                   ))}

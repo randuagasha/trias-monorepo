@@ -164,8 +164,8 @@ function TopologyContent() {
     >
       <header className="topology-header">
         <div data-scroll-reveal="rise">
-          <h1>Topology</h1>
-          <p>Jelajahi layanan terdaftar dan hubungan insiden yang tercatat.</p>
+          <h1>Peta Layanan</h1>
+          <p>Lihat hubungan antara layanan dan insiden.</p>
         </div>
         <button type="button" className="topology-action" onClick={refresh} disabled={isLoading}>
           <RefreshCw
@@ -218,7 +218,7 @@ function TopologyContent() {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Nama, slug, endpoint, atau kode"
+              placeholder="Layanan atau kode"
               value={filters.search}
               onChange={(event) => setFilter("search", event.target.value)}
             />
@@ -238,7 +238,7 @@ function TopologyContent() {
               onChange={(value) => setFilter("health", value)}
             />
             <FilterSelect
-              label="Kritikalitas"
+              label="Prioritas layanan"
               value={appliedFilters.criticality}
               options={priorities}
               disabled={services.state !== "ready"}
@@ -259,7 +259,7 @@ function TopologyContent() {
               onChange={(value) => setFilter("status", value)}
             />
             <FilterSelect
-              label="Relasi insiden"
+              label="Kaitan insiden"
               value={appliedFilters.association}
               options={associationOptions}
               disabled={services.state !== "ready" || incidents.state !== "ready"}
@@ -271,7 +271,7 @@ function TopologyContent() {
                 type="button"
                 onClick={() => setFilters(DEFAULT_FILTERS)}
               >
-                Reset filter
+                Hapus filter
               </button>
             )}
           </div>
@@ -288,7 +288,7 @@ function TopologyContent() {
         >
           {services.state === "error" && <p>{services.message}</p>}
           {incidents.state === "error" && (
-            <p>{incidents.message} Relasi insiden belum dapat ditampilkan.</p>
+            <p>{incidents.message} Hubungan antarinsiden belum bisa ditampilkan.</p>
           )}
         </AlertBanner>
       )}
@@ -324,17 +324,17 @@ function TopologyContent() {
                 <LoadingSkeleton count={3} label="Memuat peta layanan" />
               ) : services.state === "error" ? (
                 <EmptyState title="Peta layanan belum tersedia">
-                  Muat ulang registry untuk menampilkan layanan.
+                  Muat ulang daftar layanan untuk membuka peta.
                 </EmptyState>
               ) : serviceItems.length === 0 ? (
                 <EmptyState title="Belum ada layanan terdaftar">
-                  Layanan yang didaftarkan di Service Atlas akan muncul di peta.
+                  Layanan yang sudah terdaftar akan muncul di peta.
                 </EmptyState>
               ) : (
                 <EmptyState title="Tidak ada layanan yang cocok">
                   {unplaced.length
                     ? "Insiden yang cocok tersedia di panel sumber daya."
-                    : "Ubah kata kunci atau reset filter untuk melihat layanan lain."}
+                    : "Ubah kata kunci atau hapus filter untuk melihat layanan lain."}
                 </EmptyState>
               )
             }

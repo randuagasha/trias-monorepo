@@ -5,10 +5,10 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const links = [
-  { label: "The system", href: "#system" },
-  { label: "Investigation", href: "#sequence" },
-  { label: "Agent trace", href: "#trace" },
-  { label: "Human approval", href: "#approval" },
+  { label: "Peta layanan", href: "#system" },
+  { label: "Investigasi", href: "#sequence" },
+  { label: "Langkah AI", href: "#trace" },
+  { label: "Persetujuan", href: "#approval" },
 ];
 
 export function Navbar() {
@@ -24,7 +24,7 @@ export function Navbar() {
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-      <Link className="wordmark" href="/" aria-label="TRIASE home">
+      <Link className="wordmark" href="/" aria-label="Beranda TRIASE">
         <span className="wordmark-symbol" aria-hidden="true">
           T
         </span>
@@ -32,23 +32,23 @@ export function Navbar() {
           TRIASE<span className="wordmark-period">®</span>
         </span>
       </Link>
-      <nav className={`main-nav${open ? " is-open" : ""}`} aria-label="Main navigation">
+      <nav className={`main-nav${open ? " is-open" : ""}`} aria-label="Navigasi utama">
         {links.map((link) => (
           <a href={link.href} key={link.href} onClick={() => setOpen(false)}>
             {link.label}
           </a>
         ))}
         <Link className="nav-mobile-cta" href="/login">
-          Enter the system <span>↗</span>
+          Masuk <span>↗</span>
         </Link>
       </nav>
       <Link className="nav-cta" href="/login">
-        Enter the system <span>↗</span>
+        Masuk <span>↗</span>
       </Link>
       <button
         className="menu-toggle"
         type="button"
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? "Tutup menu" : "Buka menu"}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >

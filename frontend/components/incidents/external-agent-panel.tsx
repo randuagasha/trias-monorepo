@@ -92,7 +92,7 @@ export function ExternalAgentPanel({ incident, task, onReload }: {
           <strong>1. Unduh tugas investigasi</strong>
           <p>{task.inputArgs.sourceSha
             ? "Target perbaikan: " + incident.githubEvidence?.matchedFile
-            : "Snapshot sumber tidak tersedia. Tugas ini hanya menghasilkan diagnosis tanpa Draft PR."}</p>
+            : "Kode sumber tidak tersedia. Tugas ini hanya menghasilkan diagnosis."}</p>
           <p className="text-xs text-[var(--muted)]">Periksa log dan kode sebelum membagikannya. Gunakan folder kosong untuk tugas ini.</p>
           <button type="button" className="case-button justify-self-start" disabled={!!busy} onClick={() => run("download")}>
             {downloaded ? <Check size={15} /> : <Download size={15} />}

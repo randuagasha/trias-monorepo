@@ -101,8 +101,8 @@ function IncidentsInboxContent() {
           ? new Headers(response.headers).get("Retry-After")
           : null;
         const fallbackMsg = retryAfter
-          ? `Simulation rate limit reached (429). Try again in ${retryAfter} seconds.`
-          : "Too many simulation requests (429). Wait a moment and try again.";
+          ? `Batas simulasi tercapai (429). Coba lagi dalam ${retryAfter} detik.`
+          : "Terlalu banyak permintaan simulasi (429). Coba lagi sebentar lagi.";
         setBanner({
           tone: "error",
           message: extractApiError(response.error, fallbackMsg),
@@ -113,7 +113,7 @@ function IncidentsInboxContent() {
       if (response.error || !response.data?.item) {
         setBanner({
           tone: "error",
-          message: extractApiError(response.error, "Could not create the simulated incident."),
+          message: extractApiError(response.error, "Simulasi insiden gagal dibuat."),
         });
         return;
       }
@@ -121,7 +121,7 @@ function IncidentsInboxContent() {
       const created = response.data.item;
       setBanner({
         tone: "success",
-        message: `Simulated incident ${created.code} (${created.severity}) created with status OPEN.`,
+        message: `Insiden simulasi ${created.code} (${created.severity}) berhasil dibuat dengan status Baru.`,
         incidentId: created.id,
         incidentCode: created.code,
       });
@@ -129,7 +129,7 @@ function IncidentsInboxContent() {
     } catch {
       setBanner({
         tone: "error",
-        message: "Could not reach the server to start the simulation.",
+        message: "Server tidak dapat dihubungi untuk memulai simulasi.",
       });
     } finally {
       setSimulatingScenario(null);
@@ -171,10 +171,9 @@ function IncidentsInboxContent() {
     <div className="register">
       <header className="register-masthead">
         <div className="register-intro" data-scroll-reveal="rise">
-          <h1>Incident Inbox</h1>
+          <h1>Daftar Insiden</h1>
           <p>
-            Tinjau insiden produksi dan prioritaskan penanganan berdasarkan keparahan, SLA, dan
-            eskalasi.
+            Tentukan insiden yang perlu ditangani lebih dulu berdasarkan tingkat keparahan, SLA, dan eskalasi.
           </p>
         </div>
         <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
@@ -283,7 +282,7 @@ function IncidentsInboxContent() {
               <>
                 <p>Ubah kata kunci atau kosongkan filter untuk melihat insiden lain.</p>
                 <button type="button" className="case-button mt-3" onClick={clearFilters}>
-                  Reset pencarian dan filter
+                  Hapus pencarian dan filter
                 </button>
               </>
             ) : (

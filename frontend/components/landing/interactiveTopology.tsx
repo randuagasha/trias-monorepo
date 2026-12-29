@@ -6,6 +6,12 @@ import { Activity, ArrowRight, RotateCcw, ServerCog } from "lucide-react";
 type ServiceId = "client" | "edge" | "checkout" | "payments" | "database" | "redis" | "auth";
 type Health = "HEALTHY" | "DEGRADED" | "CRITICAL";
 
+const healthLabels: Record<Health, string> = {
+  HEALTHY: "NORMAL",
+  DEGRADED: "MELAMBAT",
+  CRITICAL: "KRITIS",
+};
+
 type Service = {
   id: ServiceId;
   name: string;
@@ -21,38 +27,38 @@ type Service = {
 const services: Service[] = [
   {
     id: "client",
-    name: "CLIENT APPLICATION",
-    category: "CLIENT",
+    name: "APLIKASI TOKO",
+    category: "KLIEN",
     x: 90,
     y: 270,
     latency: "125 ms",
     errorRate: "0.03%",
-    requests: "1.8k / min",
+    requests: "1,8 rb/mnt",
     description:
-      "Requests from the storefront reach the checkout route through the edge gateway.",
+      "Permintaan dari toko masuk ke layanan checkout melalui gateway.",
   },
   {
     id: "edge",
     name: "EDGE GATEWAY",
-    category: "INGRESS",
+    category: "AKSES",
     x: 300,
     y: 270,
     latency: "24 ms",
     errorRate: "0.02%",
-    requests: "2.4k / min",
-    description: "Routes customer traffic to checkout and forwards request context.",
+    requests: "2,4 rb/mnt",
+    description: "Gateway meneruskan permintaan dan data pelanggan ke layanan checkout.",
   },
   {
     id: "checkout",
     name: "CHECKOUT API",
-    category: "APPLICATION",
+    category: "APLIKASI",
     x: 520,
     y: 270,
     latency: "82 ms",
     errorRate: "0.02%",
-    requests: "1.8k / min",
+    requests: "1,8 rb/mnt",
     description:
-      "Coordinates checkout requests and depends on payments, cache, and identity services.",
+      "Checkout memerlukan layanan pembayaran, cache, dan autentikasi.",
   },
   {
     id: "payments",
@@ -62,21 +68,21 @@ const services: Service[] = [
     y: 160,
     latency: "42 ms",
     errorRate: "0.01%",
-    requests: "740 / min",
+    requests: "740/mnt",
     description:
-      "Processes payment jobs and waits for a database connection before each write.",
+      "Setiap tugas pembayaran memerlukan koneksi database untuk menyimpan transaksi.",
   },
   {
     id: "database",
-    name: "DB PRIMARY",
+    name: "DB UTAMA",
     category: "DATABASE",
     x: 760,
     y: 370,
     latency: "18 ms",
     errorRate: "0.02%",
-    requests: "1.2k / min",
+    requests: "1,2 rb/mnt",
     description:
-      "Primary transaction store. The incident simulation saturates its 12-connection pool.",
+      "Database ini menyimpan transaksi. Simulasi akan memakai seluruh 12 koneksinya.",
   },
   {
     id: "redis",
@@ -86,19 +92,19 @@ const services: Service[] = [
     y: 490,
     latency: "3 ms",
     errorRate: "0.01%",
-    requests: "5.6k / min",
-    description: "Serves short-lived checkout and catalog data from memory.",
+    requests: "5,6 rb/mnt",
+    description: "Redis menyimpan data sementara untuk checkout dan katalog.",
   },
   {
     id: "auth",
-    name: "AUTH SERVICE",
-    category: "IDENTITY",
+    name: "AUTENTIKASI",
+    category: "AKSES",
     x: 300,
     y: 490,
     latency: "32 ms",
     errorRate: "0.03%",
-    requests: "1.1k / min",
-    description: "Validates customer sessions before checkout changes are accepted.",
+    requests: "1,1 rb/mnt",
+    description: "Layanan ini memeriksa sesi pelanggan sebelum menerima perubahan saat checkout.",
   },
 ];
 
@@ -145,10 +151,10 @@ function getHealth(id: ServiceId, stage: number): Health {
 }
 
 function getLatency(id: ServiceId, stage: number) {
-  if (id === "database" && stage >= 1) return "1,240 ms";
+  if (id === "database" && stage >= 1) return "1.240 ms";
   if (id === "payments" && stage >= 2) return "480 ms";
   if (id === "checkout" && stage >= 3) return "910 ms";
-  if (id === "client" && stage >= 4) return "1,240 ms";
+  if (id === "client" && stage >= 4) return "1.240 ms";
   return services.find((service) => service.id === id)?.latency ?? "—";
 }
 
@@ -271,22 +277,21 @@ export function InteractiveTopology() {
     <section className="topology-section" id="system" aria-labelledby="topology-title">
       <div className="topology-intro" data-scroll-reveal="rise">
         <div>
-          <p className="eyebrow">SYSTEM ARCHITECTURE / DEPENDENCY MAP</p>
+          <p className="eyebrow">ARSITEKTUR / PETA LAYANAN</p>
           <h2 id="topology-title">
-            THE SYSTEM
+            SAAT LAYANAN
             <br />
-            <span>UNDER PRESSURE.</span>
+            <span>TERGANGGU</span>
           </h2>
         </div>
         <p>
-          Follow service dependencies to see where a failure starts and how it reaches the
-          customer. Select a node to inspect its path.
+          Pilih layanan untuk melihat dari mana gangguan bermula dan bagaimana dampaknya sampai ke pelanggan.
         </p>
       </div>
 
       <div className="topology-toolbar">
         <span>
-          <ServerCog size={15} /> INCIDENT TOPOLOGY <i>·</i> CHECKOUT / P1
+          <ServerCog size={15} /> PETA INSIDEN <i>·</i> CHECKOUT / P1
         </span>
         <div className="topology-actions">
           <button
@@ -294,10 +299,10 @@ export function InteractiveTopology() {
             onClick={() => setShowAll((value) => !value)}
             aria-pressed={showAll}
           >
-            {showAll ? "HIDE UNRELATED" : "SHOW ALL DEPENDENCIES"}
+            {showAll ? "SEMBUNYIKAN YANG LAIN" : "LIHAT SEMUA"}
           </button>
           <button type="button" onClick={resetView}>
-            <RotateCcw size={13} /> RESET VIEW
+            <RotateCcw size={13} /> ATUR ULANG
           </button>
         </div>
       </div>
@@ -309,7 +314,7 @@ export function InteractiveTopology() {
             className="topology-graph"
             viewBox="0 0 900 570"
             role="group"
-            aria-label="Interactive service dependency graph"
+            aria-label="Peta hubungan antarlayanan"
           >
             <defs>
               <marker
@@ -359,7 +364,7 @@ export function InteractiveTopology() {
                   role="button"
                   tabIndex={0}
                   aria-pressed={selectedNode}
-                  aria-label={`${service.name}, ${health.toLowerCase()}, ${getLatency(service.id, simulationStage)} latency`}
+                  aria-label={`${service.name}, ${healthLabels[health]}, latensi ${getLatency(service.id, simulationStage)}`}
                   onClick={() => setSelectedId(service.id)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
@@ -377,21 +382,21 @@ export function InteractiveTopology() {
                     {service.category}
                   </text>
                   <text className="topology-node-health" x="166" y="18" textAnchor="end">
-                    {health}
+                    {healthLabels[health]}
                   </text>
                   <text className="topology-node-name" x="12" y="43">
                     {service.name}
                   </text>
                   <path className="topology-node-rule" d="M12 53 H166" />
                   <text className="topology-node-metric-label" x="12" y="72">
-                    LATENCY
+                    LATENSI
                   </text>
                   <text className="topology-node-metric" x="166" y="72" textAnchor="end">
                     {getLatency(service.id, simulationStage)}
                   </text>
                   {rootCause && (
                     <text className="topology-root-label" x="89" y="-7" textAnchor="middle">
-                      ROOT CAUSE
+                      PENYEBAB
                     </text>
                   )}
                 </g>
@@ -399,7 +404,7 @@ export function InteractiveTopology() {
             })}
           </svg>
 
-          <div className="topology-mobile-list" aria-label="Service dependency sequence">
+          <div className="topology-mobile-list" aria-label="Urutan layanan">
             {services.map((service) => {
               const health = getHealth(service.id, simulationStage);
               const parents = dependencies
@@ -417,44 +422,44 @@ export function InteractiveTopology() {
                     aria-pressed={selectedId === service.id}
                   >
                     <span>
-                      {service.category} / {health}
-                      {service.id === "database" && simulationStage > 0 ? " / ROOT CAUSE" : ""}
+                      {service.category} / {healthLabels[health]}
+                      {service.id === "database" && simulationStage > 0 ? " / PENYEBAB" : ""}
                     </span>
                     <strong>{service.name}</strong>
-                    <small>{getLatency(service.id, simulationStage)} LATENCY</small>
+                    <small>LATENSI {getLatency(service.id, simulationStage)}</small>
                   </button>
                   <span className="topology-mobile-links">
-                    {parents.length ? `UPSTREAM: ${parents.join(" · ")}` : "ENTRY POINT"}
+                    {parents.length ? `DARI ${parents.join(" · ")}` : "TITIK AWAL"}
                     {children.length
-                      ? ` / DOWNSTREAM: ${children.join(" · ")}`
-                      : " / SERVICE LEAF"}
+                      ? ` / KE ${children.join(" · ")}`
+                      : " / TITIK AKHIR"}
                   </span>
                 </div>
               );
             })}
           </div>
 
-          <div className="topology-legend" aria-label="Health state legend">
+          <div className="topology-legend" aria-label="Keterangan status layanan">
             <span>
-              <i className="legend-healthy" /> HEALTHY
+              <i className="legend-healthy" /> NORMAL
             </span>
             <span>
-              <i className="legend-degraded" /> DEGRADED
+              <i className="legend-degraded" /> MELAMBAT
             </span>
             <span>
-              <i className="legend-critical" /> CRITICAL
+              <i className="legend-critical" /> KRITIS
             </span>
             <span>
-              <b /> SELECTED
+              <b /> DIPILIH
             </span>
           </div>
         </div>
 
         <aside className="topology-inspector" aria-live="polite">
           <div className="inspector-heading">
-            <span>SERVICE INSPECTOR</span>
+            <span>DETAIL LAYANAN</span>
             <span>
-              {"NODE / "}
+              {"LAYANAN / "}
               {String(services.findIndex((service) => service.id === selected.id) + 1).padStart(
                 2,
                 "0",
@@ -465,52 +470,52 @@ export function InteractiveTopology() {
             <span>{selected.category}</span>
             <h3>{selected.name}</h3>
             <strong className={`health-label health-${inspectorHealth.toLowerCase()}`}>
-              {inspectorHealth}
+              {healthLabels[inspectorHealth]}
             </strong>
           </div>
           <dl className="inspector-metrics">
             <div>
-              <dt>LATENCY</dt>
+              <dt>LATENSI</dt>
               <dd>{getLatency(selected.id, simulationStage)}</dd>
             </div>
             <div>
-              <dt>ERROR RATE</dt>
+              <dt>TINGKAT ERROR</dt>
               <dd>{inspectorErrorRate}</dd>
             </div>
             <div>
-              <dt>REQUEST VOLUME</dt>
+              <dt>PERMINTAAN</dt>
               <dd>{selected.requests}</dd>
             </div>
           </dl>
           <p className="inspector-description">{selected.description}</p>
           <div className="inspector-dependencies">
             <div>
-              <span>UPSTREAM</span>
-              <p>{upstreamNames.length ? upstreamNames.join(" · ") : "NO UPSTREAM SERVICE"}</p>
+              <span>MENERIMA DARI</span>
+              <p>{upstreamNames.length ? upstreamNames.join(" · ") : "TITIK AWAL"}</p>
             </div>
             <div>
-              <span>DOWNSTREAM</span>
+              <span>MENERUSKAN KE</span>
               <p>
-                {downstreamNames.length ? downstreamNames.join(" · ") : "NO DOWNSTREAM SERVICE"}
+                {downstreamNames.length ? downstreamNames.join(" · ") : "TITIK AKHIR"}
               </p>
             </div>
           </div>
           <div className="simulation-panel">
             <div>
               <Activity size={14} />
-              <span>INCIDENT SIMULATION</span>
+              <span>SIMULASI INSIDEN</span>
               <b>{String(simulationStage).padStart(2, "0")} / 04</b>
             </div>
             <p>
               {simulationStage === 0
-                ? "DB PRIMARY is healthy. Start the local sequence to trace a pool failure."
+                ? "Database utama normal. Mulai simulasi untuk melihat dampak saat semua koneksi terpakai."
                 : simulationStage === 1
-                  ? "DB PRIMARY pool reaches capacity."
+                  ? "Semua koneksi database utama terpakai."
                   : simulationStage === 2
-                    ? "PAYMENTS WORKER starts timing out."
+                    ? "Waktu tunggu proses pembayaran mulai habis."
                     : simulationStage === 3
-                      ? "CHECKOUT API errors begin to rise."
-                      : "CLIENT APPLICATION requests are affected."}
+                      ? "Jumlah error pada API checkout mulai naik."
+                      : "Pelanggan mulai mengalami gangguan di aplikasi toko."}
             </p>
             <div className="simulation-actions">
               <button
@@ -521,10 +526,10 @@ export function InteractiveTopology() {
               >
                 <span>
                   {simulationStage >= 4
-                    ? "REPLAY SIMULATION"
+                    ? "ULANGI SIMULASI"
                     : simulationStage > 0
-                      ? "RESUME PROPAGATION"
-                      : "RUN INCIDENT SIMULATION"}
+                      ? "LANJUTKAN"
+                      : "MULAI SIMULASI"}
                 </span>
                 <ArrowRight size={13} aria-hidden="true" />
               </button>
@@ -534,21 +539,21 @@ export function InteractiveTopology() {
                 onClick={() => setIsPlaying(false)}
                 disabled={!isPlaying}
               >
-                PAUSE
+                JEDA
               </button>
             </div>
           </div>
           <div className="inspector-foot">
-            <span>LOCAL DEMO DATA</span>
-            <span>NO EXTERNAL ACTIONS</span>
+            <span>DATA CONTOH</span>
+            <span>SIMULASI LOKAL</span>
           </div>
         </aside>
       </div>
       <div className="topology-caption">
-        <span>REQUEST FLOW</span>
+        <span>ALUR PERMINTAAN</span>
         <i data-scroll-reveal="line" />
-        <span>DEPENDENCY DIRECTION</span>
-        <span className="mono">7 SERVICES / 6 EDGES / SIMULATED INCIDENT</span>
+        <span>ARAH KETERGANTUNGAN</span>
+        <span className="mono">7 LAYANAN / 6 KONEKSI / SIMULASI</span>
       </div>
     </section>
   );

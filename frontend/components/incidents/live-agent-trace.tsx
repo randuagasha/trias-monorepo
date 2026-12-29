@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { ExternalAgentPanel } from "./external-agent-panel";
 import { getAuthToken } from "@/lib/auth";
-import { formatTimestamp } from "@/lib/incident-ui";
+import { investigationMessage } from "@/lib/ui-messages";
+import { STEP_LABEL, TOOL_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import type {
   AgentStepStatus,
   IncidentDetail,
@@ -149,7 +150,7 @@ export function LiveAgentTrace({
 
     const token = getAuthToken();
     if (!token) {
-      setStreamError("Your session is missing. Sign in again.");
+      setStreamError("Sesi berakhir. Silakan masuk kembali.");
       return;
     }
 
@@ -185,7 +186,7 @@ export function LiveAgentTrace({
       );
 
       if (!response.ok) {
-        let message = `Could not start the investigation (HTTP ${response.status}).`;
+        let message = `Gagal memulai investigasi (HTTP ${response.status}).`;
         try {
           const payload = (await response.json()) as { error?: string };
           if (payload.error) {
@@ -200,7 +201,7 @@ export function LiveAgentTrace({
       }
 
       if (!response.body) {
-        reportInvestigationError("The server did not return a readable event stream.");
+        reportInvestigationError("Server tidak mengirim data investigasi yang bisa dibaca.");
         return;
       }
 
@@ -263,7 +264,7 @@ export function LiveAgentTrace({
           case "investigation_ready":
             receivedTerminalEvent = true;
             setStreamSummary(
-              `Investigation complete (${event.severity}, confidence ${event.confidence}%, model ${event.modelUsed}). The approval package is ready to review.`,
+              `Investigasi selesai (${event.severity}, tingkat keyakinan ${event.confidence}%, model ${event.modelUsed}). Tindakan siap ditinjau.`,
             );
             onInvestigationReady();
             break;
@@ -303,7 +304,7 @@ export function LiveAgentTrace({
         }
       }
 
-      reportInvestigationError("The event stream ended before the investigation finished.");
+      reportInvestigationError("Koneksi terputus sebelum investigasi selesai.");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -311,7 +312,7 @@ export function LiveAgentTrace({
       reportInvestigationError(
         err instanceof Error
           ? err.message
-          : "The event stream ended before the investigation finished.",
+          : "Koneksi terputus sebelum investigasi selesai.",
       );
     } finally {
       setIsStreaming(false);
@@ -336,7 +337,7 @@ export function LiveAgentTrace({
           )}
           <span>
             {isStreaming
-              ? "Menginvestigasi…"
+              ? "Menyelidiki…"
               : incident.status === "REJECTED"
                 ? "Investigasi ulang"
                 : "Mulai investigasi"}
@@ -359,17 +360,17 @@ export function LiveAgentTrace({
           <Cpu size={16} strokeWidth={2} aria-hidden="true" />
           <div>
             <h2 id="case-timeline-title" tabIndex={-1} className="case-section-title">
-              Linimasa investigasi
+              Kronologi investigasi
             </h2>
             <span className="case-timeline-note">
-              Langkah agen, durasi, dan hasil yang tercatat.
+              Lihat durasi dan hasil setiap langkah.
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="case-label">
-            {isStreaming ? "Siaran langsung" : `${displayedRows.length} langkah tercatat`}
+            {isStreaming ? "Langsung" : `${displayedRows.length} langkah tercatat`}
           </span>
 
           {controls ? createPortal(buttons, controls) : buttons}
@@ -390,7 +391,7 @@ export function LiveAgentTrace({
           className="case-trace-progress"
           max={5}
           value={displayedRows.length}
-          aria-label="Progres investigasi"
+          aria-label="Perkembangan investigasi"
         />
       )}
       <div className="case-timeline-body">
@@ -417,7 +418,7 @@ export function LiveAgentTrace({
                   "text-[10px] font-bold uppercase tracking-[0.08em]"
                 }
               >
-                Retry
+                Coba lagi
               </button>
             )}
           </div>
@@ -437,7 +438,7 @@ export function LiveAgentTrace({
           <div className="case-trace-empty">
             <p className="m-0 font-mono text-xs font-bold uppercase tracking-[0.1em]">
               {isStreaming
-                ? "Menghubungkan ke investigasi langsung…"
+                ? "Menghubungkan ke sesi investigasi…"
                 : "Belum ada langkah investigasi tercatat"}
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
@@ -459,8 +460,8 @@ export function LiveAgentTrace({
                 </span>
 
                 <div className="case-step-tool">
-                  <code>{step.toolName}</code>
-                  <span className="case-label">Akses · {step.access}</span>
+                  <code title={step.toolName}>{TOOL_LABEL[step.toolName] ?? step.toolName}</code>
+                  <span className="case-label">Akses · {step.access === "read" ? "Baca" : "Tulis"}</span>
                   {step.createdAt && (
                     <time
                       className="case-step-time"
@@ -471,12 +472,12 @@ export function LiveAgentTrace({
                   )}
                 </div>
 
-                <p className="case-step-result">{step.outputSummary}</p>
+                <p className="case-step-result">{investigationMessage(step.outputSummary)}</p>
 
                 <div className="case-step-state">
                   {step.durationMs !== null && step.status !== "RUNNING" && (
                     <span className="font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                      {step.durationMs}ms
+                      {step.durationMs} ms
                     </span>
                   )}
                   <span
@@ -491,7 +492,7 @@ export function LiveAgentTrace({
                     ) : (
                       <CheckCircle2 size={11} aria-hidden="true" />
                     )}
-                    <span>{step.toolName === "external_coding_agent" && pending ? "Menunggu" : step.status}</span>
+                    <span>{step.toolName === "external_coding_agent" && pending ? "Menunggu" : STEP_LABEL[step.status]}</span>
                   </span>
                 </div>
               </li>

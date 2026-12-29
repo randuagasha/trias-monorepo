@@ -42,7 +42,7 @@ export default function PublicStatusPage() {
         if (!active) return;
         if (response.error || !response.data) {
           setLoadError(
-            extractApiError(response.error, "Could not load public service status."),
+            extractApiError(response.error, "Status layanan gagal dimuat."),
           );
           return;
         }
@@ -50,7 +50,7 @@ export default function PublicStatusPage() {
         setData(response.data as PublicStatusData);
       } catch {
         if (active) {
-          setLoadError("Could not reach the TRIASE status server.");
+          setLoadError("Server status TRIASE tidak dapat dihubungi.");
         }
       } finally {
         if (active) {
@@ -94,7 +94,7 @@ export default function PublicStatusPage() {
             <span className="font-sans text-sm font-extrabold uppercase tracking-[0.14em]">
               TRIASE
               <span className="ml-1 font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                {"// PUBLIC STATUS"}
+                {"// STATUS PUBLIK"}
               </span>
             </span>
           </Link>
@@ -109,7 +109,7 @@ export default function PublicStatusPage() {
                 "text-[var(--color-charcoal)] no-underline hover:bg-[var(--color-sage)]"
               }
             >
-              Home
+              Beranda
             </Link>
             <Link
               href={hasSession ? "/incidents" : "/login"}
@@ -121,7 +121,7 @@ export default function PublicStatusPage() {
                 "hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)]"
               }
             >
-              <span>{hasSession ? "Open Workspace" : "Operator Sign In"}</span>
+              <span>{hasSession ? "Buka ruang kerja" : "Masuk"}</span>
               <ArrowRight size={12} aria-hidden="true" />
             </Link>
           </div>
@@ -141,7 +141,7 @@ export default function PublicStatusPage() {
                   "text-[10px] font-bold uppercase tracking-[0.08em]"
                 }
               >
-                Retry
+                Coba lagi
               </button>
             }
           >
@@ -158,13 +158,13 @@ export default function PublicStatusPage() {
             <div>
               <p className="mb-2 inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
                 <Activity size={13} strokeWidth={2.2} aria-hidden="true" />
-                <span>OVERALL STATUS // {overallMeta ? overallMeta.label : "LOADING"}</span>
+                <span>STATUS LAYANAN · {overallMeta ? overallMeta.label : "MEMUAT"}</span>
               </p>
               <h1 className="m-0 font-sans text-2xl sm:text-3xl font-[850] uppercase leading-[1.02] tracking-[-0.04em]">
-                {overallMeta ? overallMeta.headline : "Loading service status…"}
+                {overallMeta ? overallMeta.headline : "Memuat status layanan…"}
               </h1>
               <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed">
-                {overallMeta ? overallMeta.subtext : "Fetching the latest service health."}
+                {overallMeta ? overallMeta.subtext : "Mengambil informasi terbaru."}
               </p>
             </div>
 
@@ -185,11 +185,11 @@ export default function PublicStatusPage() {
                   className={isLoading ? "motion-safe:animate-spin" : ""}
                   aria-hidden="true"
                 />
-                <span>Refresh</span>
+                <span>Muat ulang</span>
               </button>
               {data?.updatedAt && (
                 <span className="font-mono text-[10px] font-semibold">
-                  Updated: {formatTimestamp(data.updatedAt)}
+                  Diperbarui {formatTimestamp(data.updatedAt)}
                 </span>
               )}
             </div>
@@ -215,8 +215,8 @@ export default function PublicStatusPage() {
             "tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
           }
         >
-          <span>TRIASE // PUBLIC STATUS CONSOLE</span>
-          <span>LIVE SERVICE STATUS</span>
+          <span>TRIASE // STATUS PUBLIK</span>
+          <span>STATUS LAYANAN TERKINI</span>
         </div>
       </footer>
     </div>

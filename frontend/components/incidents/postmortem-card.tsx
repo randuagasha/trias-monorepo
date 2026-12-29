@@ -4,28 +4,28 @@ import type { IncidentPostmortem } from "./types";
 
 export function PostmortemCard({ postmortem }: { postmortem: IncidentPostmortem }) {
   const fields = [
-    ["Summary", postmortem.summary],
-    ["Root Cause", postmortem.rootCause],
-    ["Impact", postmortem.impact],
-    ["Mitigation & Fix", postmortem.mitigationAndFix],
-    ["Recovery Evidence", postmortem.recoveryEvidence],
-    ["Prevention Notes", postmortem.preventionNotes],
+    ["Ringkasan", postmortem.summary],
+    ["Akar masalah", postmortem.rootCause],
+    ["Dampak", postmortem.impact],
+    ["Penanganan dan perbaikan", postmortem.mitigationAndFix],
+    ["Bukti pemulihan", postmortem.recoveryEvidence],
+    ["Catatan pencegahan", postmortem.preventionNotes],
   ];
 
   return (
     <section aria-labelledby="postmortem-heading" className="case-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-charcoal)] pb-3">
         <h2 id="postmortem-heading" className="case-section-title flex items-center gap-2">
-          <FileText size={16} aria-hidden="true" /> Structured Postmortem
+          <FileText size={16} aria-hidden="true" /> Laporan Insiden
         </h2>
         <span
           className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${postmortem.slaOutcome === "BREACHED" ? "bg-[var(--color-dusty-rose)]" : "bg-[var(--color-sage)]"}`}
         >
-          SLA {postmortem.slaOutcome}
+          SLA {postmortem.slaOutcome === "MET" ? "terpenuhi" : "terlewat"}
         </span>
       </div>
       <p className="mt-3 text-xs text-[var(--color-muted-on-light)]">
-        Generated {formatTimestamp(postmortem.generatedAt)}
+        Dibuat {formatTimestamp(postmortem.generatedAt)}
       </p>
       <dl className="mt-3 grid min-w-0 gap-3">
         {fields.map(([label, value]) => (

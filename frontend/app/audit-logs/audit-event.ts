@@ -6,15 +6,21 @@ export type AuditEvent = NonNullable<
 >["items"][number];
 
 const actions: Record<string, string> = {
+  EXTERNAL_TASK_READY: "Tugas agen eksternal siap",
+  EXTERNAL_TASK_CANCELLED: "Tugas agen eksternal dibatalkan",
+  EXTERNAL_RESULT_IMPORTED: "Hasil agen eksternal diimpor",
   INCIDENT_SIMULATED: "Insiden disimulasikan",
   INCIDENT_REPORTED: "Insiden dilaporkan",
-  INCIDENT_ESCALATED: "Insiden dieskalasi",
-  INCIDENT_RESOLVED: "Insiden diselesaikan",
+  INCIDENT_ESCALATED: "Insiden diteruskan ke Tech Lead",
+  INCIDENT_RESOLVED: "Insiden selesai",
   INCIDENT_RECOVERY_VERIFIED: "Pemulihan diperiksa",
+  AGENT_ESCALATED_TOOL_FAILURE: "Eskalasi otomatis karena pemeriksaan gagal",
+  AGENT_ESCALATED_LOW_CONFIDENCE: "Eskalasi otomatis karena AI belum yakin",
+  AGENT_ESCALATED_SLA_BREACH: "Eskalasi otomatis karena SLA terlewat",
   AGENT_INVESTIGATION_COMPLETED: "Investigasi selesai",
   RUNBOOK_ARCHIVED: "Runbook diarsipkan",
-  APPROVAL_EXECUTION_FAILED: "Eksekusi persetujuan gagal",
-  APPROVAL_EXECUTED: "Persetujuan dieksekusi",
+  APPROVAL_EXECUTION_FAILED: "Tindakan yang disetujui gagal dijalankan",
+  APPROVAL_EXECUTED: "Tindakan yang disetujui sudah dijalankan",
   APPROVAL_REJECTED: "Persetujuan ditolak",
   SERVICE_CREATED: "Layanan ditambahkan",
   SERVICE_UPDATED: "Layanan diperbarui",
@@ -35,7 +41,7 @@ export function eventIcon(action: string) {
 }
 
 export function actorLabel(event: AuditEvent) {
-  return event.actorName ?? event.actorEmail ?? event.actorId ?? "Aktor tidak tercatat";
+  return event.actorName ?? event.actorEmail ?? event.actorId ?? "Pelaku tidak tercatat";
 }
 
 export function eventSeverity({ metadata }: AuditEvent) {
