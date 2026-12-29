@@ -22,7 +22,7 @@ export function StatusTimeline({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 data-scroll-reveal="rise" className="m-0 font-mono text-xs font-extrabold uppercase tracking-[0.14em]">
+        <h2 data-scroll-reveal="rise" className="m-0 font-sans text-xl font-bold tracking-tight">
           Kabar terbaru
         </h2>
       </div>
@@ -40,25 +40,25 @@ export function StatusTimeline({
               className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${UPDATE_STATE_STYLE[update.state]}`}
+                    className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 text-sm font-semibold wrap-anywhere ${UPDATE_STATE_STYLE[update.state]}`}
                   >
                     {UPDATE_LABEL[update.state]}
                   </span>
                   {update.serviceName && (
-                    <span className="font-mono text-[10px] font-bold uppercase text-[var(--color-muted-on-light)]">
+                    <span className="text-sm font-semibold wrap-anywhere text-[var(--color-muted-on-light)]">
                       {update.serviceName}
                     </span>
                   )}
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
+                <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-[var(--color-muted-on-light)]">
                   <Clock size={11} aria-hidden="true" />
                   <span>{formatTimestamp(update.publishedAt)}</span>
                 </span>
               </div>
-              <h3 className="m-0 text-sm font-bold">{update.title}</h3>
-              <p className="mt-1.5 mb-0 text-xs leading-relaxed text-[var(--color-muted-on-light)]">
+              <h3 className="m-0 text-base font-bold wrap-anywhere">{update.title}</h3>
+              <p className="mt-1.5 mb-0 text-[15px] leading-relaxed wrap-anywhere text-[var(--color-muted-on-light)]">
                 {statusMessage(update.message)}
               </p>
             </li>

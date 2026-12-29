@@ -202,7 +202,7 @@ function AuditLedgerContent() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Jenis aktivitas, pelaku, atau kode insiden"
+              placeholder="Aktivitas, pengguna, atau kode"
             />
           </span>
         </label>
@@ -222,7 +222,7 @@ function AuditLedgerContent() {
           </select>
         </label>
         <label>
-          <span className="ledger-label">Pelaku</span>
+          <span className="ledger-label">Pengguna</span>
           <select
             value={actor?.id ?? ""}
             data-filtered={Boolean(actor)}
@@ -231,7 +231,7 @@ function AuditLedgerContent() {
               setActor(id ? { id, label: actors.get(id) ?? id } : undefined);
             }}
           >
-            <option value="">Semua pelaku</option>
+            <option value="">Semua pengguna</option>
             {[...actors]
               .sort((a, b) => a[1].localeCompare(b[1], "id"))
               .map(([id, name]) => (
@@ -306,7 +306,7 @@ function AuditLedgerContent() {
             </div>
             <div className="ledger-columns" aria-hidden="true">
               <span>Aktivitas</span>
-              <span>Pelaku</span>
+              <span>Pengguna</span>
               <span>Insiden</span>
               <span>Waktu</span>
             </div>

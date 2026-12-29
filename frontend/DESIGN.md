@@ -143,6 +143,13 @@ Gunakan perbedaan ukuran dan weight yang jelas untuk:
 - Hindari terlalu banyak variasi font weight tanpa alasan.
 - Perhatikan line-height, letter-spacing, dan panjang baris.
 
+### 3.4 Keterbacaan halaman operasional dan publik
+
+- Di Layanan, Peta Layanan, Runbook, dan Riwayat Aktivitas, gunakan token ruang kerja untuk membedakan kode dan waktu (13–14 px), label (14 px), kontrol (15 px), serta isi panduan (16 px).
+- Saat peta diperkecil, sesuaikan skala label sampai 3,5 kali agar nama layanan tetap terbaca. Daftar di samping peta menyediakan nama lengkap pada peta padat.
+- Di layar sempit, letakkan metadata panjang dan nilai JSON di baris tersendiri. Beri ruang untuk teks yang membungkus dan sediakan area sentuh 44 px pada kontrol utama.
+- Gunakan teks 15–16 px untuk deskripsi status publik dan isian formulir. Ukuran input, select, dan textarea di layar hingga 560 px adalah 16 px. Pertahankan huruf asli pada contoh isian.
+
 ---
 
 ## 4. Layout & Composition

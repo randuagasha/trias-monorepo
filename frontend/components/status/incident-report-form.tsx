@@ -77,16 +77,16 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
   };
 
   return (
-    <aside className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-5">
+    <aside className="min-w-0 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-5">
       <div className="mb-4 border-b border-[var(--color-charcoal)] pb-3">
-        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-muted-on-light)]">
+        <p className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-muted-on-light)]">
           <MessageSquareWarning size={13} aria-hidden="true" />
           <span>LAPORAN PELANGGAN</span>
         </p>
-        <h2 className="m-0 font-sans text-xl font-extrabold uppercase tracking-[-0.03em]">
+        <h2 className="m-0 font-sans text-xl font-bold tracking-tight">
           Laporkan masalah
         </h2>
-        <p className="mt-1 mb-0 text-xs leading-relaxed text-[var(--color-muted-on-light)]">
+        <p className="mt-1 mb-0 text-[15px] leading-relaxed wrap-anywhere text-[var(--color-muted-on-light)]">
           Tim teknis kami akan menerima laporan Anda.
         </p>
       </div>
@@ -97,7 +97,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
           className="mb-4 flex items-start gap-2.5 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3"
         >
           <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <div className="font-mono text-[11px] leading-relaxed">
+          <div className="min-w-0 text-sm leading-relaxed">
             <strong className="block uppercase">Laporan diterima</strong>
             <span>
               Kode insiden Anda{" "}
@@ -115,7 +115,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
           className={
             "mb-4 flex items-start gap-2 rounded-none border " +
             "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-3 " +
-            "font-mono text-[11px] font-semibold"
+            "text-sm font-semibold wrap-anywhere"
           }
         >
           <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="status-reporter-name"
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            className="text-sm font-semibold"
           >
             Nama Anda
           </label>
@@ -143,8 +143,8 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             placeholder="Rani Putri"
             disabled={isSubmitting}
             className={
-              "h-10 rounded-none border border-[var(--color-charcoal)] " +
-              "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
+              "h-11 min-w-0 w-full rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-3 text-[15px] font-medium outline-none " +
               "focus:bg-[var(--color-white)]"
             }
           />
@@ -153,7 +153,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="status-service-slug"
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            className="text-sm font-semibold"
           >
             Layanan terdampak (opsional)
           </label>
@@ -163,12 +163,12 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             onChange={(e) => setServiceSlug(e.target.value)}
             disabled={isSubmitting}
             className={
-              "h-10 rounded-none border border-[var(--color-charcoal)] " +
-              "bg-[var(--color-paper)] px-2.5 font-mono text-[11px] font-semibold " +
+              "h-11 min-w-0 w-full rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-2.5 text-[15px] font-medium " +
               "outline-none focus:bg-[var(--color-white)]"
             }
           >
-            <option value="">Tidak yakin atau masalah umum</option>
+            <option value="">Belum tahu layanannya</option>
             {services.map((svc) => (
               <option key={svc.slug} value={svc.slug}>
                 {svc.name} ({svc.slug})
@@ -180,7 +180,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="status-report-title"
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            className="text-sm font-semibold"
           >
             Ringkasan masalah
           </label>
@@ -196,8 +196,8 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             placeholder="Checkout gagal"
             disabled={isSubmitting}
             className={
-              "h-10 rounded-none border border-[var(--color-charcoal)] " +
-              "bg-[var(--color-paper)] px-3 text-xs font-medium outline-none " +
+              "h-11 min-w-0 w-full rounded-none border border-[var(--color-charcoal)] " +
+              "bg-[var(--color-paper)] px-3 text-[15px] font-medium outline-none " +
               "focus:bg-[var(--color-white)]"
             }
           />
@@ -206,7 +206,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="status-report-desc"
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
+            className="text-sm font-semibold"
           >
             Detail masalah
           </label>
@@ -223,7 +223,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
             disabled={isSubmitting}
             className={
               "rounded-none border border-[var(--color-charcoal)] " +
-              "bg-[var(--color-paper)] p-3 text-xs font-medium leading-relaxed " +
+              "bg-[var(--color-paper)] p-3 text-[15px] font-medium leading-relaxed " +
               "outline-none focus:bg-[var(--color-white)]"
             }
           />
@@ -235,8 +235,8 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
           className={
             "mt-1 inline-flex min-h-11 w-full cursor-pointer items-center " +
             "justify-between rounded-none border border-[var(--color-charcoal)] " +
-            "bg-[var(--color-sage)] px-4 font-mono text-[11px] font-bold uppercase " +
-            "tracking-[0.12em] transition-colors duration-120 ease-out " +
+            "bg-[var(--color-sage)] px-4 text-[15px] font-semibold " +
+            "transition-colors duration-120 ease-out " +
             "hover:bg-[var(--color-powder-blue)] disabled:cursor-wait " +
             "disabled:opacity-65 motion-reduce:transition-none"
           }

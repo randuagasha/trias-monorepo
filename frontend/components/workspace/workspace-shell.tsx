@@ -288,7 +288,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
             <div
               className={
                 "mx-auto flex max-w-[1440px] flex-wrap items-center justify-between " +
-                "gap-x-6 gap-y-1 px-4 py-4 font-mono text-[length:var(--ws-caption)] font-medium uppercase " +
+                "gap-x-6 gap-y-1 px-4 py-4 font-mono text-[length:var(--ws-badge)] font-medium uppercase " +
                 "tracking-[0.04em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
               }
             >

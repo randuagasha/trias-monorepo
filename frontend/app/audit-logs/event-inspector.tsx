@@ -105,7 +105,7 @@ export function EventInspector({
         </dl>
       </header>
       <section className="ledger-inspector-section">
-        <h3 className="ledger-label">Pelaku</h3>
+        <h3 className="ledger-label">Pengguna</h3>
         <strong>
           {event.actorName ?? event.actorEmail ?? event.actorId ?? "Pengguna tidak diketahui"}
         </strong>

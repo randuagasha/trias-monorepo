@@ -95,7 +95,8 @@ export function TopologyMap({
   const [dragging, setDragging] = useState(false);
   const reduceMotion = useReducedMotionPreference();
   const [preview, setPreview] = useState<TopologySelection | null>(null);
-  const clusters = useMemo(() => layoutTopology(layoutGroups), [layoutGroups]);
+  const narrow = view.width > 0 && view.width < 540;
+  const clusters = useMemo(() => layoutTopology(layoutGroups, narrow), [layoutGroups, narrow]);
   const graph = useMemo(() => {
     const byService = new Map(groups.map((group) => [group.service.id, group]));
     return Array.from(clusters, ([id, cluster]) => ({ group: byService.get(id), cluster })).flatMap(
@@ -172,6 +173,9 @@ export function TopologyMap({
     const { x, y, zoom } = camera.current;
     if (board.current) {
       board.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
+      // Keep labels readable when zoomed out, with a cap for dense clusters.
+      const labelScale = Math.min(3.5, Math.max(1, 1 / zoom));
+      board.current.style.setProperty("--label-scale", labelScale.toFixed(2));
       const overview = String(zoom < 0.62);
       if (board.current.dataset.overview !== overview) board.current.dataset.overview = overview;
     }
@@ -556,7 +560,7 @@ export function TopologyMap({
         {!bounds ? (
           <div className="topology-map-state">{fallback}</div>
         ) : (
-          <div ref={board} className="topology-board" data-dense={nodes.length > 24}>
+          <div ref={board} className="topology-board" data-narrow={narrow} data-dense={nodes.length > 24}>
             <TopologyConnections edges={edges} reduceMotion={reduceMotion} />
             {graph.map(({ group: { service, totalIncidents }, cluster, incidents }, index) => {
               const serviceSelected = selected?.kind === "service" && selected.id === service.id;

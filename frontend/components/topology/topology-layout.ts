@@ -16,6 +16,7 @@ interface Footprint {
   point: Point;
   radius: number;
   labelWidth: number;
+  labelHeight?: number;
 }
 
 export interface TopologyCluster {
@@ -38,11 +39,11 @@ function footprint(point: Point, radius: number, label: string, maxWidth: number
   return { point, radius, labelWidth: Math.min(maxWidth, Math.max(40, label.length * 8.4 + 12)) };
 }
 
-function boundsOf({ point, radius, labelWidth }: Footprint, offset: Point): GraphBounds {
+function boundsOf({ point, radius, labelWidth, labelHeight = 30 }: Footprint, offset: Point): GraphBounds {
   const x = point.x + offset.x;
   const y = point.y + offset.y;
   const half = Math.max(radius, labelWidth / 2);
-  return { left: x - half, right: x + half, top: y - radius, bottom: y + radius + 30 };
+  return { left: x - half, right: x + half, top: y - radius, bottom: y + radius + labelHeight };
 }
 
 const ORIGIN = { x: 0, y: 0 };
@@ -145,7 +146,7 @@ function spreadIncidents(group: ServiceGroup, root: Footprint, phase: number) {
   return points;
 }
 
-export function layoutTopology(groups: ServiceGroup[]) {
+export function layoutTopology(groups: ServiceGroup[], narrow = false) {
   const ordered = [...groups].sort(
     (a, b) =>
       b.incidents.length - a.incidents.length ||
@@ -164,8 +165,10 @@ export function layoutTopology(groups: ServiceGroup[]) {
       Math.min(14, group.incidents.length * 2) +
       (primary ? 13 : 0);
     const root = footprint(ORIGIN, radius, group.service.name, 154);
-    const incidents = spreadIncidents(group, root, -0.88 + index * 0.69);
-    const local = [root, ...incidents.values()];
+    // Reserve two lines for a service name when the map fits a portrait screen.
+    const hub = narrow ? { ...root, labelWidth: 336, labelHeight: 120 } : root;
+    const incidents = spreadIncidents(group, hub, -0.88 + index * 0.69);
+    const local = [hub, ...incidents.values()];
     let center = ORIGIN;
     if (index > 0) {
       // Pack actual node and label footprints instead of reserving a box per component.
@@ -173,7 +176,10 @@ export function layoutTopology(groups: ServiceGroup[]) {
         if (blockedSlots.has(slot)) continue;
         const angle = slot * GOLDEN_ANGLE - 1.36;
         const distance = 104 * Math.sqrt(slot);
-        center = { x: distance * Math.cos(angle), y: distance * Math.sin(angle) * 0.84 };
+        center = {
+          x: distance * Math.cos(angle),
+          y: distance * Math.sin(angle) * (narrow ? 1.75 : 0.84),
+        };
         if (occupied.occupied(boundsOf(minimumHub, center))) {
           blockedSlots.add(slot);
           continue;

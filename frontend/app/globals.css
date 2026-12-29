@@ -80,10 +80,31 @@
   text-transform: none;
 }
 
-:is(.account-page main, .public-status) :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
-  font-size: 13px;
+.account-page main :where(
+  p, li, button > span, a:not([aria-label]) > span,
+  [role="alert"], [role="status"], [role="status"] > div, form + div > span
+),
+.account-page :where(#forgot-password-panel) > div > span {
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: .875rem;
   line-height: 1.45;
-  letter-spacing: .01em;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.account-page main :is(h1 + p, input, label) {
+  font-size: .9375rem;
+}
+
+.account-page main :is(form + div button, header a, form a, [aria-controls="forgot-password-panel"]) {
+  min-height: 44px;
+}
+
+.account-page main input::placeholder {
+  font: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 :is(.account-page main, .public-status) h1 {
@@ -113,10 +134,9 @@
   border-radius: var(--radius-panel);
 }
 
-.account-page main button[type=submit]:enabled > span {
+.account-page main button[type=submit] > span {
   color: inherit;
-  font: 600 15px/1.4 var(--font-geist-sans), sans-serif;
-  letter-spacing: .04em;
+  font: 600 1rem/1.4 var(--font-geist-sans), sans-serif;
 }
 
 .account-page main input::placeholder, .public-status :is(input, textarea)::placeholder {
@@ -139,6 +159,10 @@
 .workspace-shell main :is(input:not([type=checkbox]), select, textarea) {
   border-radius: var(--radius-control);
   font-size: 14px;
+}
+
+.workspace-shell main :is(.audit-ledger, .service-atlas, .topology-workspace, .playbook-toolbar) :is(input, select, textarea) {
+  font-size: var(--ws-control);
 }
 
 @media (max-width: 560px) {

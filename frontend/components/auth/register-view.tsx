@@ -348,7 +348,7 @@ export function RegisterView() {
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
                     "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:font-normal " +
                     "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
                     "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   }
@@ -408,7 +408,7 @@ export function RegisterView() {
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
                     "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:font-normal " +
                     "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
                     "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   }
@@ -468,7 +468,7 @@ export function RegisterView() {
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
                     "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:font-normal " +
                     "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
                     "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   }
@@ -519,10 +519,10 @@ export function RegisterView() {
                 aria-live="polite"
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-muted-on-light)]">
+                  <span className="font-sans text-sm font-semibold text-[var(--color-muted-on-light)]">
                     KEKUATAN KATA SANDI
                   </span>
-                  <span className="font-mono text-[11px] font-bold leading-none tracking-[0.06em] text-[var(--color-charcoal)]">
+                  <span className="font-mono text-sm font-bold tabular-nums text-[var(--color-charcoal)]">
                     {strength.percent}%
                   </span>
                 </div>
@@ -552,14 +552,14 @@ export function RegisterView() {
                   {strength.rules.map((rule) => (
                     <li
                       key={rule.id}
-                      className={`inline-flex items-center gap-[6px] font-mono text-[10px] leading-[1.3] tracking-[0.02em] ${
+                      className={`inline-flex items-center gap-[6px] font-sans text-sm leading-relaxed ${
                         rule.passed
                           ? "font-bold text-[var(--color-charcoal)]"
                           : "font-medium text-[var(--color-muted-on-light)]"
                       }`}
                     >
                       <span
-                        className={`grid h-[13px] w-[13px] flex-[0_0_13px] place-items-center rounded-none border ${
+                        className={`grid size-4 shrink-0 place-items-center rounded-none border ${
                           rule.passed
                             ? "border-[var(--color-charcoal)] bg-[var(--color-sage)] text-[var(--color-charcoal)]"
                             : "border-[rgba(52,58,54,0.45)] bg-[var(--color-paper)] text-[var(--color-muted-on-light)]"
@@ -567,9 +567,9 @@ export function RegisterView() {
                         aria-hidden="true"
                       >
                         {rule.passed ? (
-                          <Check size={9} strokeWidth={3} />
+                          <Check size={12} strokeWidth={3} />
                         ) : (
-                          <Minus size={9} strokeWidth={2.5} />
+                          <Minus size={12} strokeWidth={2.5} />
                         )}
                       </span>
                       <span>{rule.label}</span>
@@ -626,7 +626,7 @@ export function RegisterView() {
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
                     "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                    "placeholder:font-normal " +
                     "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
                     "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                   }

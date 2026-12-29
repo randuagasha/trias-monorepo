@@ -25,7 +25,7 @@
 
 .ledger-label, .ledger-columns, .ledger-list-heading p {
   color: var(--ledger-muted);
-  font: 600 12px/1.4 var(--ledger-mono);
+  font: 600 var(--ws-meta)/1.4 var(--ledger-mono);
 }
 
 .ledger-header {
@@ -50,7 +50,7 @@
 .ledger-header p:not(.ledger-label) {
   margin-top: 8px;
   color: var(--ledger-muted);
-  font-size: 14px;
+  font-size: var(--ws-control);
 }
 
 .ledger-button {
@@ -59,12 +59,12 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 5px 10px;
   border: 1px solid var(--ledger-strong);
   background: var(--color-paper);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ws-control);
   font-weight: 600;
   transition: background-color .16s;
 }
@@ -104,7 +104,7 @@
 
 .ledger-overview dt {
   color: var(--ledger-muted);
-  font-size: 12px;
+  font-size: var(--ws-meta);
 }
 
 .ledger-overview dd {
@@ -144,21 +144,19 @@
 .ledger-filters :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid var(--ledger-strong);
   background: var(--ledger-sheet);
   padding: 6px 8px;
-  font-size: 13px;
 }
 
 .ledger-filters input {
   padding-inline-start: 32px;
-  font-size: 16px;
 }
 
 .ledger-filters input::placeholder {
   color: var(--ledger-muted);
-  font-size: 13px;
+  font-size: inherit;
 }
 
 .ledger-filters select[data-filtered="true"] {
@@ -210,7 +208,7 @@
   padding-block: 14px;
   background: var(--color-white);
   border-bottom: 1px solid var(--ledger-rule);
-  font-size: 13px;
+  font-size: var(--ws-meta);
   overflow-wrap: anywhere;
   transition: background-color .16s;
 }
@@ -246,13 +244,13 @@
 
 .ledger-select strong {
   display: block;
-  font: 600 clamp(18px, 2.8cqi, 25px)/1.02 var(--ledger-heading);
+  font: 600 clamp(18px, 2.4cqi, 22px)/1.16 var(--ledger-heading);
   letter-spacing: -.015em;
 }
 
 .ledger-select code, .ledger-actor small, .ledger-row time {
   color: var(--ledger-muted);
-  font: 500 12px/1.4 var(--ledger-mono);
+  font: 500 var(--ws-badge)/1.4 var(--ledger-mono);
 }
 
 .ledger-select code, .ledger-actor small {
@@ -306,6 +304,7 @@
 }
 
 .ledger-inspector {
+  scroll-margin-top: 74px;
   min-width: 0;
   border: 1px solid var(--ledger-strong);
   border-top: 1px solid var(--color-rule);
@@ -333,7 +332,7 @@
 
 .ledger-inspector-section {
   padding: 12px;
-  font-size: 13px;
+  font-size: var(--ws-control);
 }
 
 .ledger-inspector-section + .ledger-inspector-section {
@@ -346,7 +345,7 @@
 
 .ledger-inspector-section h2 {
   margin-block: 4px;
-  font: 700 clamp(25px, 3.2cqi, 38px)/1 var(--ledger-heading);
+  font: 700 clamp(25px, 3.2cqi, 38px)/1.16 var(--ledger-heading);
   letter-spacing: -.018em;
 }
 
@@ -355,19 +354,19 @@
 }
 
 .ledger-action-code {
-  font-size: 12px;
+  font-size: var(--ws-badge);
 }
 
 .ledger-facts {
   display: grid;
   gap: 6px;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--ws-meta);
 }
 
 .ledger-facts > div {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -377,6 +376,10 @@
 
 .ledger-facts dd {
   min-width: 0;
+}
+
+.ledger-metadata {
+  container: event-detail / inline-size;
 }
 
 .ledger-metadata-heading {
@@ -412,7 +415,7 @@
 
 .ledger-json-fields code {
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--ws-badge);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -424,7 +427,7 @@
 }
 
 .ledger-json-fields summary span {
-  font-size: 12px;
+  font-size: var(--ws-badge);
   color: var(--ledger-muted);
 }
 
@@ -437,14 +440,26 @@
   max-width: 100%;
   padding: 8px;
   background: var(--color-paper);
-  font: 500 12px/1.55 var(--ledger-mono);
+  font: 500 var(--ws-badge)/1.55 var(--ledger-mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .ledger-copy-error {
-  font-size: 12px;
+  font-size: var(--ws-meta);
   margin-bottom: 6px;
+}
+
+@container event-detail (width < 380px) {
+  .ledger-json-value {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .ledger-json-value > code:first-child {
+    color: var(--ledger-muted);
+    font-weight: 600;
+  }
 }
 
 @container ledger (width >= 780px) {
@@ -453,12 +468,14 @@
   }
 
   .ledger-inspector {
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
     position: sticky;
     top: 18px;
   }
 }
 
-@container ledger-events (width < 580px) {
+@container ledger-events (width < 680px) {
   .ledger-columns {
     display: none;
   }
@@ -495,7 +512,7 @@
   }
 
   .ledger-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
   }
 
   .ledger-search {
