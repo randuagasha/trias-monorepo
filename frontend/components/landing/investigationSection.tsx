@@ -99,10 +99,10 @@ export function InvestigationSection() {
             trigger: storyRef.current,
             start: "top top+=76",
             end: () =>
-              `+=${Math.max(560, Math.min(1040, Math.round(window.innerHeight * 0.92)))}`,
+              `+=${Math.max(640, Math.min(1160, Math.round(window.innerHeight * 1.05)))}`,
             pin: storyRef.current,
             pinSpacing: true,
-            scrub: 0.55,
+            scrub: 0.7,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onRefresh: (self) => {
@@ -209,7 +209,7 @@ export function InvestigationSection() {
               key={current.key}
               initial={reduceMotion ? false : { clipPath: "inset(0 0 0 18%)", opacity: 0.65 }}
               animate={{ clipPath: "inset(0 0 0 0)", opacity: 1 }}
-              transition={{ duration: 0.24, ease: [0.22, 0.7, 0.2, 1] }}
+              transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 0.7, 0.2, 1] }}
             >
               <div className="sequence-readout-top">
                 <span>STAGE / {current.key}</span>

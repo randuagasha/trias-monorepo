@@ -1,41 +1,39 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Activity, ArrowDown, ArrowUpRight, Radio } from "lucide-react";
 import { IncidentCore } from "@/components/landing/incidentCore";
-import styles from "./hero-entrance.module.css";
 
 export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
-  const [activeStage, setActiveStage] = useState(0);
 
   useGSAP(
     () => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduceMotion) return;
-      const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
+      const entrance = gsap.timeline({ defaults: { ease: "power2.out" } });
       entrance
-        .fromTo(".hero-grid", { opacity: 0 }, { opacity: 0.12, duration: 0.5 })
+        .fromTo(".hero-grid", { opacity: 0 }, { opacity: 0.12, duration: 0.68 })
         .fromTo(
           ".hero-title-line",
           { clipPath: "inset(0 0 100% 0)", y: 12 },
-          { clipPath: "inset(0 0 0% 0)", y: 0, duration: 0.62, stagger: 0.09 },
-          "-=.18",
+          { clipPath: "inset(0 0 0% 0)", y: 0, duration: 0.84, stagger: 0.12 },
+          "-=.34",
         )
         .fromTo(
           ".hero-copy, .hero-actions",
           { opacity: 0, y: 9 },
-          { opacity: 1, y: 0, duration: 0.34, stagger: 0.08 },
-          "-=.24",
+          { opacity: 1, y: 0, duration: 0.46, stagger: 0.10 },
+          "-=.40",
         )
         .fromTo(
           ".hero-telemetry",
           { scaleX: 0.96, opacity: 0 },
-          { scaleX: 1, opacity: 1, transformOrigin: "left", duration: 0.34 },
-          "-=.12",
+          { scaleX: 1, opacity: 1, transformOrigin: "left", duration: 0.46 },
+          "-=.28",
         );
     },
     { scope: heroRef },

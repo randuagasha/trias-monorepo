@@ -1,4 +1,11 @@
 .landing-page {
+  --landing-meta: 0.75rem;
+  --landing-label: 0.8125rem;
+  --landing-small: 0.875rem;
+  --landing-control: 0.9375rem;
+  --landing-body: 1rem;
+  --landing-copy: 1.0625rem;
+  --landing-lead: clamp(1.0625rem, 1.25vw, 1.1875rem);
   --color-acid: var(--color-sage-active);
   --color-ivory: var(--color-paper);
   --color-cobalt: var(--color-powder-blue);
@@ -79,7 +86,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .eyebrow {
   margin: 0;
-  font: 500 10px/1.5 var(--mono);
+  font: 500 var(--landing-small)/1.5 var(--mono);
   letter-spacing: .15em;
 }
 
@@ -116,7 +123,7 @@ html:has(> body > .landing-page) {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--landing-body);
   font-weight: 700;
   letter-spacing: .11em;
 }
@@ -128,7 +135,7 @@ html:has(> body > .landing-page) {
   place-items: center;
   border: 1px solid var(--orange);
   color: var(--orange);
-  font: 700 13px var(--mono);
+  font: 700 var(--landing-body) var(--mono);
   transform: rotate(-45deg);
 }
 
@@ -151,7 +158,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .main-nav a {
   color: #a8aaa1;
-  font-size: 13px;
+  font-size: var(--landing-body);
   transition: color .18s;
 }
 
@@ -164,7 +171,7 @@ html:has(> body > .landing-page) {
   padding: 11px 13px;
   border: 1px solid rgba(240,237,228,.38);
   color: var(--ivory);
-  font: 600 12px var(--sans);
+  font: 600 var(--landing-control) var(--sans);
   letter-spacing: .08em;
   text-transform: uppercase;
   transition: background .18s,color .18s;
@@ -213,7 +220,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   margin: 0 auto 34px;
   color: #878980;
-  font: 8px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .12em;
 }
 
@@ -280,7 +287,7 @@ html:has(> body > .landing-page) {
   max-width: 390px;
   margin: 26px 0 22px 5px;
   color: #a6a79f;
-  font-size: 15px;
+  font-size: var(--landing-lead);
   line-height: 1.7;
 }
 
@@ -301,7 +308,7 @@ html:has(> body > .landing-page) {
   border-radius: var(--radius-control);
   background: var(--color-forest);
   color: white;
-  font: 600 14px var(--sans);
+  font: 600 var(--landing-copy) var(--sans);
   letter-spacing: .04em;
   transition: background .18s,transform .18s;
 }
@@ -316,7 +323,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 9px;
   color: var(--ivory);
-  font: 500 13px var(--sans);
+  font: 500 var(--landing-body) var(--sans);
   letter-spacing: .03em;
 }
 
@@ -346,7 +353,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 5px;
   color: #777970;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .09em;
 }
 
@@ -356,7 +363,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .hero-telemetry strong {
   color: #d9d8cf;
-  font: 8px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .035em;
 }
 
@@ -388,14 +395,14 @@ html:has(> body > .landing-page) {
   padding-top: 12px;
   border-top: 1px solid rgba(240,237,228,.08);
   color: #777970;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .11em;
 }
 
 :where(.landing-page) .hero-bottomline i {
   margin-left: 7px;
   color: var(--orange);
-  font-size: 8px;
+  font-size: var(--landing-label);
   font-style: normal;
 }
 
@@ -542,8 +549,8 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .core-segment text {
   fill: #d5d2c8;
-  font: 600 8px var(--mono);
-  letter-spacing: .08em;
+  font: 600 var(--landing-body) var(--mono);
+  letter-spacing: .025em;
   pointer-events: none;
 }
 
@@ -582,8 +589,12 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .core-source text {
   fill: #9a9c93;
-  font: 6px var(--mono);
-  letter-spacing: .08em;
+  font: var(--landing-small) var(--mono);
+  letter-spacing: normal;
+}
+
+:where(.landing-page) .core-source:first-child text {
+  transform: translateY(-4px);
 }
 
 :where(.landing-page) .core-source.is-near .source-halo,
@@ -637,7 +648,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .center-label {
   fill: #8e9088;
-  font-size: 7px;
+  font-size: var(--landing-label);
 }
 
 :where(.landing-page) .center-rule {
@@ -646,13 +657,14 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .center-status {
   fill: var(--lime);
-  font-size: 9px;
+  font-size: var(--landing-label);
   font-weight: 600;
 }
 
 :where(.landing-page) .center-meta {
+  letter-spacing: normal;
   fill: #8b8d84;
-  font-size: 6px;
+  font-size: var(--landing-meta);
 }
 
 :where(.landing-page) .center-led {
@@ -675,13 +687,13 @@ html:has(> body > .landing-page) {
   border-left: 1px solid var(--orange);
   background: rgba(16,17,15,.8);
   color: #85877e;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .08em;
 }
 
 :where(.landing-page) .core-annotation strong {
   color: var(--ivory);
-  font-size: 7px;
+  font-size: var(--landing-label);
   font-weight: 500;
 }
 
@@ -732,7 +744,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .core-tooltip-index {
   color: var(--orange);
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -749,14 +761,14 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .core-tooltip-copy > strong {
   color: var(--ivory);
-  font-size: 12px;
+  font-size: var(--landing-control);
   letter-spacing: .05em;
 }
 
 :where(.landing-page) .core-tooltip-copy p {
   margin: 0;
   color: #a2a39b;
-  font-size: 8px;
+  font-size: var(--landing-label);
   line-height: 1.45;
 }
 
@@ -764,7 +776,7 @@ html:has(> body > .landing-page) {
   padding-top: 6px;
   border-top: 1px solid var(--line-dark);
   color: var(--lime);
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
 }
 
 :where(.landing-page) .core-controls {
@@ -777,7 +789,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   align-items: center;
   color: #797b72;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .09em;
 }
 
@@ -799,7 +811,7 @@ html:has(> body > .landing-page) {
   border: 1px solid rgba(240,237,228,.27);
   background: var(--charcoal);
   cursor: pointer;
-  font: 600 11px var(--sans);
+  font: 600 var(--landing-small) var(--sans);
   letter-spacing: inherit;
   transition: border-color .18s,color .18s;
 }
@@ -824,7 +836,7 @@ html:has(> body > .landing-page) {
   padding: 7px 8px;
   border-left: 1px solid var(--lime);
   background: var(--black);
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
 }
 
 :where(.landing-page) .source-proximity span {
@@ -841,7 +853,7 @@ html:has(> body > .landing-page) {
   left: -6%;
   writing-mode: vertical-rl;
   color: #6c6e66;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .16em;
 }
 
@@ -857,7 +869,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 12px;
   color: var(--steel);
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .13em;
 }
 
@@ -934,7 +946,7 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .failure-callout span {
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .system-map {
@@ -951,7 +963,7 @@ html:has(> body > .landing-page) {
   padding: 0 12px;
   border-bottom: 1px solid rgba(16,17,15,.3);
   color: #666860;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -1034,7 +1046,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .service-node strong {
   white-space: nowrap;
-  font: 600 7px var(--mono);
+  font: 600 var(--landing-label) var(--mono);
   letter-spacing: .04em;
 }
 
@@ -1043,7 +1055,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 5px;
   color: #74766f;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
 }
 
 :where(.landing-page) .node-state i {
@@ -1085,7 +1097,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .failure-impact span,:where(.landing-page) .failure-impact small {
   color: #9b9d94;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .1em;
 }
 
@@ -1097,7 +1109,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .failure-impact small {
   margin-top: 4px;
-  font-size: 5px;
+  font-size: var(--landing-meta);
 }
 
 :where(.landing-page) .map-readout {
@@ -1111,17 +1123,17 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .map-readout .mono {
   color: #777970;
-  font-size: 6px;
+  font-size: var(--landing-meta);
   letter-spacing: .1em;
 }
 
 :where(.landing-page) .map-readout strong {
   margin-top: 11px;
-  font: 700 10px var(--mono);
+  font: 700 var(--landing-small) var(--mono);
 }
 
 :where(.landing-page) .map-readout > span:nth-of-type(2) {
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .node-bad {
@@ -1135,7 +1147,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .map-readout p {
   margin: 7px 0;
   color: #666861;
-  font-size: 9px;
+  font-size: var(--landing-label);
   line-height: 1.65;
 }
 
@@ -1147,7 +1159,7 @@ html:has(> body > .landing-page) {
   padding: 0 13px;
   border-top: 1px solid rgba(16,17,15,.22);
   color: #73756d;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .1em;
 }
 
@@ -1162,14 +1174,14 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   margin-top: 16px;
   color: #777970;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .1em;
 }
 
 :where(.landing-page) .failure-foot b {
   margin-left: 7px;
   color: var(--orange);
-  font-size: 12px;
+  font-size: var(--landing-control);
 }
 
 :where(.landing-page) .sequence-section {
@@ -1213,7 +1225,7 @@ html:has(> body > .landing-page) {
   max-width: 305px;
   margin: 0 1% 4px 0;
   color: #95978e;
-  font-size: 15px;
+  font-size: var(--landing-lead);
   line-height: 1.7;
 }
 
@@ -1238,7 +1250,7 @@ html:has(> body > .landing-page) {
   display: flex;
   justify-content: space-between;
   color: #777970;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .1em;
 }
 
@@ -1307,7 +1319,7 @@ html:has(> body > .landing-page) {
   border-radius: 50%;
   background: #11120f;
   color: #93958c;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .sequence-stop.active .sequence-stop-number {
@@ -1330,7 +1342,7 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .sequence-stop-name {
-  font: 600 12px var(--sans);
+  font: 600 var(--landing-control) var(--sans);
   letter-spacing: .1em;
 }
 
@@ -1357,7 +1369,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   align-items: center;
   color: #777970;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -1406,7 +1418,7 @@ html:has(> body > .landing-page) {
   position: relative;
   margin: 0;
   color: #9a9c93;
-  font-size: 14px;
+  font-size: var(--landing-copy);
   line-height: 1.7;
 }
 
@@ -1425,18 +1437,18 @@ html:has(> body > .landing-page) {
   grid-row: span 2;
   align-self: center;
   color: #8c8e85;
-  font-size: 6px;
+  font-size: var(--landing-meta);
 }
 
 :where(.landing-page) .sequence-output strong {
   color: var(--lime);
-  font: 8px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .05em;
 }
 
 :where(.landing-page) .sequence-output > span:last-child {
   color: #999b92;
-  font: 7px/1.5 var(--mono);
+  font: var(--landing-label)/1.5 var(--mono);
 }
 
 :where(.landing-page) .sequence-readout-bottom {
@@ -1464,7 +1476,7 @@ html:has(> body > .landing-page) {
   background: none;
   color: var(--ivory);
   cursor: pointer;
-  font: 600 11px var(--sans);
+  font: 600 var(--landing-small) var(--sans);
   letter-spacing: .08em;
 }
 
@@ -1478,7 +1490,7 @@ html:has(> body > .landing-page) {
   gap: 10px;
   margin-top: 16px;
   color: #85877e;
-  font-size: 8px;
+  font-size: var(--landing-label);
 }
 
 :where(.landing-page) .sequence-foot svg {
@@ -1487,7 +1499,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .sequence-foot .mono {
   margin-left: auto;
-  font-size: 6px;
+  font-size: var(--landing-meta);
   letter-spacing: .08em;
 }
 
@@ -1566,7 +1578,7 @@ html:has(> body > .landing-page) {
   max-width: 300px;
   margin: 0 0 4px;
   color: #686a63;
-  font-size: 15px;
+  font-size: var(--landing-lead);
   line-height: 1.7;
 }
 
@@ -1585,7 +1597,7 @@ html:has(> body > .landing-page) {
   padding: 0 13px;
   border-bottom: 1px solid var(--line-dark);
   color: #a2a49b;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .trace-console-top > div {
@@ -1618,7 +1630,7 @@ html:has(> body > .landing-page) {
   background: transparent;
   color: var(--ivory);
   cursor: pointer;
-  font: 600 11px var(--sans);
+  font: 600 var(--landing-small) var(--sans);
 }
 
 :where(.landing-page) .trace-console-top button svg {
@@ -1638,7 +1650,7 @@ html:has(> body > .landing-page) {
   padding: 0 13px;
   border-bottom: 1px solid var(--line-dark);
   color: #878980;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .07em;
 }
 
@@ -1663,7 +1675,7 @@ html:has(> body > .landing-page) {
   width: 100%;
   min-height: 49px;
   display: grid;
-  grid-template-columns: 27px 17px minmax(150px,1fr) minmax(104px,.7fr) 44px 56px 15px;
+  grid-template-columns: 24px 18px minmax(150px,1fr) minmax(148px,.7fr) 48px 74px 15px;
   gap: 8px;
   align-items: center;
   padding: 0 13px;
@@ -1683,7 +1695,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .trace-row-toggle code,
 :where(.landing-page) .trace-duration,
 :where(.landing-page) .trace-state {
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .trace-index {
@@ -1698,11 +1710,11 @@ html:has(> body > .landing-page) {
   border: 1px solid #86915b;
   border-radius: 50%;
   color: var(--lime);
-  font-size: 7px;
+  font-size: var(--landing-label);
 }
 
 :where(.landing-page) .trace-title {
-  font-size: 13px;
+  font-size: var(--landing-body);
 }
 
 :where(.landing-page) .trace-row-toggle code {
@@ -1715,7 +1727,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .trace-state {
   color: var(--lime);
-  font-size: 6px;
+  font-size: var(--landing-meta);
   letter-spacing: .07em;
 }
 
@@ -1748,20 +1760,20 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .trace-detail > div > span {
   color: #85877e;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .12em;
 }
 
 :where(.landing-page) .trace-detail code,:where(.landing-page) .trace-detail p {
   margin: 0;
   color: #c1c1b8;
-  font: 8px/1.55 var(--mono);
+  font: var(--landing-label)/1.55 var(--mono);
   overflow-wrap: anywhere;
 }
 
 :where(.landing-page) .trace-detail p {
   font-family: var(--sans);
-  font-size: 12px;
+  font-size: var(--landing-control);
 }
 
 :where(.landing-page) .trace-console-foot {
@@ -1771,7 +1783,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   padding: 0 13px;
   color: #777970;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -1797,7 +1809,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .approval-heading .eyebrow {
   position: absolute;
-  top: -23px;
+  top: -34px;
   left: 0;
   color: #9b9d94;
 }
@@ -1823,7 +1835,7 @@ html:has(> body > .landing-page) {
   padding: 11px 13px;
   border: 1px solid var(--orange);
   color: var(--orange);
-  font: 6px/1.65 var(--mono);
+  font: var(--landing-meta)/1.65 var(--mono);
   letter-spacing: .06em;
 }
 
@@ -1846,7 +1858,7 @@ html:has(> body > .landing-page) {
   padding: 0 14px;
   border-bottom: 1px solid var(--line-dark);
   color: #90928a;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -1881,7 +1893,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   gap: 8px;
   color: #a0a198;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -1905,19 +1917,19 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .approval-evidence article > span {
   grid-column: 1/-1;
   color: #7d7f76;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .08em;
 }
 
 :where(.landing-page) .approval-evidence strong {
   color: #d1d0c7;
-  font-size: 12px;
+  font-size: var(--landing-control);
   font-weight: 550;
 }
 
 :where(.landing-page) .approval-evidence code {
   color: #898b82;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   text-align: right;
 }
 
@@ -1926,7 +1938,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 7px;
   color: var(--orange);
-  font: 600 11px var(--sans);
+  font: 600 var(--landing-small) var(--sans);
   letter-spacing: .08em;
 }
 
@@ -1943,14 +1955,14 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .action-cause > span {
   color: var(--orange);
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .1em;
 }
 
 :where(.landing-page) .action-cause p {
   margin: 8px 0;
   color: #cecec5;
-  font-size: 13px;
+  font-size: var(--landing-body);
   line-height: 1.5;
 }
 
@@ -1958,7 +1970,7 @@ html:has(> body > .landing-page) {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .code-diff del {
@@ -2030,26 +2042,26 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .approval-action small {
   color: #777970;
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .07em;
 }
 
 :where(.landing-page) .approval-action strong {
   color: #d1d0c6;
-  font-size: 12px;
+  font-size: var(--landing-control);
   font-weight: 550;
 }
 
 :where(.landing-page) .approval-action em {
   color: #93958c;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   font-style: normal;
 }
 
 :where(.landing-page) .action-check {
   margin-top: 2px;
   color: #85877e;
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
 }
 
 :where(.landing-page) .approval-action.selected .action-check {
@@ -2069,7 +2081,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 5px;
   color: #a4a69d;
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .06em;
   white-space: nowrap;
 }
@@ -2088,7 +2100,7 @@ html:has(> body > .landing-page) {
   background: var(--orange);
   color: var(--black);
   cursor: pointer;
-  font: 600 11px var(--sans);
+  font: 600 var(--landing-small) var(--sans);
   letter-spacing: .04em;
   white-space: nowrap;
 }
@@ -2126,7 +2138,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .execution-state p {
   margin: 0;
   color: #a8aa9f;
-  font-size: 12px;
+  font-size: var(--landing-control);
   line-height: 1.5;
 }
 
@@ -2176,7 +2188,7 @@ html:has(> body > .landing-page) {
   justify-content: space-between;
   gap: 5px;
   color: #8c8e85;
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -2189,7 +2201,7 @@ html:has(> body > .landing-page) {
   display: block;
   margin-top: 12px;
   color: #d2d1c8;
-  font-size: 8px;
+  font-size: var(--landing-label);
   font-weight: 550;
 }
 
@@ -2197,7 +2209,7 @@ html:has(> body > .landing-page) {
   min-height: 38px;
   margin: 7px 0 0;
   color: #9a9c93;
-  font-size: 12px;
+  font-size: var(--landing-control);
   line-height: 1.55;
 }
 
@@ -2215,13 +2227,13 @@ html:has(> body > .landing-page) {
   flex-direction: column;
   gap: 3px;
   color: #878980;
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .07em;
 }
 
 :where(.landing-page) .approval-authority strong {
   color: var(--lime);
-  font-size: 7px;
+  font-size: var(--landing-label);
   font-weight: 500;
 }
 
@@ -2229,7 +2241,7 @@ html:has(> body > .landing-page) {
   padding: 4px 5px;
   border: 1px solid rgba(213,243,106,.4);
   color: var(--lime);
-  font: 5px var(--mono);
+  font: var(--landing-meta) var(--mono);
   font-style: normal;
 }
 
@@ -2241,7 +2253,7 @@ html:has(> body > .landing-page) {
   padding: 0 13px;
   border-top: 1px solid var(--line-dark);
   color: #777970;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -2273,7 +2285,7 @@ html:has(> body > .landing-page) {
   padding-bottom: 11px;
   border-bottom: 1px solid rgba(16,17,15,.36);
   color: rgba(16,17,15,.67);
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .11em;
 }
 
@@ -2310,7 +2322,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .final-cta-bottom p {
   margin: 0;
   color: rgba(16,17,15,.76);
-  font-size: 14px;
+  font-size: var(--landing-copy);
   line-height: 1.7;
 }
 
@@ -2325,7 +2337,7 @@ html:has(> body > .landing-page) {
   border: 1px solid var(--black);
   background: var(--black);
   color: var(--ivory);
-  font: 600 13px var(--sans);
+  font: 600 var(--landing-body) var(--sans);
   letter-spacing: .08em;
   transition: background .18s,color .18s;
 }
@@ -2365,7 +2377,7 @@ html:has(> body > .landing-page) {
   bottom: 19px;
   left: 9vw;
   color: rgba(16,17,15,.6);
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .09em;
 }
 
@@ -2395,14 +2407,14 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .footer-wordmark span {
   margin-left: 3px;
   color: var(--orange);
-  font: 8px var(--mono);
+  font: var(--landing-label) var(--mono);
   vertical-align: top;
 }
 
 :where(.landing-page) .site-footer > p {
   margin: 0;
   color: #82847b;
-  font-size: 12px;
+  font-size: var(--landing-control);
 }
 
 :where(.landing-page) .site-footer nav {
@@ -2416,7 +2428,7 @@ html:has(> body > .landing-page) {
   align-items: center;
   gap: 3px;
   color: #a6a89f;
-  font-size: 12px;
+  font-size: var(--landing-control);
   transition: color .15s;
 }
 
@@ -2433,7 +2445,7 @@ html:has(> body > .landing-page) {
   padding-top: 10px;
   border-top: 1px solid var(--line-dark);
   color: #666860;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .09em;
 }
 
@@ -2511,7 +2523,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .wordmark {
     gap: 9px;
-    font-size: 11px;
+    font-size: var(--landing-small);
   }
 
   :where(.landing-page) .wordmark-symbol {
@@ -2553,13 +2565,13 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .main-nav a {
     padding: 13px 0;
     border-bottom: 1px solid rgba(240,237,228,.08);
-    font-size: 13px;
+    font-size: var(--landing-body);
   }
 
   :where(.landing-page) .main-nav .nav-mobile-cta {
     display: block;
     color: var(--ivory);
-    font: 600 12px var(--sans);
+    font: 600 var(--landing-control) var(--sans);
     letter-spacing: .08em;
     text-transform: uppercase;
   }
@@ -2571,7 +2583,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .hero-utility {
     margin-bottom: 22px;
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .hero-layout {
@@ -2593,7 +2605,7 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .hero-copy {
     max-width: 365px;
     margin: 19px 0 17px;
-    font-size: 15px;
+    font-size: var(--landing-lead);
   }
 
   :where(.landing-page) .hero-actions {
@@ -2605,11 +2617,11 @@ html:has(> body > .landing-page) {
     min-height: 42px;
     gap: 13px;
     padding-inline: 12px;
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .button-text {
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .hero-telemetry {
@@ -2618,11 +2630,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .hero-telemetry > div > span {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero-telemetry strong {
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .hero .incident-core-wrap {
@@ -2635,7 +2647,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .hero-bottomline {
     margin-top: 8px;
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .failure-section,
@@ -2669,7 +2681,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .service-node strong {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .service-node-icon svg {
@@ -2690,7 +2702,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .map-readout p {
-    font-size: 8px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .sequence-heading,:where(.landing-page) .trace-heading {
@@ -2723,7 +2735,7 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .sequence-stop-number {
     width: 29px;
     height: 29px;
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-stop-icon svg {
@@ -2731,7 +2743,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-stop-name {
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .sequence-stop-check {
@@ -2744,7 +2756,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-readout-top {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-watermark {
@@ -2756,7 +2768,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-readout-body > p {
-    font-size: 14px;
+    font-size: var(--landing-copy);
   }
 
   :where(.landing-page) .sequence-output {
@@ -2770,7 +2782,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-foot {
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .trace-heading {
@@ -2792,7 +2804,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .trace-title {
-    font-size: 13px;
+    font-size: var(--landing-body);
   }
 
   :where(.landing-page) .trace-row-toggle code,
@@ -2905,11 +2917,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .hero-utility {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero-index {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero-layout {
@@ -2922,7 +2934,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .hero-copy {
     max-width: 325px;
-    font-size: 15px;
+    font-size: var(--landing-lead);
   }
 
   :where(.landing-page) .hero-actions {
@@ -2940,11 +2952,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .hero-telemetry > div > span {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero-telemetry strong {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .incident-core-wrap {
@@ -2963,15 +2975,15 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .hero .core-tooltip-index {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .core-tooltip-copy > strong {
-    font-size: 10px;
+    font-size: var(--landing-small);
   }
 
   :where(.landing-page) .hero .core-tooltip-copy p {
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .hero .core-controls {
@@ -2982,24 +2994,24 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .hero .core-controls button {
     padding: 6px;
-    font-size: 9px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .hero .core-control-note {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .core-annotation {
     padding: 5px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .core-annotation strong {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .core-side-label {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .hero .core-mark {
@@ -3039,16 +3051,16 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .failure-callout strong {
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .failure-callout span {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .map-header {
     padding-inline: 8px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .map-canvas {
@@ -3073,11 +3085,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .service-node strong {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .service-node .node-state {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .service-node-icon svg {
@@ -3095,7 +3107,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .failure-impact small {
-    font-size: 4px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .map-readout {
@@ -3114,7 +3126,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .map-readout strong {
     margin: 0;
-    font-size: 8px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .map-readout > span:nth-of-type(2) {
@@ -3124,18 +3136,18 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .map-readout p {
     grid-column: 1/-1;
     margin: 0;
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .map-scale {
     min-height: 24px;
     padding-inline: 8px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .failure-foot {
     gap: 12px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .failure-foot span:last-child {
@@ -3167,55 +3179,8 @@ html:has(> body > .landing-page) {
     border-bottom: 1px solid var(--line-dark);
   }
 
-  :where(.landing-page) .sequence-track {
-    display: grid;
-    grid-template-columns: repeat(5,1fr);
-    align-items: center;
-    gap: 2px;
-    margin: 10px 0;
-  }
-
-  :where(.landing-page) .sequence-track::before {
-    left: 10%;
-    right: 10%;
-    top: 17px;
-    bottom: auto;
-    width: auto;
-    height: 1px;
-  }
-
-  :where(.landing-page) .sequence-progress {
-    width: calc(80% * var(--sequence-progress, 0));
-    height: 1px;
-    top: 17px;
-    left: 10%;
-    transform: none;
-    transform-origin: left;
-  }
-
-  :where(.landing-page) .sequence-stop {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 7px;
-    min-height: 103px;
-  }
-
-  :where(.landing-page) .sequence-stop-number {
-    width: 30px;
-    height: 30px;
-  }
-
-  :where(.landing-page) .sequence-stop-icon svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  :where(.landing-page) .sequence-stop-name {
-    font-size: 9px;
-  }
-
   :where(.landing-page) .sequence-rail-foot {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-stage-content {
@@ -3224,7 +3189,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-readout-top {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-watermark {
@@ -3238,7 +3203,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .sequence-readout-body > p {
-    font-size: 14px;
+    font-size: var(--landing-copy);
   }
 
   :where(.landing-page) .sequence-output {
@@ -3251,16 +3216,16 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .sequence-output strong,
   :where(.landing-page) .sequence-output > span:last-child {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-foot {
     gap: 7px;
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .sequence-foot .mono {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .trace-heading h2 {
@@ -3272,12 +3237,12 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .trace-console-top .mono {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .trace-console-top button {
     gap: 4px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .trace-summary {
@@ -3285,7 +3250,7 @@ html:has(> body > .landing-page) {
     flex-wrap: wrap;
     gap: 7px 13px;
     padding: 8px;
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .trace-row-toggle {
@@ -3296,11 +3261,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .trace-title {
-    font-size: 13px;
+    font-size: var(--landing-body);
   }
 
   :where(.landing-page) .trace-index {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .trace-detail {
@@ -3308,12 +3273,12 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .trace-detail code {
-    font-size: 10px;
+    font-size: var(--landing-small);
   }
 
   :where(.landing-page) .trace-console-foot {
     padding-inline: 7px;
-    font-size: 4px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .approval-heading {
@@ -3322,7 +3287,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .approval-heading .eyebrow {
     top: -19px;
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .approval-heading h2 {
@@ -3355,7 +3320,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .approval-action strong {
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .approval-submit {
@@ -3369,7 +3334,7 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .approval-bottomline {
     gap: 9px;
     padding-inline: 8px;
-    font-size: 4px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .final-cta {
@@ -3378,12 +3343,12 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .final-cta-meta {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .final-cta > .eyebrow {
     margin: 47px 0 16px;
-    font-size: 7px;
+    font-size: var(--landing-label);
   }
 
   :where(.landing-page) .final-cta h2 {
@@ -3397,7 +3362,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .final-cta-bottom p {
-    font-size: 14px;
+    font-size: var(--landing-copy);
   }
 
   :where(.landing-page) .final-cta-button {
@@ -3405,7 +3370,7 @@ html:has(> body > .landing-page) {
     min-height: 47px;
     gap: 9px;
     padding-inline: 9px;
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .final-wordmark {
@@ -3417,7 +3382,7 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .final-cta-coord {
     left: 17px;
     bottom: 13px;
-    font-size: 4px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .final-cta-coord i {
@@ -3433,7 +3398,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .site-footer > p {
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .site-footer nav {
@@ -3444,11 +3409,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .site-footer nav a {
-    font-size: 12px;
+    font-size: var(--landing-control);
   }
 
   :where(.landing-page) .footer-legal {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 }
 
@@ -4468,7 +4433,7 @@ html:has(> body > .landing-page) {
   max-width: 310px;
   margin: 0 1% 4px 0;
   color: #414b44;
-  font-size: 15px;
+  font-size: var(--landing-lead);
   line-height: 1.65;
 }
 
@@ -4482,7 +4447,7 @@ html:has(> body > .landing-page) {
   margin: 0 auto;
   border-top: 2px solid var(--color-charcoal);
   border-bottom: 1px solid rgba(52,58,54,.42);
-  font: 8px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -4514,7 +4479,7 @@ html:has(> body > .landing-page) {
   background: transparent;
   color: var(--color-charcoal);
   cursor: pointer;
-  font: 600 12px var(--sans);
+  font: 600 var(--landing-control) var(--sans);
   letter-spacing: .03em;
   transition: transform .16s,background .16s,color .16s;
 }
@@ -4628,13 +4593,13 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .topology-node-category,:where(.landing-page) .topology-node-metric-label {
   fill: var(--color-charcoal);
-  font-size: 8px;
+  font-size: var(--landing-meta);
   letter-spacing: .08em;
 }
 
 :where(.landing-page) .topology-node-health {
   fill: #39443c;
-  font-size: 8px;
+  font-size: var(--landing-meta);
   font-weight: 700;
   letter-spacing: .04em;
 }
@@ -4650,7 +4615,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .topology-node-name {
   fill: var(--color-charcoal);
-  font: 700 10px var(--mono);
+  font: 700 var(--landing-small) var(--mono);
   letter-spacing: .025em;
 }
 
@@ -4661,11 +4626,11 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .topology-node-metric {
   fill: var(--color-charcoal);
-  font-size: 9px;
+  font-size: var(--landing-label);
 }
 
 :where(.landing-page) .topology-root-label {
-  font-size: 8px;
+  font-size: var(--landing-label);
   font-weight: 700;
   letter-spacing: .14em;
 }
@@ -4677,7 +4642,7 @@ html:has(> body > .landing-page) {
   padding: 13px 18px;
   border-top: 1px solid rgba(52,58,54,.32);
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -4728,7 +4693,7 @@ html:has(> body > .landing-page) {
   padding: 0 13px;
   border-bottom: 1px solid var(--color-soft-gray);
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .07em;
 }
 
@@ -4739,7 +4704,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .inspector-service > span,
 :where(.landing-page) .inspector-dependencies > div > span {
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .1em;
 }
 
@@ -4753,7 +4718,7 @@ html:has(> body > .landing-page) {
   display: inline-flex;
   padding: 5px 7px;
   border: 1px solid var(--color-charcoal);
-  font: 700 7px var(--mono);
+  font: 700 var(--landing-label) var(--mono);
   letter-spacing: .06em;
 }
 
@@ -4798,21 +4763,21 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .inspector-metrics dt {
   color: #58615a;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
 :where(.landing-page) .inspector-metrics dd {
   margin: 5px 0 0;
   color: var(--color-charcoal);
-  font: 700 12px var(--mono);
+  font: 700 var(--landing-control) var(--mono);
 }
 
 :where(.landing-page) .inspector-description {
   margin: 0;
   padding: 14px 15px;
   color: #454d47;
-  font-size: 13px;
+  font-size: var(--landing-body);
   line-height: 1.55;
 }
 
@@ -4826,7 +4791,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .inspector-dependencies p {
   margin: 5px 0 0;
   color: var(--color-charcoal);
-  font: 8px/1.5 var(--mono);
+  font: var(--landing-label)/1.5 var(--mono);
 }
 
 :where(.landing-page) .simulation-panel {
@@ -4840,7 +4805,7 @@ html:has(> body > .landing-page) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 700 7px var(--mono);
+  font: 700 var(--landing-label) var(--mono);
   letter-spacing: .03em;
 }
 
@@ -4853,7 +4818,7 @@ html:has(> body > .landing-page) {
   min-height: 36px;
   margin: 8px 0 10px;
   color: #414b44;
-  font-size: 12px;
+  font-size: var(--landing-control);
   line-height: 1.45;
 }
 
@@ -4865,7 +4830,7 @@ html:has(> body > .landing-page) {
 :where(.landing-page) .simulation-actions button {
   min-height: 34px;
   padding-inline: 8px;
-  font-size: 11px;
+  font-size: var(--landing-small);
 }
 
 :where(.landing-page) .simulation-actions .simulation-run {
@@ -4892,7 +4857,7 @@ html:has(> body > .landing-page) {
   gap: 6px;
   padding: 0 12px 10px;
   color: #58615a;
-  font: 6px var(--mono);
+  font: var(--landing-meta) var(--mono);
   letter-spacing: .04em;
 }
 
@@ -4903,7 +4868,7 @@ html:has(> body > .landing-page) {
   gap: 9px;
   margin: 16px auto 0;
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .08em;
 }
 
@@ -4932,7 +4897,7 @@ html:has(> body > .landing-page) {
   padding-bottom: 11px;
   border-bottom: 1px solid transparent;
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .09em;
 }
 
@@ -4977,9 +4942,10 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .failure-callout {
-  position: absolute;
-  right: -10px;
-  bottom: 17px;
+  position: static;
+  width: fit-content;
+  margin: 24px 0 0;
+  flex-direction: row;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4995,13 +4961,13 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .failure-callout span {
-  font: 7px/1.45 var(--mono);
+  font: var(--landing-label)/1.45 var(--mono);
 }
 
 :where(.landing-page) .problem-lead {
   max-width: 480px;
   margin: 0 0 25px;
-  font-size: clamp(15px,1.65vw,21px);
+  font-size: clamp(1.0625rem,1.65vw,1.3125rem);
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -.035em;
@@ -5022,7 +4988,7 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .problem-signal-index {
   color: #795044;
-  font: 700 8px var(--mono);
+  font: 700 var(--landing-label) var(--mono);
 }
 
 :where(.landing-page) .problem-signal div {
@@ -5033,12 +4999,12 @@ html:has(> body > .landing-page) {
 
 :where(.landing-page) .problem-signal small,:where(.landing-page) .problem-signal code {
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .05em;
 }
 
 :where(.landing-page) .problem-signal strong {
-  font-size: 13px;
+  font-size: var(--landing-body);
   font-weight: 650;
 }
 
@@ -5048,7 +5014,7 @@ html:has(> body > .landing-page) {
   gap: 12px;
   margin: 12px 0 0;
   color: #505851;
-  font: 7px var(--mono);
+  font: var(--landing-label) var(--mono);
   letter-spacing: .05em;
 }
 
@@ -5264,7 +5230,7 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .topology-mobile-links {
     padding: 0 0 9px 10px;
     color: #58615a;
-    font: 6px/1.5 var(--mono);
+    font: var(--landing-meta)/1.5 var(--mono);
     letter-spacing: .025em;
   }
 
@@ -5284,16 +5250,16 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .topology-mobile-node > span {
     grid-column: 1 / -1;
-    font: 7px var(--mono);
+    font: var(--landing-label) var(--mono);
     letter-spacing: .06em;
   }
 
   :where(.landing-page) .topology-mobile-node > strong {
-    font: 700 10px var(--mono);
+    font: 700 var(--landing-small) var(--mono);
   }
 
   :where(.landing-page) .topology-mobile-node > small {
-    font: 7px var(--mono);
+    font: var(--landing-label) var(--mono);
   }
 
   :where(.landing-page) .topology-mobile-node.health-healthy {
@@ -5355,12 +5321,12 @@ html:has(> body > .landing-page) {
     flex: 1;
     justify-content: center;
     padding-inline: 7px;
-    font-size: 11px;
+    font-size: var(--landing-small);
   }
 
   :where(.landing-page) .topology-caption {
     flex-wrap: wrap;
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .topology-caption .mono {
@@ -5373,7 +5339,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .topology-legend {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .inspector-metrics {
@@ -5381,11 +5347,11 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .inspector-foot {
-    font-size: 5px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .problem-topline {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .problem-heading h2 {
@@ -5404,7 +5370,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .failure-callout span {
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 
   :where(.landing-page) .problem-signal {
@@ -5418,13 +5384,13 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .problem-signal strong {
-    font-size: 13px;
+    font-size: var(--landing-body);
   }
 
   :where(.landing-page) .problem-foot {
     flex-direction: column;
     gap: 5px;
-    font-size: 6px;
+    font-size: var(--landing-meta);
   }
 }
 
@@ -5434,5 +5400,137 @@ html:has(> body > .landing-page) {
   :where(.landing-page) .topology-actions button,
   :where(.landing-page) .simulation-actions button {
     transition: none;
+  }
+}
+
+/* Leave room for the stage description outside the rotating diagram. */
+:where(.landing-page) .hero .incident-core-wrap {
+  width: min(100%, 520px);
+  height: auto;
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0 auto;
+  transform-style: flat;
+}
+
+:where(.landing-page) .hero .incident-core {
+  position: relative;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+:where(.landing-page) .hero .core-stage-tooltip {
+  position: static;
+  width: 100%;
+  min-height: 142px;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+
+:where(.landing-page) .hero .core-controls {
+  position: static;
+  gap: 12px;
+}
+
+:where(.landing-page) .core-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:where(.landing-page) .hero .core-metadata .core-annotation {
+  position: static;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  transform: none;
+}
+
+:where(.landing-page) .hero .core-side-label,
+:where(.landing-page) .hero .core-mark {
+  display: none;
+}
+
+:where(.landing-page) .hero .core-tooltip-copy p,
+:where(.landing-page) .hero .core-controls button {
+  font-size: var(--landing-small);
+}
+
+:where(.landing-page) .hero .core-controls button {
+  justify-content: center;
+  min-height: 40px;
+}
+
+:where(.landing-page) .trace-console-top,
+:where(.landing-page) .trace-console-foot,
+:where(.landing-page) .approval-bottomline {
+  gap: 12px;
+  padding-block: 10px;
+  height: auto;
+}
+
+@media (max-width: 820px) {
+  :where(.landing-page) .approval-heading {
+    display: block;
+  }
+
+  :where(.landing-page) .approval-warning {
+    margin-top: 20px;
+  }
+
+  :where(.landing-page) .approval-heading .eyebrow,
+  :where(.landing-page) .final-cta-coord {
+    position: static;
+    display: block;
+    margin-block: 20px;
+  }
+
+  :where(.landing-page) .hero-bottomline {
+    gap: 16px;
+    margin-top: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  :where(.landing-page) .hero .core-segment text {
+    font-size: 18px;
+  }
+
+  :where(.landing-page) .hero .center-status {
+    font-size: 16px;
+    letter-spacing: normal;
+  }
+
+  :where(.landing-page) .hero-actions,
+  :where(.landing-page) .final-cta-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :where(.landing-page) .hero-actions a,
+  :where(.landing-page) .final-cta-button {
+    justify-content: space-between;
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  :where(.landing-page) .hero .core-stage-tooltip {
+    min-height: 164px;
+  }
+
+  :where(.landing-page) .trace-console-top button {
+    font-size: var(--landing-small);
+    flex-shrink: 0;
+  }
+
+  :where(.landing-page) .trace-console-foot,
+  :where(.landing-page) .approval-bottomline {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }

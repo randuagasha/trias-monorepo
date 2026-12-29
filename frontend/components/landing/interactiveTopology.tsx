@@ -190,16 +190,17 @@ export function InteractiveTopology() {
         );
         if (path) {
           const length = path.getTotalLength();
+          const duration = 540;
           animations.push(
             path.animate(
               [
                 { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
                 { strokeDasharray: `${length}`, strokeDashoffset: "0" },
               ],
-              { duration: 420, delay, fill: "backwards", easing: "ease-in-out" },
+              { duration, delay, fill: "backwards", easing: "ease-in-out" },
             ),
           );
-          delay += 420;
+          delay += duration;
         }
       }
 
@@ -207,15 +208,16 @@ export function InteractiveTopology() {
         `[data-node="${id}"] .topology-node-face`,
       );
       if (face) {
+        const duration = 280;
         animations.push(
           face.animate([{ opacity: 0.55 }, { opacity: 1 }], {
-            duration: 220,
+            duration,
             delay,
             fill: "backwards",
             easing: "ease-out",
           }),
         );
-        delay += 220;
+        delay += duration;
       }
     }
 
@@ -232,7 +234,7 @@ export function InteractiveTopology() {
     const timer = window.setTimeout(() => {
       setSimulationStage((stage) => stage + 1);
       if (simulationStage === 3) setIsPlaying(false);
-    }, 900);
+    }, 1140);
     return () => window.clearTimeout(timer);
   }, [isPlaying, simulationStage]);
 

@@ -79,8 +79,8 @@ export function AgentTraceSection() {
         { clipPath: "inset(0 100% 0 0)" },
         {
           clipPath: "inset(0 0% 0 0)",
-          stagger: 0.09,
-          duration: 0.38,
+          stagger: 0.12,
+          duration: 0.54,
           ease: "power2.out",
           scrollTrigger: { trigger: sectionRef.current, start: "top 72%" },
         },
@@ -99,7 +99,7 @@ export function AgentTraceSection() {
         setReplaying(false);
         setRun((current) => current + 1);
       }
-    }, 520);
+    }, 740);
     return () => window.clearTimeout(timer);
   }, [replaying, replayStep]);
 

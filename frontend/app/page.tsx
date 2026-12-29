@@ -10,6 +10,7 @@ import { InvestigationSection } from "@/components/landing/investigationSection"
 import { ProblemSection } from "@/components/landing/problemSection";
 import { AgentTraceSection } from "@/components/landing/agentTraceSection";
 import { InteractiveTopology } from "@/components/landing/interactiveTopology";
+import { LandingScroll } from "@/components/landing/landing-scroll";
 
 const plexDisplay = IBM_Plex_Sans_Condensed({
   subsets: ["latin"],
@@ -35,8 +36,9 @@ const plexMono = IBM_Plex_Mono({
 export default function Home() {
   return (
     <div className={`landing-page contents ${plexDisplay.variable} ${plexSans.variable} ${plexMono.variable}`}>
+      <LandingScroll />
       <Navbar />
-      <ScrollRevealMain>
+      <ScrollRevealMain pace="relaxed">
         <HeroSection />
         <InteractiveTopology />
         <ProblemSection />

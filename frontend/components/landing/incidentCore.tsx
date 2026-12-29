@@ -81,10 +81,13 @@ const sourceNodes = sources.map((source) => ({
 const stageSegments = stages.map((stage, index) => {
   const start = -126 + index * 72;
   const end = start + 65;
+  const middle = (start + end) / 2;
   return {
     ...stage,
     path: ringSegment(start, end, 187, 116),
-    label: pointOnCircle((start + end) / 2, 151),
+    label: pointOnCircle(middle, 151),
+    // Follow the ring while keeping the bottom labels upright.
+    labelAngle: middle + (middle > 0 && middle < 180 ? -90 : 90),
   };
 });
 
@@ -96,100 +99,12 @@ const ticks = Array.from({ length: 72 }, (_, index) => {
   };
 });
 
-type TooltipPosition = { left: number; top: number };
-
-function placeTooltip(
-  wrapper: DOMRect,
-  segment: DOMRect,
-  panel: DOMRect,
-  stageIndex: number,
-): TooltipPosition {
-  const padding = 8;
-  const bottomReserve = 48;
-  const gap = 14;
-  const width = panel.width;
-  const height = panel.height;
-  const anchorX = (segment.left + segment.right) / 2 - wrapper.left;
-  const anchorY = (segment.top + segment.bottom) / 2 - wrapper.top;
-  const centerX = wrapper.width / 2;
-  const centerY = wrapper.height / 2;
-  const dx = anchorX - centerX;
-  const dy = anchorY - centerY;
-  const cornerSide = stageIndex === 0 || stageIndex >= 3 ? "right" : "left";
-  const candidates = [
-    {
-      side: cornerSide,
-      left: cornerSide === "right" ? wrapper.width - width - padding : padding,
-      top: padding,
-      corner: true,
-    },
-    { side: "right", left: segment.right - wrapper.left + gap - 1, top: anchorY - height / 2 },
-    {
-      side: "left",
-      left: segment.left - wrapper.left - width - gap + 1,
-      top: anchorY - height / 2,
-    },
-    { side: "bottom", left: anchorX - width / 2, top: segment.bottom - wrapper.top + gap - 1 },
-    {
-      side: "top",
-      left: anchorX - width / 2,
-      top: segment.top - wrapper.top - height - gap + 1,
-    },
-  ];
-
-  const ranked = candidates.map((candidate) => {
-    const left = Math.max(padding, Math.min(candidate.left, wrapper.width - width - padding));
-    const top = Math.max(
-      padding,
-      Math.min(candidate.top, wrapper.height - height - bottomReserve),
-    );
-    const centerBox = {
-      left: centerX - wrapper.width * 0.19,
-      right: centerX + wrapper.width * 0.19,
-      top: centerY - wrapper.height * 0.19,
-      bottom: centerY + wrapper.height * 0.19,
-    };
-    const intersectsCore =
-      left < centerBox.right &&
-      left + width > centerBox.left &&
-      top < centerBox.bottom &&
-      top + height > centerBox.top;
-    const unclampedDistance = Math.hypot(left - candidate.left, top - candidate.top);
-    const outwardScore = -(
-      dx * (candidate.side === "right" ? 1 : candidate.side === "left" ? -1 : 0) +
-      dy * (candidate.side === "bottom" ? 1 : candidate.side === "top" ? -1 : 0)
-    );
-    const overlapsSegment =
-      left < segment.right - wrapper.left &&
-      left + width > segment.left - wrapper.left &&
-      top < segment.bottom - wrapper.top &&
-      top + height > segment.top - wrapper.top;
-    return {
-      left,
-      top,
-      score:
-        (intersectsCore ? 10000 : 0) +
-        (overlapsSegment ? 10000 : 0) +
-        unclampedDistance * 5 +
-        outwardScore -
-        (candidate.corner ? Math.min(wrapper.width, 400) * 40 : 0),
-    };
-  });
-
-  const best = ranked.reduce((winner, candidate) =>
-    candidate.score < winner.score ? candidate : winner,
-  );
-  return { left: best.left, top: best.top };
-}
-
 export function IncidentCore() {
   const shellRef = useRef<HTMLDivElement>(null);
-  const tooltipRef = useRef<HTMLDivElement>(null);
   const segmentRefs = useRef<Array<SVGGElement | null>>([]);
   const replayRef = useRef<gsap.core.Timeline | null>(null);
   const pendingPointer = useRef({ x: 0, y: 0 });
   const pointerFrame = useRef<number | null>(null);
-  const tooltipTarget = useRef<TooltipPosition | null>(null);
   const [activeStage, setActiveStage] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const pointerX = useMotionValue(0);
@@ -212,11 +127,8 @@ export function IncidentCore() {
     stiffness: 75,
     damping: 22,
   });
-  const tooltipX = useSpring(0, { stiffness: 250, damping: 28, mass: 0.72 });
-  const tooltipY = useSpring(0, { stiffness: 250, damping: 28, mass: 0.72 });
   const [hoveredStage, setHoveredStage] = useState<number | null>(null);
   const [nearSource, setNearSource] = useState<number | null>(null);
-  const [tooltipMeasured, setTooltipMeasured] = useState(false);
 
   useEffect(() => {
     const hero = shellRef.current?.closest<HTMLElement>("[data-hero-entrance]");
@@ -262,49 +174,6 @@ export function IncidentCore() {
     [],
   );
 
-  const updateTooltipPosition = useCallback(() => {
-    const wrapper = shellRef.current;
-    const panel = tooltipRef.current;
-    const segment = segmentRefs.current[hoveredStage ?? activeStage];
-    if (!wrapper || !panel || !segment) return;
-    const wrapperRect = wrapper.getBoundingClientRect();
-    const segmentRect = segment.getBoundingClientRect();
-    const panelRect = panel.getBoundingClientRect();
-    if (!wrapperRect.width || !wrapperRect.height || !panelRect.width || !panelRect.height)
-      return;
-    const next = placeTooltip(wrapperRect, segmentRect, panelRect, hoveredStage ?? activeStage);
-    const previous = tooltipTarget.current;
-    tooltipTarget.current = next;
-
-    // Place the initial tooltip directly so its first layout does not animate during startup.
-    if (!previous || reduceMotion) {
-      tooltipX.jump(next.left);
-      tooltipY.jump(next.top);
-      if (!previous) setTooltipMeasured(true);
-      return;
-    }
-
-    if (previous.left !== next.left) tooltipX.set(next.left);
-    if (previous.top !== next.top) tooltipY.set(next.top);
-  }, [activeStage, hoveredStage, reduceMotion, tooltipX, tooltipY]);
-
-  useEffect(() => {
-    updateTooltipPosition();
-    const wrapper = shellRef.current;
-    const panel = tooltipRef.current;
-    const segment = segmentRefs.current[hoveredStage ?? activeStage];
-    if (!wrapper || !panel || !segment) return;
-    const observer = new ResizeObserver(updateTooltipPosition);
-    observer.observe(wrapper);
-    observer.observe(panel);
-    observer.observe(segment);
-    window.addEventListener("resize", updateTooltipPosition);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateTooltipPosition);
-    };
-  }, [activeStage, hoveredStage, updateTooltipPosition]);
-
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (reduceMotion || event.pointerType === "touch") return;
     pendingPointer.current.x = event.clientX;
@@ -343,15 +212,19 @@ export function IncidentCore() {
 
   const replaySequence = () => {
     replayRef.current?.kill();
+    if (reduceMotion) {
+      setActiveStage(stages.length - 1);
+      return;
+    }
     const sequence = gsap.timeline();
     replayRef.current = sequence;
     stages.forEach((_, index) => {
       const segment = segmentRefs.current[index];
       if (!segment) return;
-      const position = index * 0.48;
+      const position = index * 0.68;
       sequence.call(() => setActiveStage(index), [], position);
-      sequence.to(segment, { opacity: 0.72, duration: 0.12 }, position);
-      sequence.to(segment, { opacity: 1, duration: 0.2 }, position + 0.12);
+      sequence.to(segment, { opacity: 0.72, duration: 0.18 }, position);
+      sequence.to(segment, { opacity: 1, duration: 0.32 }, position + 0.18);
     });
   };
 
@@ -422,8 +295,8 @@ export function IncidentCore() {
                     }}
                   />
                   <text
-                    x={svgNumber(stage.label.x)}
-                    y={svgNumber(stage.label.y + 3)}
+                    transform={`translate(${svgNumber(stage.label.x)} ${svgNumber(stage.label.y)}) rotate(${stage.labelAngle})`}
+                    dominantBaseline="central"
                     textAnchor="middle"
                   >
                     {stage.name}
@@ -487,6 +360,8 @@ export function IncidentCore() {
           className="core-depth depth-front"
           style={{ x: reduceMotion ? 0 : shiftX, y: reduceMotion ? 0 : shiftY }}
         />
+      </motion.div>
+      <div className="core-metadata">
         <div className="core-annotation annotation-top">
           <span>
             <i className="core-health" /> SYSTEM STATE
@@ -501,19 +376,11 @@ export function IncidentCore() {
           <span>UTC+07</span>
           <strong>14:32:11</strong>
         </div>
-      </motion.div>
-      <motion.div
-        ref={tooltipRef}
+      </div>
+      <div
         id="incident-stage-tooltip"
         className="core-stage-tooltip"
-        role="tooltip"
         aria-live="polite"
-        initial={false}
-        style={
-          tooltipMeasured
-            ? { left: 0, top: 0, x: tooltipX, y: tooltipY }
-            : { left: "50%", top: "50%", x: "-50%", y: "-50%" }
-        }
       >
         <span className="core-tooltip-index">
           {stages[selectedStage].code}
@@ -526,14 +393,14 @@ export function IncidentCore() {
             initial={reduceMotion ? false : { opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: reduceMotion ? 0 : 0.22 }}
           >
             <strong>{stages[selectedStage].name}</strong>
             <p>{stages[selectedStage].detail}</p>
             <span className="stage-metric">{stages[selectedStage].metric}</span>
           </motion.div>
         </AnimatePresence>
-      </motion.div>
+      </div>
       <div className="core-controls">
         <span className="core-control-note">
           <CircleDot size={12} /> SELECT A SEGMENT

@@ -39,8 +39,8 @@ export function ApprovalSection() {
     if (status !== "approved" && status !== "executing") return;
     const timer =
       status === "approved"
-        ? window.setTimeout(() => setStatus("executing"), 460)
-        : window.setTimeout(() => setStatus("complete"), 1060);
+        ? window.setTimeout(() => setStatus("executing"), 620)
+        : window.setTimeout(() => setStatus("complete"), 1250);
     return () => window.clearTimeout(timer);
   }, [status]);
 
@@ -194,7 +194,7 @@ export function ApprovalSection() {
                   initial={reduceMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
                   animate={{ clipPath: "inset(0 0% 0 0)" }}
                   exit={reduceMotion ? undefined : { clipPath: "inset(0 0 0 100%)" }}
-                  transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.38 }}
                 >
                   <span>
                     {isRejected ? (

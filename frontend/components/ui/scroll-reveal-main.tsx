@@ -33,7 +33,7 @@ const REVEALS = {
   },
 } satisfies Record<string, { duration: number; keyframes: Keyframe[] }>;
 
-function observeReveals(root: HTMLElement) {
+function observeReveals(root: HTMLElement, durationScale: number) {
   const targets = new Map<Element, Animation | null>();
 
   function clear(target: Element) {
@@ -63,7 +63,7 @@ function observeReveals(root: HTMLElement) {
           }
         }
         const animation = target.animate(reveal.keyframes, {
-          duration: reveal.duration,
+          duration: Math.round(reveal.duration * durationScale),
           easing: EASING,
           delay,
           fill: "backwards",
@@ -128,7 +128,15 @@ function observeReveals(root: HTMLElement) {
   };
 }
 
-export function ScrollRevealMain({ children, className }: { children: ReactNode; className?: string }) {
+export function ScrollRevealMain({
+  children,
+  className,
+  pace = "normal",
+}: {
+  children: ReactNode;
+  className?: string;
+  pace?: "normal" | "relaxed";
+}) {
   const root = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotionPreference();
 
@@ -142,8 +150,8 @@ export function ScrollRevealMain({ children, className }: { children: ReactNode;
       typeof main.animate !== "function"
     ) return;
 
-    return observeReveals(main);
-  }, [reduceMotion]);
+    return observeReveals(main, pace === "relaxed" ? 1.25 : 1);
+  }, [pace, reduceMotion]);
 
   return (
     <main ref={root} className={className} data-scroll-scope>
