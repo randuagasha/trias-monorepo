@@ -28,6 +28,7 @@ import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
 import { formatTimestamp } from "@/lib/incident-ui";
 import { PricingCheckPanel } from "./pricing-check";
 import { DraftPrEditor } from "./draft-pr-editor";
+import { draftTarget } from "./draft-review";
 import type {
   ApprovalActionError,
   ApprovalActionsConfig,
@@ -43,6 +44,13 @@ interface HitlActionGateProps {
   userRole: UserRole;
   onReload: () => void;
 }
+
+const ACTIONS = [
+  { key: "createGithubIssue", label: "GitHub Issue", icon: GitBranch },
+  { key: "updateStatusPage", label: "Status publik", icon: Globe },
+  { key: "sendClientEmail", label: "Email klien", icon: Mail },
+  { key: "createDraftPr", label: "Draft PR & Test", icon: GitPullRequest },
+] as const;
 
 const APPROVAL_STATUS_STYLE: Record<ApprovalStatus, string> = {
   PENDING: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
@@ -105,15 +113,11 @@ function HitlWorkspaceInner({
   const [clientEmailDraft, setClientEmailDraft] = useState(approval.clientEmailDraft);
   const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
   const createDraftPr = Boolean(prDraft && actionsConfig.createDraftPr);
-  const hasSelectedAction = Boolean(
-    actionsConfig.createGithubIssue ||
-    actionsConfig.updateStatusPage ||
-    actionsConfig.sendClientEmail ||
-    createDraftPr,
-  );
-  const [activeDraft, setActiveDraft] = useState(
-    approval.externalRefs?.githubPrNumber && prDraft?.targetFilePath === "src/services/pricing.ts" ? 3 : 0,
-  );
+  const selected = { ...actionsConfig, createDraftPr };
+  const selectedCount = ACTIONS.filter(({ key }) => selected[key]).length;
+  const hasSelectedAction = selectedCount > 0;
+  const target = prDraft && draftTarget(incident, prDraft.targetFilePath);
+  const [activeDraft, setActiveDraft] = useState(prDraft ? 3 : 0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
   const [isApproving, setIsApproving] = useState(false);
@@ -200,7 +204,7 @@ function HitlWorkspaceInner({
     try {
       const response = await api.api.approvals({ id: approval.id }).approve.post(
         {
-          actionsConfig: { ...actionsConfig, createDraftPr },
+          actionsConfig: selected,
           ...(createDraftPr && prDraft ? { prDraft } : {}),
           githubIssueTitle: githubIssueTitle.trim() || undefined,
           githubIssueBody: githubIssueBody.trim() || undefined,
@@ -321,7 +325,7 @@ function HitlWorkspaceInner({
         <div className="flex items-center gap-2.5">
           <ShieldCheck size={18} strokeWidth={2.2} aria-hidden="true" />
           <div>
-            <h2 id="case-decision-title" className="case-section-title">
+            <h2 id="case-decision-title" tabIndex={-1} className="case-section-title">
               Persetujuan tindakan
             </h2>
             <span className="font-mono text-[10px] font-semibold">
@@ -333,7 +337,7 @@ function HitlWorkspaceInner({
         <span
           className={`rounded-none border border-[var(--color-charcoal)] px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-[0.1em] ${APPROVAL_STATUS_STYLE[approval.status]}`}
         >
-          APPROVAL: {approval.status}
+          {approval.status}
         </span>
       </div>
 
@@ -368,82 +372,33 @@ function HitlWorkspaceInner({
       )}
 
       <div className="case-decision-sections">
-        {hasFixPromptData && (
-          <div className="case-decision-findings">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
-                <Sparkles size={11} aria-hidden="true" />
-                <span>Coding Agent Fix Prompt</span>
-              </span>
-              <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
-                READ-ONLY
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopyFixPrompt}
-                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none ${
-                  promptCopied
-                    ? "bg-[var(--color-sage)]"
-                    : "bg-[var(--color-white)] hover:bg-[var(--color-sage)]"
-                }`}
-              >
-                {promptCopied ? (
-                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                ) : (
-                  <Copy size={12} aria-hidden="true" />
-                )}
-                <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPromptPreviewOpen((prev) => !prev)}
-                aria-expanded={promptPreviewOpen}
-                className={
-                  "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none " +
-                  "border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 " +
-                  "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
-                  "hover:bg-[var(--color-powder-blue)]"
-                }
-              >
-                {promptPreviewOpen ? (
-                  <EyeOff size={12} aria-hidden="true" />
-                ) : (
-                  <Eye size={12} aria-hidden="true" />
-                )}
-                <span>{promptPreviewOpen ? "Hide preview" : "Show preview"}</span>
-              </button>
-            </div>
-
-            {promptCopyError && (
-              <p
-                role="alert"
-                className={
-                  "mt-2 mb-0 flex items-start gap-1.5 rounded-none border " +
-                  "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 " +
-                  "py-1.5 font-mono text-[10px] font-semibold"
-                }
-              >
-                <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{promptCopyError}</span>
-              </p>
+        {prDraft && target && (
+          <div className="draft-target">
+            {target.mismatch && (
+              <div role="alert" className="draft-warning">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <div>
+                  <strong>Target file berbeda</strong>
+                  <p>
+                    {target.traceMismatch
+                      ? "Draf mengubah file yang berbeda dari lokasi error pada stack trace."
+                      : "Target draf berbeda dari file yang diperiksa saat investigasi."}
+                    {isPending && " Periksa alasannya sebelum menyetujui PR."}
+                  </p>
+                </div>
+              </div>
             )}
-
-            {promptPreviewOpen && (
-              <pre
-                className={
-                  "min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto " +
-                  "whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] " +
-                  "bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed " +
-                  "text-[var(--color-charcoal)]"
-                }
-              >
-                <code>{fixPromptText}</code>
-              </pre>
-            )}
+            <dl>
+              <div><dt>Layanan</dt><dd>{incident.service?.name ?? "Belum dipetakan"}</dd></div>
+              <div>
+                <dt>Stack trace</dt>
+                <dd><code>{target.path ?? "Lokasi tidak tersedia"}{target.line && `:${target.line}`}</code></dd>
+              </div>
+              {target.evidenceMismatch && (
+                <div><dt>Investigasi</dt><dd><code>{incident.githubEvidence?.matchedFile}</code></dd></div>
+              )}
+              <div><dt>Target PR</dt><dd><code>{prDraft.targetFilePath}</code></dd></div>
+            </dl>
           </div>
         )}
         <div className="case-decision-drafts">
@@ -454,110 +409,17 @@ function HitlWorkspaceInner({
               "font-extrabold uppercase tracking-[0.12em]"
             }
           >
-            <h3>Draf tindakan eksternal</h3>
-            <span>{canEdit ? "EDITABLE" : "READ-ONLY"}</span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <label
-              className={`flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${
-                actionsConfig.createGithubIssue
-                  ? "bg-[var(--color-sage)]"
-                  : "bg-[var(--color-paper)]"
-              } ${canEdit ? "cursor-pointer" : "opacity-80"}`}
-            >
-              <input
-                type="checkbox"
-                checked={actionsConfig.createGithubIssue}
-                disabled={!canEdit || isBusy}
-                onChange={(e) =>
-                  setActionsConfig((prev) => ({
-                    ...prev,
-                    createGithubIssue: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-[var(--color-charcoal)]"
-              />
-              <GitBranch size={12} aria-hidden="true" />
-              <span>GitHub Issue</span>
-            </label>
-
-            <label
-              className={`flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${
-                actionsConfig.updateStatusPage
-                  ? "bg-[var(--color-sage)]"
-                  : "bg-[var(--color-paper)]"
-              } ${canEdit ? "cursor-pointer" : "opacity-80"}`}
-            >
-              <input
-                type="checkbox"
-                checked={actionsConfig.updateStatusPage}
-                disabled={!canEdit || isBusy}
-                onChange={(e) =>
-                  setActionsConfig((prev) => ({
-                    ...prev,
-                    updateStatusPage: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-[var(--color-charcoal)]"
-              />
-              <Globe size={12} aria-hidden="true" />
-              <span>Status Page</span>
-            </label>
-
-            <label
-              className={`flex items-center gap-2 rounded-none border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${
-                actionsConfig.sendClientEmail
-                  ? "bg-[var(--color-sage)]"
-                  : "bg-[var(--color-paper)]"
-              } ${canEdit ? "cursor-pointer" : "opacity-80"}`}
-            >
-              <input
-                type="checkbox"
-                checked={actionsConfig.sendClientEmail}
-                disabled={!canEdit || isBusy}
-                onChange={(e) =>
-                  setActionsConfig((prev) => ({
-                    ...prev,
-                    sendClientEmail: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-[var(--color-charcoal)]"
-              />
-              <Mail size={12} aria-hidden="true" />
-              <span>Client Email</span>
-            </label>
-
-            <label
-              className={`flex min-w-0 items-start gap-2 border border-[var(--color-charcoal)] p-2.5 font-mono text-[10px] font-bold uppercase ${createDraftPr ? "bg-[var(--color-sage)]" : "bg-[var(--color-paper)]"}`}
-            >
-              <input
-                type="checkbox"
-                checked={createDraftPr}
-                disabled={!prDraft || !canEdit || isBusy}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setActionsConfig((current) => ({ ...current, createDraftPr: checked }));
-                }}
-                className="h-4 w-4 shrink-0 accent-[var(--color-charcoal)]"
-              />
-              <GitPullRequest size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>
-                Create Draft PR &amp; Regression Test
-                <span className="block text-[var(--color-muted-on-light)]">
-                  Draft PR · No auto-merge
-                </span>
-              </span>
-            </label>
+            <h3>Tinjau draf</h3>
+            <span>{canEdit ? "Bisa diedit" : "Hanya baca"}</span>
           </div>
 
           <div
             className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30"
             role="tablist"
-            aria-label="Action drafts"
+            aria-label="Tinjau draf tindakan"
           >
-            {["GitHub Issue", "Status Page", "Client Email", "Draft PR & Test"].map(
-              (label, index, tabs) => (
+            {ACTIONS.map(
+              ({ label }, index, tabs) => (
                 <button
                   key={label}
                   type="button"
@@ -614,7 +476,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-gh-title"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Issue title
+                Judul issue
               </label>
               <input
                 id="hitl-gh-title"
@@ -635,7 +497,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-gh-body"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Issue body (Markdown)
+                Deskripsi issue (Markdown)
               </label>
               <textarea
                 id="hitl-gh-body"
@@ -662,7 +524,7 @@ function HitlWorkspaceInner({
               htmlFor="hitl-status-draft"
               className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
             >
-              Public status update
+              Pembaruan status publik
             </label>
             <textarea
               id="hitl-status-draft"
@@ -690,7 +552,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-email-draft"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Client email draft
+                Draf email klien
               </label>
               <textarea
                 id="hitl-email-draft"
@@ -711,7 +573,7 @@ function HitlWorkspaceInner({
                 htmlFor="hitl-email-recipient"
                 className="mb-1 block font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
               >
-                Recipient email (optional)
+                Email penerima (opsional)
               </label>
               <input
                 id="hitl-email-recipient"
@@ -747,13 +609,18 @@ function HitlWorkspaceInner({
               )}
             {prDraft ? (
               <DraftPrEditor
+                approvalId={approval.id}
                 draft={prDraft}
+                traceError={target?.line && !target.mismatch ? {
+                  line: Number(target.line),
+                  message: incident.stackTrace?.trim().split("\n", 1)[0] || incident.title,
+                } : null}
                 readOnly={!canEdit || isBusy}
                 onChange={setPrDraft}
               />
             ) : (
               <p className="text-sm text-[var(--color-muted-on-light)]">
-                No draft PR or regression test is available for this investigation.
+                Investigasi ini tidak menghasilkan Draft PR atau tes regresi.
               </p>
             )}
           </div>
@@ -767,32 +634,62 @@ function HitlWorkspaceInner({
                 "font-extrabold uppercase tracking-[0.12em]"
               }
             >
-              <h3>Otorisasi</h3>
+              <h3>{canEdit ? "Pilih tindakan" : "Tindakan"}</h3>
               <span>{userRole}</span>
             </div>
 
-            {!isTechLead && (
+            <div className="draft-options">
+              {ACTIONS.map(({ key, label, icon: Icon }) => (
+                <label key={key}>
+                  <input
+                    type="checkbox"
+                    checked={selected[key]}
+                    disabled={!canEdit || isBusy || (key === "createDraftPr" && !prDraft)}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setActionsConfig((current) => ({ ...current, [key]: checked }));
+                    }}
+                  />
+                  <Icon size={14} aria-hidden="true" />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            {!isTechLead && isPending && (
               <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 font-mono text-[11px] leading-relaxed">
                 <div className="mb-1 flex items-center gap-1.5 font-bold uppercase">
                   <Lock size={13} aria-hidden="true" />
-                  <span>Tech Lead approval required</span>
+                  <span>Menunggu keputusan Tech Lead</span>
                 </div>
                 <p className="m-0 text-[var(--color-muted-on-light)]">
-                  You are signed in as <strong>DEVELOPER</strong>. You can review the evidence
-                  and drafts. Decisions require <strong>TECH_LEAD</strong>.
+                  Sebagai Developer, Anda dapat meninjau bukti dan draf tindakan.
                 </p>
               </div>
             )}
 
             {isPending && (
               <div className="flex flex-col gap-2.5">
+                {hasSelectedAction && (
+                  <p className="text-sm">
+                    <strong>{selectedCount} tindakan dipilih.</strong>
+                    {createDraftPr && " PR tidak akan otomatis di-merge."}
+                  </p>
+                )}
+                {createDraftPr && target?.mismatch && (
+                  <p className="draft-warning" role="status">
+                    <AlertTriangle size={17} aria-hidden="true" />
+                    Target file berbeda. Pastikan perubahan pada {prDraft?.targetFilePath} relevan,
+                    atau batalkan pilihan Draft PR.
+                  </p>
+                )}
                 <button
                   type="button"
                   disabled={!isTechLead || isBusy || !hasSelectedAction}
                   onClick={handleApprove}
                   className="case-button case-button-primary min-h-11 w-full justify-between"
                 >
-                  <span>{isApproving ? "Executing actions…" : "Approve and execute"}</span>
+                  <span>{isApproving ? "Menjalankan tindakan…" : "Setujui dan jalankan"}</span>
                   {isApproving ? (
                     <Loader2 size={15} className="animate-spin" aria-hidden="true" />
                   ) : isTechLead ? (
@@ -804,7 +701,7 @@ function HitlWorkspaceInner({
 
                 {isTechLead && !hasSelectedAction && (
                   <p role="status" className="text-xs text-[var(--color-muted-on-light)]">
-                    Select at least one remediation action to approve.
+                    Pilih minimal satu tindakan untuk disetujui.
                   </p>
                 )}
 
@@ -821,7 +718,7 @@ function HitlWorkspaceInner({
                     "disabled:shadow-none"
                   }
                 >
-                  <span>Reject actions</span>
+                  <span>Tolak tindakan</span>
                   {isTechLead ? (
                     <XCircle size={14} aria-hidden="true" />
                   ) : (
@@ -839,7 +736,7 @@ function HitlWorkspaceInner({
                       htmlFor="hitl-reject-reason"
                       className="font-mono text-[9px] font-bold uppercase tracking-[0.1em]"
                     >
-                      Rejection reason (at least 3 characters)
+                      Alasan penolakan (minimal 3 karakter)
                     </label>
                     <textarea
                       id="hitl-reject-reason"
@@ -847,7 +744,7 @@ function HitlWorkspaceInner({
                       value={rejectionReason}
                       disabled={isRejecting}
                       onChange={(e) => setRejectionReason(e.target.value)}
-                      placeholder="Explain what the team should verify before resubmitting."
+                      placeholder="Jelaskan hal yang perlu diperiksa kembali."
                       className="w-full rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-2 text-xs outline-none"
                     />
                     <div className="flex items-center gap-2">
@@ -865,7 +762,7 @@ function HitlWorkspaceInner({
                         {isRejecting && (
                           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
                         )}
-                        <span>{isRejecting ? "Rejecting…" : "Confirm rejection"}</span>
+                        <span>{isRejecting ? "Menolak…" : "Konfirmasi penolakan"}</span>
                       </button>
                       <button
                         type="button"
@@ -877,7 +774,7 @@ function HitlWorkspaceInner({
                           "text-[10px] font-bold uppercase"
                         }
                       >
-                        Cancel
+                        Batal
                       </button>
                     </div>
                   </form>
@@ -993,6 +890,84 @@ function HitlWorkspaceInner({
             )}
           </div>
         </div>
+        {hasFixPromptData && (
+          <div className="case-decision-findings">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-extrabold uppercase tracking-[0.1em]">
+                <Sparkles size={11} aria-hidden="true" />
+                <span>Coding Agent Fix Prompt</span>
+              </span>
+              <span className="font-mono text-[9px] font-semibold uppercase text-[var(--color-muted-on-light)]">
+                READ-ONLY
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyFixPrompt}
+                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none border border-[var(--color-charcoal)] px-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] transition-colors duration-120 ease-out motion-reduce:transition-none ${
+                  promptCopied
+                    ? "bg-[var(--color-sage)]"
+                    : "bg-[var(--color-white)] hover:bg-[var(--color-sage)]"
+                }`}
+              >
+                {promptCopied ? (
+                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <Copy size={12} aria-hidden="true" />
+                )}
+                <span>{promptCopied ? "Copied" : "Copy Fix Prompt"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPromptPreviewOpen((prev) => !prev)}
+                aria-expanded={promptPreviewOpen}
+                className={
+                  "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-none " +
+                  "border border-[var(--color-charcoal)] bg-[var(--color-white)] px-2.5 " +
+                  "font-mono text-[10px] font-bold uppercase tracking-[0.08em] " +
+                  "hover:bg-[var(--color-powder-blue)]"
+                }
+              >
+                {promptPreviewOpen ? (
+                  <EyeOff size={12} aria-hidden="true" />
+                ) : (
+                  <Eye size={12} aria-hidden="true" />
+                )}
+                <span>{promptPreviewOpen ? "Hide preview" : "Show preview"}</span>
+              </button>
+            </div>
+
+            {promptCopyError && (
+              <p
+                role="alert"
+                className={
+                  "mt-2 mb-0 flex items-start gap-1.5 rounded-none border " +
+                  "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-2.5 " +
+                  "py-1.5 font-mono text-[10px] font-semibold"
+                }
+              >
+                <AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{promptCopyError}</span>
+              </p>
+            )}
+
+            {promptPreviewOpen && (
+              <pre
+                className={
+                  "min-w-0 max-w-full mt-2.5 mb-0 max-h-72 overflow-x-auto overflow-y-auto " +
+                  "whitespace-pre-wrap rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-white)] p-3 font-mono text-[11px] leading-relaxed " +
+                  "text-[var(--color-charcoal)]"
+                }
+              >
+                <code>{fixPromptText}</code>
+              </pre>
+            )}
+          </div>
+        )}
       </div>
 
       {historyApprovals.length > 0 && (

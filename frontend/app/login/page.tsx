@@ -7,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginView />;
+  return (
+    <div className="account-page">
+      <LoginView />
+    </div>
+  );
 }

@@ -1,10 +1,10 @@
 .landing-page {
-  --color-acid: var(--color-sage);
+  --color-acid: var(--color-sage-active);
   --color-ivory: var(--color-paper);
   --color-cobalt: var(--color-powder-blue);
   --color-signal: var(--color-dusty-rose);
-  --color-ink: var(--color-charcoal);
-  --color-muted: #58615a;
+  --color-ink: #203b32;
+  --color-muted: var(--color-muted-on-light);
   --color-primary: var(--color-cobalt);
   --color-accent: var(--color-acid);
   --color-danger: var(--color-signal);
@@ -24,8 +24,8 @@
   --sans: var(--font-plex-sans), sans-serif;
   --display: var(--font-plex-display), var(--sans);
   --mono: var(--font-plex-mono), monospace;
-  --action: var(--color-charcoal);
-  --action-hover: color-mix(in srgb, var(--action) 86%, var(--color-paper));
+  --action: var(--color-forest);
+  --action-hover: #346e58;
   --info-ink: #344753;
   --warning-ink: #512c25;
   --light-muted: color-mix(in srgb, var(--color-paper) 76%, var(--color-charcoal));
@@ -160,6 +160,7 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .nav-cta {
+  border-radius: var(--radius-control);
   padding: 11px 13px;
   border: 1px solid rgba(240,237,228,.38);
   color: var(--ivory);
@@ -297,15 +298,16 @@ html:has(> body > .landing-page) {
   justify-content: center;
   gap: 22px;
   padding: 0 16px;
-  background: var(--orange);
-  color: var(--black);
-  font: 600 13px var(--sans);
+  border-radius: var(--radius-control);
+  background: var(--color-forest);
+  color: white;
+  font: 600 14px var(--sans);
   letter-spacing: .04em;
   transition: background .18s,transform .18s;
 }
 
 :where(.landing-page) .button-primary:hover {
-  background: #ff7958;
+  background: #346e58;
   transform: translateY(-2px);
 }
 

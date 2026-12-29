@@ -12,6 +12,7 @@ import { requireSession, requireTechLead } from "../auth/guard";
 import {
   approveAndExecuteRequest,
   listApprovals,
+  readDraftBase,
   readPricingCheck,
   rejectApprovalRequest,
 } from "./service";
@@ -42,6 +43,24 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
     const items = await listApprovals();
     return { items };
   })
+  .get("/:id/draft-base", async ({ params, request, status, set }) => {
+    set.headers["Cache-Control"] = "private, no-store";
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    if (!isValidUuid(params.id)) return status(400, { error: "ID persetujuan tidak valid." });
+    const limit = checkRateLimit("approvals:draft-base", request);
+    if (!limit.allowed) {
+      set.headers["Retry-After"] = String(limit.retryAfterSeconds);
+      return status(429, { error: "Terlalu banyak permintaan. Coba lagi nanti." });
+    }
+    try {
+      const base = await readDraftBase(params.id);
+      if (!base) return status(404, { error: "Versi asli file saat investigasi tidak tersedia." });
+      return { base };
+    } catch {
+      return status(502, { error: "Gagal memuat file asli untuk perbandingan. Coba lagi." });
+    }
+  }, { params: t.Object({ id: t.String() }) })
   .get("/:id/pricing-check", async ({ params, request, status, set }) => {
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });

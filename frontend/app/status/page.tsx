@@ -76,9 +76,7 @@ export default function PublicStatusPage() {
   return (
     <div
       className={
-        "flex min-h-svh flex-col bg-[var(--color-paper)] " +
-        "bg-[linear-gradient(rgba(52,58,54,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(52,58,54,0.04)_1px,transparent_1px)] " +
-        "bg-[size:48px_48px] text-[var(--color-charcoal)]"
+        "public-status flex min-h-svh flex-col bg-[var(--color-paper)] text-[var(--color-charcoal)]"
       }
     >
       <header className="border-b border-[var(--color-charcoal)] bg-[var(--color-paper)]">

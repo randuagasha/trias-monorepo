@@ -391,6 +391,21 @@ export async function fetchSandboxPullRequestStatus(
   }
 }
 
+// Step 4 records a blob SHA. Reading the current branch would change the review baseline.
+export async function fetchDraftBase(repository: string, sha: string) {
+  const { token, sandboxOwner: owner, sandboxRepo: repo } = getGitHubConfig();
+  if (`${owner}/${repo}`.toLowerCase() !== repository.toLowerCase() || !/^[0-9a-f]{40}$/i.test(sha)) {
+    return null;
+  }
+  const { data } = await createOctokit(token).git.getBlob({
+    owner, repo, file_sha: sha, request: { signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS) },
+  });
+  if (data.sha !== sha || data.encoding !== "base64" || data.size === null || data.size > MAX_SOURCE_FILE_BYTES) return null;
+  const bytes = Buffer.from(data.content, "base64");
+  if (bytes.length !== data.size || bytes.includes(0)) return null;
+  return { sha, content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) };
+}
+
 export async function fetchRepoFileContent(filePath: string): Promise<RepoFileSnapshot | null> {
   if (!isSafeRepoPath(filePath)) return null;
 

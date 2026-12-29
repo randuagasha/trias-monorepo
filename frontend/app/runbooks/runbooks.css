@@ -5,10 +5,10 @@
 .playbooks {
   --playbook-ink: var(--color-charcoal);
   --playbook-muted: var(--color-muted-on-light);
-  --playbook-rule: color-mix(in srgb, var(--playbook-ink) 24%, transparent);
-  --playbook-strong-rule: color-mix(in srgb, var(--playbook-ink) 58%, transparent);
-  --playbook-sheet: color-mix(in srgb, var(--color-paper) 74%, var(--color-white));
-  --playbook-sage: color-mix(in srgb, var(--color-sage) 58%, var(--color-paper));
+  --playbook-rule: var(--color-rule);
+  --playbook-strong-rule: var(--color-control);
+  --playbook-sheet: var(--color-white);
+  --playbook-sage: var(--color-sage);
   --playbook-mono: var(--workspace-nav-mono), monospace;
   --playbook-heading: var(--playbook-display), sans-serif;
   container: playbooks / inline-size;
@@ -29,13 +29,16 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  border-top: 2px solid var(--playbook-ink);
-  padding-block-start: 14px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  padding: clamp(16px, 2cqi, 24px);
 }
 
 .playbook-header h1 {
+  color: var(--color-forest);
   margin-top: 4px;
-  font: 700 clamp(40px, 6.3cqi, 78px)/.92 var(--playbook-heading);
+  font: 700 clamp(34px, 5cqi, 52px)/1.05 var(--playbook-heading);
   letter-spacing: -.04em;
 }
 
@@ -47,10 +50,11 @@
 
 .playbook-section-label, .playbook-entry-id, .playbook-result-count, .playbook-entry time {
   color: var(--playbook-muted);
-  font: 600 11px/1.45 var(--playbook-mono);
+  font: 600 12px/1.45 var(--playbook-mono);
 }
 
 .playbook-button {
+  border-radius: var(--radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -243,7 +247,7 @@
 
 .playbook-facts dt {
   color: var(--playbook-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .playbook-facts dd {
@@ -255,7 +259,7 @@
 
 .playbook-facts code {
   display: block;
-  font: 500 11px/1.45 var(--playbook-mono);
+  font: 500 12px/1.45 var(--playbook-mono);
 }
 
 .playbook-facts a, .playbook-jump {
@@ -308,7 +312,7 @@
 
 .playbook-resolution {
   padding-block: 17px 22px;
-  border-top: 2px solid var(--playbook-ink);
+  border-top: 1px solid var(--color-rule);
   background: var(--playbook-sage);
 }
 

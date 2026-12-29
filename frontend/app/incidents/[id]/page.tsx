@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { HitlActionGate } from "@/components/incidents/hitl-action-gate";
 import { IncidentHeader } from "@/components/incidents/incident-header";
+import { IncidentNextStep } from "@/components/incidents/incident-next-step";
 import { GithubEvidence, RelatedRunbooks } from "@/components/incidents/evidence-panels";
 import { LiveAgentTrace } from "@/components/incidents/live-agent-trace";
 import { PostmortemCard } from "@/components/incidents/postmortem-card";
@@ -37,6 +38,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
   const { user, demoResetVersion } = useWorkspaceAuth();
 
   const [incident, setIncident] = useState<IncidentDetail | null>(null);
+  const [controls, setControls] = useState<HTMLDivElement | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<{
     statusCode?: number;
@@ -225,7 +227,9 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         incident={incident}
         liveEscalation={liveEscalation}
         onReload={triggerReload}
-      />
+      >
+        <IncidentNextStep incident={incident} role={user.role} setControls={setControls} />
+      </IncidentHeader>
 
       {resolvedNotice && (
         <div
@@ -314,9 +318,10 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         )}
       </section>
 
-      <div className="case-workspace">
+      <div className="case-workspace" data-status={incident.status}>
         <div className="case-workspace-column">
           <LiveAgentTrace
+            controls={controls}
             incident={incident}
             onLiveEscalation={setLiveEscalation}
             onInvestigationStart={handleInvestigationStart}
@@ -351,9 +356,6 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
           {postmortem && <PostmortemCard postmortem={postmortem} />}
         </div>
         <div className="case-workspace-column">
-          {hasApprovals && (
-            <HitlActionGate incident={incident} userRole={user.role} onReload={triggerReload} />
-          )}
           {incident.status === "MITIGATED" ? (
             <ResolvePanel
               incident={incident}
@@ -378,6 +380,9 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
                 <RecoveryDetails recovery={incident.recoveryCheck} />
               </section>
             )
+          )}
+          {hasApprovals && (
+            <HitlActionGate incident={incident} userRole={user.role} onReload={triggerReload} />
           )}
         </div>
       </div>

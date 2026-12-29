@@ -18,17 +18,17 @@ export type EscalationSource =
   | "MANUAL_ESCALATION";
 
 export const SEVERITY_BADGE_CLASS: Record<IncidentSeverity, string> = {
-  P0: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
-  P1: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
+  P0: "bg-[var(--color-dusty-rose)] text-[var(--color-error-text)]",
+  P1: "bg-[var(--color-amber)] text-[var(--color-warning-text)]",
   P2: "bg-[var(--color-soft-gray)] text-[var(--color-charcoal)]",
   P3: "bg-[var(--color-paper)] text-[var(--color-charcoal)]",
 };
 
 export const STATUS_BADGE_CLASS: Record<IncidentStatus, string> = {
-  OPEN: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
-  INVESTIGATING: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
-  WAITING_APPROVAL: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
-  EXECUTING: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
+  OPEN: "bg-[var(--color-dusty-rose)] text-[var(--color-error-text)]",
+  INVESTIGATING: "bg-[var(--color-powder-blue)] text-[var(--color-info-text)]",
+  WAITING_APPROVAL: "bg-[var(--color-amber)] text-[var(--color-warning-text)]",
+  EXECUTING: "bg-[var(--color-powder-blue)] text-[var(--color-info-text)]",
   MITIGATED: "bg-[var(--color-sage)] text-[var(--color-charcoal)]",
   RESOLVED: "bg-[var(--color-sage)] text-[var(--color-charcoal)]",
   REJECTED: "bg-[var(--color-soft-gray)] text-[var(--color-charcoal)]",
@@ -36,8 +36,8 @@ export const STATUS_BADGE_CLASS: Record<IncidentStatus, string> = {
 
 export const SLA_BADGE_CLASS: Record<SlaState, string> = {
   ON_TRACK: "bg-[var(--color-sage)] text-[var(--color-charcoal)]",
-  AT_RISK: "bg-[var(--color-powder-blue)] text-[var(--color-charcoal)]",
-  BREACHED: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
+  AT_RISK: "bg-[var(--color-amber)] text-[var(--color-warning-text)]",
+  BREACHED: "bg-[var(--color-dusty-rose)] text-[var(--color-error-text)]",
   MET: "bg-[var(--color-soft-gray)] text-[var(--color-charcoal)]",
 };
 

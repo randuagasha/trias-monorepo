@@ -6,8 +6,8 @@
   --rail-tooltip: none;
   --rail-context-side: 0px;
   --rail-context-top: calc(100% + 5px);
-  --rail-rule: color-mix(in srgb, var(--color-charcoal) 23%, transparent);
-  --rail-surface: color-mix(in srgb, var(--color-paper) 84%, var(--color-white));
+  --rail-rule: var(--color-rule);
+  --rail-surface: var(--color-sidebar);
   --rail-hover: color-mix(in srgb, var(--color-sage) 42%, var(--color-paper));
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
@@ -128,7 +128,7 @@ aside.workspace-rail .workspace-rail-brand {
 .workspace-rail-heading,
 .workspace-rail-context-panel > span {
   color: var(--color-muted-on-light);
-  font: 500 11px/1.35 var(--workspace-nav-mono), monospace;
+  font: 500 12px/1.4 var(--workspace-nav-mono), monospace;
   letter-spacing: .025em;
 }
 
@@ -247,7 +247,8 @@ aside.workspace-rail .workspace-rail-context {
 .workspace-rail-item {
   display: flex;
   width: 100%;
-  min-height: 43px;
+  min-height: 44px;
+  border-radius: var(--radius-control);
   align-items: center;
   gap: 10px;
   padding-inline: 17px 8px;
@@ -265,9 +266,10 @@ aside.workspace-rail .workspace-rail-context {
 }
 
 .workspace-rail-item[aria-current="page"] {
-  border-inline-start: 2px solid var(--color-charcoal);
-  padding-inline-start: 16px;
-  background: var(--color-sage);
+  border-inline-start: 3px solid var(--color-primary);
+  padding-inline-start: 15px;
+  color: var(--color-forest);
+  background: var(--color-sage-active);
   font-weight: 600;
 }
 

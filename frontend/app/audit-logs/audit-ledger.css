@@ -5,10 +5,10 @@
 .audit-ledger {
   --ledger-ink: var(--color-charcoal);
   --ledger-muted: var(--color-muted-on-light);
-  --ledger-rule: color-mix(in srgb, var(--ledger-ink) 25%, transparent);
+  --ledger-rule: var(--color-rule);
   --ledger-strong: color-mix(in srgb, var(--ledger-ink) 60%, transparent);
-  --ledger-sheet: color-mix(in srgb, var(--color-paper) 76%, var(--color-white));
-  --ledger-sage: color-mix(in srgb, var(--color-sage) 60%, var(--color-paper));
+  --ledger-sheet: var(--color-white);
+  --ledger-sage: var(--color-sage);
   --ledger-mono: var(--workspace-nav-mono), monospace;
   --ledger-heading: var(--ledger-display), sans-serif;
   container: ledger / inline-size;
@@ -25,7 +25,7 @@
 
 .ledger-label, .ledger-columns, .ledger-list-heading p {
   color: var(--ledger-muted);
-  font: 600 11px/1.4 var(--ledger-mono);
+  font: 600 12px/1.4 var(--ledger-mono);
 }
 
 .ledger-header {
@@ -34,13 +34,16 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding-top: 13px;
-  border-top: 2px solid var(--ledger-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  padding: clamp(16px, 2cqi, 24px);
 }
 
 .ledger-header h1 {
+  color: var(--color-forest);
   margin-top: 5px;
-  font: 700 clamp(39px, 5.95cqi, 74px)/.92 var(--ledger-heading);
+  font: 700 clamp(34px, 5cqi, 52px)/1.05 var(--ledger-heading);
   letter-spacing: -.037em;
 }
 
@@ -51,6 +54,7 @@
 }
 
 .ledger-button {
+  border-radius: var(--radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -196,14 +200,15 @@
 }
 
 .ledger-columns {
-  padding-block: 9px;
-  color: var(--color-paper);
-  background: var(--ledger-ink);
+  padding-block: 12px;
+  color: var(--color-forest);
+  background: var(--color-sage);
 }
 
 .ledger-row {
   align-items: center;
-  padding-block: 8px;
+  padding-block: 14px;
+  background: var(--color-white);
   border-bottom: 1px solid var(--ledger-rule);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -215,7 +220,7 @@
 }
 
 .ledger-row:hover, .ledger-row:focus-within {
-  background: var(--ledger-sheet);
+  background: var(--color-paper);
 }
 
 .ledger-row[data-selected="true"] {
@@ -247,7 +252,7 @@
 
 .ledger-select code, .ledger-actor small, .ledger-row time {
   color: var(--ledger-muted);
-  font: 500 11px/1.4 var(--ledger-mono);
+  font: 500 12px/1.4 var(--ledger-mono);
 }
 
 .ledger-select code, .ledger-actor small {
@@ -303,7 +308,7 @@
 .ledger-inspector {
   min-width: 0;
   border: 1px solid var(--ledger-strong);
-  border-top: 3px solid var(--ledger-ink);
+  border-top: 1px solid var(--color-rule);
   background: var(--ledger-sheet);
   overflow-wrap: anywhere;
 }
@@ -350,7 +355,7 @@
 }
 
 .ledger-action-code {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ledger-facts {
@@ -407,7 +412,7 @@
 
 .ledger-json-fields code {
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -419,7 +424,7 @@
 }
 
 .ledger-json-fields summary span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ledger-muted);
 }
 
@@ -432,7 +437,7 @@
   max-width: 100%;
   padding: 8px;
   background: var(--color-paper);
-  font: 500 11px/1.55 var(--ledger-mono);
+  font: 500 12px/1.55 var(--ledger-mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -459,7 +464,7 @@
   }
 
   .ledger-rows {
-    border-top: 2px solid var(--ledger-ink);
+    border-top: 1px solid var(--color-rule);
   }
 
   .ledger-row {

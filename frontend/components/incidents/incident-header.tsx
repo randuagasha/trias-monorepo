@@ -29,6 +29,7 @@ import {
 import type { IncidentDetail, LiveEscalationOverride } from "./types";
 
 interface IncidentHeaderProps {
+  children: React.ReactNode;
   incident: IncidentDetail;
   liveEscalation: LiveEscalationOverride | null;
   onReload: () => void;
@@ -39,7 +40,7 @@ interface EscalationFeedback {
   message: string;
 }
 
-export function IncidentHeader({ incident, liveEscalation, onReload }: IncidentHeaderProps) {
+export function IncidentHeader({ children, incident, liveEscalation, onReload }: IncidentHeaderProps) {
   const isSlaTerminal = incident.status === "MITIGATED" || incident.status === "RESOLVED";
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -193,7 +194,7 @@ export function IncidentHeader({ incident, liveEscalation, onReload }: IncidentH
       <div className="case-toolbar">
         <Link href="/incidents" className="case-back">
           <ArrowLeft size={13} strokeWidth={2.2} aria-hidden="true" />
-          <span>Kembali ke Incident Inbox</span>
+          <span>Incident Inbox</span>
         </Link>
 
         <div>
@@ -204,15 +205,48 @@ export function IncidentHeader({ incident, liveEscalation, onReload }: IncidentH
                 setEscalateFormOpen((prev) => !prev);
                 setFeedback(null);
               }}
-              className="case-button case-button-warning"
+              className="case-button case-escalate"
               aria-expanded={escalateFormOpen}
             >
               <BellRing size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>Eskalasi ke Tech Lead</span>
+              <span>Eskalasi</span>
             </button>
           )}
         </div>
       </div>
+
+      <header className="case-identity">
+        <div className="case-title">
+          <div className="case-label case-code">{incident.code}</div>
+          <h1>{incident.title}</h1>
+          <div className="case-markers">
+            <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>
+              {incident.severity}
+            </span>
+            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>
+              {incident.status.replaceAll("_", " ")}
+            </span>
+            <span className="case-source">Sumber · {incident.source}</span>
+          </div>
+        </div>
+
+        <div className={`case-clock ${SLA_BADGE_CLASS[liveSla.state]}`} aria-live="off">
+          <span className="case-label">
+            <Clock size={15} aria-hidden="true" /> {SLA_STATE_LABEL[liveSla.state]}
+          </span>
+          <strong>
+            {liveSla.state === "MET"
+              ? `${incident.sla.targetMinutes}m`
+              : formatRemainingDuration(liveSla.remainingSeconds)}
+          </strong>
+          <span>
+            Target {incident.sla.targetMinutes} menit · {incident.severity}
+          </span>
+          <span>Tenggat {formatTimestamp(incident.sla.deadlineAt)}</span>
+        </div>
+      </header>
+
+      {children}
 
       {effectiveEscalation && (
         <div
@@ -341,37 +375,6 @@ export function IncidentHeader({ incident, liveEscalation, onReload }: IncidentH
           </button>
         </div>
       )}
-
-      <header className="case-identity">
-        <div className="case-title">
-          <div className="case-label case-code">{incident.code}</div>
-          <h1>{incident.title}</h1>
-          <div className="case-markers">
-            <span className={`case-marker ${SEVERITY_BADGE_CLASS[incident.severity]}`}>
-              {incident.severity}
-            </span>
-            <span className={`case-marker ${STATUS_BADGE_CLASS[incident.status]}`}>
-              {incident.status.replaceAll("_", " ")}
-            </span>
-            <span className="case-source">Sumber · {incident.source}</span>
-          </div>
-        </div>
-
-        <div className={`case-clock ${SLA_BADGE_CLASS[liveSla.state]}`} aria-live="off">
-          <span className="case-label">
-            <Clock size={15} aria-hidden="true" /> {SLA_STATE_LABEL[liveSla.state]}
-          </span>
-          <strong>
-            {liveSla.state === "MET"
-              ? `${incident.sla.targetMinutes}m`
-              : formatRemainingDuration(liveSla.remainingSeconds)}
-          </strong>
-          <span>
-            Target {incident.sla.targetMinutes} menit · {incident.severity}
-          </span>
-          <span>Tenggat {formatTimestamp(incident.sla.deadlineAt)}</span>
-        </div>
-      </header>
 
       <dl className="case-context">
         <div className="case-impact">

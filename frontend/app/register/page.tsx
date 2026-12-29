@@ -7,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <RegisterView />;
+  return (
+    <div className="account-page">
+      <RegisterView />
+    </div>
+  );
 }

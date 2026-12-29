@@ -1,4 +1,4 @@
-import { and, desc, eq, exists } from "drizzle-orm";
+import { and, desc, eq, exists, lte } from "drizzle-orm";
 import {
   createDraftPrTool,
   createGithubIssueTool,
@@ -7,7 +7,7 @@ import {
 } from "../../agent/tools";
 import { getDatabase } from "../../db";
 import { agentSteps, approvalRequests, incidents, services, users } from "../../db/schema";
-import { fetchPricingCheck } from "../../integrations/github";
+import { fetchDraftBase, fetchPricingCheck } from "../../integrations/github";
 import { getDefaultClientEmail } from "../../integrations/email";
 import { getRegressionTestPath, isApprovalPrDraft } from "../../lib/pr-draft";
 import { computeIncidentSla } from "../../lib/sla";
@@ -37,6 +37,27 @@ export interface ApproveActionInput {
 export interface ApprovalActionError {
   action: "create_github_issue" | "publish_status_update" | "send_client_email" | "create_draft_pr";
   error: string;
+}
+
+export async function readDraftBase(approvalId: string) {
+  const { db } = getDatabase();
+  const [row] = await db.select({
+    draft: approvalRequests.prDraft,
+    evidence: incidents.githubEvidence,
+    args: agentSteps.inputArgs,
+  }).from(approvalRequests)
+    .innerJoin(incidents, eq(incidents.id, approvalRequests.incidentId))
+    .innerJoin(agentSteps, eq(agentSteps.incidentId, incidents.id))
+    .where(and(
+      eq(approvalRequests.id, approvalId),
+      eq(agentSteps.stepOrder, 4),
+      eq(agentSteps.toolName, "fetch_github_diff"),
+      eq(agentSteps.status, "COMPLETE"),
+      lte(agentSteps.createdAt, approvalRequests.createdAt),
+    )).orderBy(desc(agentSteps.createdAt)).limit(1);
+  if (!row?.draft || !row.evidence || row.draft.targetFilePath !== row.evidence.matchedFile) return null;
+  const sha = row.args.targetFileSha;
+  return typeof sha === "string" ? fetchDraftBase(row.evidence.repository, sha) : null;
 }
 
 export async function readPricingCheck(approvalId: string) {

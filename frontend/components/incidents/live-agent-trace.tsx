@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -33,6 +34,7 @@ interface TraceRow {
 }
 
 interface LiveAgentTraceProps {
+  controls: HTMLElement | null;
   incident: IncidentDetail;
   onLiveEscalation: (escalation: LiveEscalationOverride) => void;
   onInvestigationStart?: () => void;
@@ -87,6 +89,7 @@ function parseSseFrame(rawFrame: string): InvestigationSseEvent | null {
 }
 
 export function LiveAgentTrace({
+  controls,
   incident,
   onLiveEscalation,
   onInvestigationStart,
@@ -142,6 +145,7 @@ export function LiveAgentTrace({
 
   const handleStartInvestigation = async (useExternal: boolean) => {
     if (isStreaming) return;
+    document.getElementById("case-timeline-title")?.focus();
 
     const token = getAuthToken();
     if (!token) {
@@ -314,13 +318,47 @@ export function LiveAgentTrace({
     }
   };
 
+  const buttons = (
+    <>
+      {(canStartInvestigation || isStreaming) && (
+        <button
+          type="button"
+          disabled={isStreaming}
+          onClick={() => handleStartInvestigation(false)}
+          className="case-button case-button-primary"
+        >
+          {isStreaming ? (
+            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+          ) : incident.status === "REJECTED" ? (
+            <RotateCcw size={13} aria-hidden="true" />
+          ) : (
+            <Play size={13} aria-hidden="true" />
+          )}
+          <span>
+            {isStreaming
+              ? "Menginvestigasi…"
+              : incident.status === "REJECTED"
+                ? "Investigasi ulang"
+                : "Mulai investigasi"}
+          </span>
+        </button>
+      )}
+      {canStartInvestigation && !isStreaming && (
+        <button type="button" onClick={() => handleStartInvestigation(true)} className="case-button">
+          <Terminal size={15} aria-hidden="true" />
+          Agen eksternal
+        </button>
+      )}
+    </>
+  );
+
   return (
     <section className="case-timeline" aria-labelledby="case-timeline-title">
       <div className="case-timeline-header">
         <div className="flex items-center gap-2.5">
           <Cpu size={16} strokeWidth={2} aria-hidden="true" />
           <div>
-            <h2 id="case-timeline-title" className="case-section-title">
+            <h2 id="case-timeline-title" tabIndex={-1} className="case-section-title">
               Linimasa investigasi
             </h2>
             <span className="case-timeline-note">
@@ -334,35 +372,7 @@ export function LiveAgentTrace({
             {isStreaming ? "Siaran langsung" : `${displayedRows.length} langkah tercatat`}
           </span>
 
-          {canStartInvestigation && !isStreaming && (
-            <button type="button" onClick={() => handleStartInvestigation(true)} className="case-button">
-              <Terminal size={15} aria-hidden="true" />
-              Agen eksternal
-            </button>
-          )}
-          {(canStartInvestigation || isStreaming) && (
-            <button
-              type="button"
-              disabled={isStreaming}
-              onClick={() => handleStartInvestigation(false)}
-              className="case-button case-button-primary"
-            >
-              {isStreaming ? (
-                <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-              ) : incident.status === "REJECTED" ? (
-                <RotateCcw size={13} aria-hidden="true" />
-              ) : (
-                <Play size={13} aria-hidden="true" />
-              )}
-              <span>
-                {isStreaming
-                  ? "Menginvestigasi…"
-                  : incident.status === "REJECTED"
-                    ? "Investigasi ulang"
-                    : "Mulai investigasi"}
-              </span>
-            </button>
-          )}
+          {controls ? createPortal(buttons, controls) : buttons}
         </div>
       </div>
 

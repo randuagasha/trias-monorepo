@@ -1,14 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --color-sage: #c9d8c0;
-  --color-paper: #f3ede2;
-  --color-powder-blue: #a8b8c8;
-  --color-dusty-rose: #d9a99b;
-  --color-charcoal: #343a36;
-  --color-white: #ffffff;
-  --color-soft-gray: #e2e0d8;
-  --color-muted-on-light: #505851;
+  --color-paper: #f4f6f3;
+  --color-white: #fcfdfb;
+  --color-sidebar: #edf1ed;
+  --color-sage: #e1efe7;
+  --color-sage-active: #d6e9dd;
+  --color-primary: #28634f;
+  --color-forest: #204c3b;
+  --color-charcoal: #25332d;
+  --color-muted-on-light: #53645b;
+  --color-soft-gray: #e7eee9;
+  --color-rule: #d5ded7;
+  --color-control: #91a99b;
+  --color-powder-blue: #e8effb;
+  --color-info-text: #345a91;
+  --color-amber: #fff2d8;
+  --color-warning-text: #805a0c;
+  --color-dusty-rose: #fbeae6;
+  --color-error-text: #963b32;
+  --radius-control: 6px;
+  --radius-panel: 8px;
 }
 
 @theme inline {
@@ -37,6 +49,92 @@
 
   /* Existing Auth placeholders use this local token. */
   :where(input) {
-    --color-muted: #58615a;
+    --color-muted: var(--color-muted-on-light);
+  }
+}
+
+/* Shared form surfaces for account and public pages. */
+:is(.account-page, .public-status) main {
+  background-image: none;
+}
+
+:is(.account-page main, .public-status, .workspace-shell) .rounded-none {
+  border-radius: var(--radius-control);
+}
+
+:is(.account-page main, .public-status, .workspace-shell) :where(.border, .border-b, .border-t) {
+  border-color: var(--color-rule);
+}
+
+:is(.account-page main, .public-status, .workspace-shell) :is(input:not([type=checkbox]), textarea, select, .border:has(> input)) {
+  border-color: var(--color-control);
+}
+
+:is(.account-page main, .public-status) :is(button, a, input, textarea, select, .border) {
+  box-shadow: none;
+}
+
+:is(.account-page main, .public-status) :is(label, p, button, input, textarea, select, a) {
+  font-family: var(--font-geist-sans), sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:is(.account-page main, .public-status, .case-file) :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: .01em;
+}
+
+:is(.account-page main, .public-status) h1 {
+  color: var(--color-forest);
+  text-transform: none;
+  line-height: 1.1;
+}
+
+:is(.account-page main, .public-status) button[type=submit]:enabled {
+  color: white;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  min-height: 44px;
+}
+
+:is(.account-page main, .public-status) button[type=submit]:enabled:hover {
+  background: var(--color-forest);
+}
+
+.account-page main form :is(input, button):focus-visible,
+.public-status :is(input, textarea, button, select):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.public-status section.border {
+  border-radius: var(--radius-panel);
+}
+
+.account-page main button[type=submit]:enabled > span {
+  color: inherit;
+  font: 600 15px/1.4 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
+}
+
+.account-page main input::placeholder, .public-status :is(input, textarea)::placeholder {
+  color: var(--color-muted-on-light);
+  opacity: 1;
+}
+
+.account-page main form .border:focus-within {
+  outline-color: var(--color-primary);
+}
+
+.workspace-shell main :is(input:not([type=checkbox]), select, textarea) {
+  border-radius: var(--radius-control);
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  :is(.workspace-shell, .public-status, .account-page) main :is(input:not([type=checkbox]), textarea, select) {
+    font-size: 16px;
   }
 }
