@@ -1703,14 +1703,13 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .trace-check {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   display: grid;
   place-items: center;
   border: 1px solid #86915b;
   border-radius: 50%;
   color: var(--lime);
-  font-size: var(--landing-label);
 }
 
 :where(.landing-page) .trace-title {
@@ -2798,7 +2797,7 @@ html:has(> body > .landing-page) {
   }
 
   :where(.landing-page) .trace-row-toggle {
-    grid-template-columns: 20px 15px 1fr 15px;
+    grid-template-columns: 20px 16px 1fr 15px;
     gap: 6px;
     padding-inline: 9px;
   }
@@ -3255,7 +3254,7 @@ html:has(> body > .landing-page) {
 
   :where(.landing-page) .trace-row-toggle {
     min-height: 44px;
-    grid-template-columns: 17px 14px 1fr 13px;
+    grid-template-columns: 17px 16px 1fr 13px;
     gap: 5px;
     padding-inline: 7px;
   }
@@ -4834,10 +4833,23 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .simulation-actions .simulation-run {
-  flex: 1;
-  justify-content: space-between;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 6px;
   background: var(--color-charcoal);
   color: var(--color-paper);
+}
+
+:where(.landing-page) .simulation-run > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(.landing-page) .simulation-run > svg {
+  flex: none;
 }
 
 :where(.landing-page) .simulation-actions .simulation-pause {

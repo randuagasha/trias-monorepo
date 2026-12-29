@@ -80,7 +80,7 @@
   text-transform: none;
 }
 
-:is(.account-page main, .public-status, .case-file) :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
+:is(.account-page main, .public-status) :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
   font-size: 13px;
   line-height: 1.45;
   letter-spacing: .01em;
@@ -126,6 +126,14 @@
 
 .account-page main form .border:focus-within {
   outline-color: var(--color-primary);
+}
+
+.workspace-shell {
+  --ws-caption: .75rem;
+  --ws-badge: .8125rem;
+  --ws-meta: .875rem;
+  --ws-control: .9375rem;
+  --ws-body: 1rem;
 }
 
 .workspace-shell main :is(input:not([type=checkbox]), select, textarea) {

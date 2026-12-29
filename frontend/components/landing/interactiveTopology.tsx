@@ -519,12 +519,14 @@ export function InteractiveTopology() {
                 onClick={startSimulation}
                 disabled={isPlaying}
               >
-                {simulationStage >= 4
-                  ? "REPLAY SIMULATION"
-                  : simulationStage > 0
-                    ? "RESUME PROPAGATION"
-                    : "RUN INCIDENT SIMULATION"}
-                <ArrowRight size={13} />
+                <span>
+                  {simulationStage >= 4
+                    ? "REPLAY SIMULATION"
+                    : simulationStage > 0
+                      ? "RESUME PROPAGATION"
+                      : "RUN INCIDENT SIMULATION"}
+                </span>
+                <ArrowRight size={13} aria-hidden="true" />
               </button>
               <button
                 type="button"

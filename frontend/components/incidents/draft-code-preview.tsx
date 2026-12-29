@@ -6,6 +6,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { getChunks, getOriginalDoc, unifiedMergeView } from "@codemirror/merge";
 import { CircleAlert } from "lucide-react";
+import { CodePreviewFrame } from "./code-preview-frame";
 import type { ApprovalPrDraft } from "./types";
 
 export interface TraceError {
@@ -45,6 +46,7 @@ interface PreviewProps {
 
 export default function DraftCodePreview({ base, draft, traceError }: PreviewProps) {
   const host = useRef<HTMLDivElement>(null);
+  const [wrap, setWrap] = useState(true);
   const [mode, setMode] = useState<Mode>("changes");
   const file = mode === "test" ? draft.testFilePath : draft.targetFilePath;
   const content = { changes: draft.updatedFileContent, source: base.content, test: draft.testFileContent }[mode];
@@ -56,7 +58,7 @@ export default function DraftCodePreview({ base, draft, traceError }: PreviewPro
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
       EditorView.contentAttributes.of({ tabindex: "0", "aria-label": labels[mode] }),
-      EditorView.lineWrapping,
+      wrap ? EditorView.lineWrapping : [],
       lineNumbers(),
       syntaxHighlighting(defaultHighlightStyle),
       /\.[cm]?[jt]sx?$/.test(file) ? javascript({
@@ -70,7 +72,7 @@ export default function DraftCodePreview({ base, draft, traceError }: PreviewPro
         collapseUnchanged: { margin: 3, minSize: 6 },
       }) : [],
     ],
-  }), [base.content, content, file, line, mode]);
+  }), [base.content, content, file, line, mode, wrap]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -122,7 +124,9 @@ export default function DraftCodePreview({ base, draft, traceError }: PreviewPro
           </span>
         </button>
       )}
-      <div ref={host} className="draft-code" />
+      <CodePreviewFrame wrap={wrap} onWrapChange={setWrap}>
+        <div ref={host} className="draft-code" />
+      </CodePreviewFrame>
     </section>
   );
 }

@@ -64,11 +64,11 @@ function WorkspaceLoadingScreen() {
           <span className="grid h-7 w-7 place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-sm font-extrabold">
             T
           </span>
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em]">
+          <span className="font-mono text-sm font-bold uppercase tracking-[0.14em]">
             TRIASE // SESSION CHECK
           </span>
         </div>
-        <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-muted-on-light)]">
+        <div className="flex items-center gap-2 font-mono text-sm text-[var(--color-muted-on-light)]">
           <Loader2 size={14} className="animate-spin" aria-hidden="true" />
           <span>Checking your session…</span>
         </div>
@@ -289,8 +289,8 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
             <div
               className={
                 "mx-auto flex max-w-[1440px] flex-wrap items-center justify-between " +
-                "gap-2 px-4 py-3 font-mono text-[9px] font-semibold uppercase " +
-                "tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
+                "gap-x-6 gap-y-1 px-4 py-4 font-mono text-[length:var(--ws-caption)] font-medium uppercase " +
+                "tracking-[0.04em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
               }
             >
               <span>TRIASE // OPERATIONS WORKSPACE</span>

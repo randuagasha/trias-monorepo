@@ -1,6 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import { BookOpen, ExternalLink, FileDiff } from "lucide-react";
 import Link from "next/link";
 
+import { CodePreviewFrame } from "./code-preview-frame";
 import type { IncidentDetail } from "./types";
 
 function diffLineColor(line: string): string {
@@ -18,6 +22,8 @@ export function GithubEvidence({
 }: {
   evidence: NonNullable<IncidentDetail["githubEvidence"]>;
 }) {
+  const [wrap, setWrap] = useState(true);
+
   return (
     <div className="case-evidence-item">
       <h3 className="case-subtitle flex items-center gap-2">
@@ -67,23 +73,25 @@ export function GithubEvidence({
         </details>
       )}
       {githubEvidence.diffSnippet.trim() ? (
-        <pre
-          tabIndex={0}
-          aria-label="Commit diff"
-          className={
-            "mt-3 min-w-0 max-w-full overflow-x-auto border " +
-            "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono " +
-            "text-xs text-[var(--color-paper)]"
-          }
-        >
-          <code className="block w-max min-w-full">
-            {githubEvidence.diffSnippet.split(/\r?\n/).map((line, index) => (
-              <span key={index} className={`block ${diffLineColor(line)}`}>
-                {line || " "}
-              </span>
-            ))}
-          </code>
-        </pre>
+        <CodePreviewFrame wrap={wrap} onWrapChange={setWrap}>
+          <pre
+            tabIndex={0}
+            aria-label="Commit diff"
+            className={
+              "min-w-0 max-w-full overflow-x-auto border " +
+              "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] p-3 font-mono " +
+              "text-xs text-[var(--color-paper)]"
+            }
+          >
+            <code className="block min-w-full">
+              {githubEvidence.diffSnippet.split(/\r?\n/).map((line, index) => (
+                <span key={index} className={`block ${diffLineColor(line)}`}>
+                  {line || " "}
+                </span>
+              ))}
+            </code>
+          </pre>
+        </CodePreviewFrame>
       ) : (
         <p className="mt-3 text-sm text-[var(--color-muted-on-light)]">
           Cuplikan diff belum tersedia untuk commit ini.

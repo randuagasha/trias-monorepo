@@ -11,7 +11,7 @@
   justify-self: start;
   gap: 7px;
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--ws-control);
   font-weight: 600;
 }
 
@@ -45,7 +45,7 @@
 .approval-heading p {
   margin-top: 9px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--ws-body);
 }
 
 .approval-metrics {
@@ -74,13 +74,13 @@
 
 .approval-metrics dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--ws-control);
 }
 
 .approval-metrics small {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--ws-meta);
 }
 
 .approval-metrics dd {
@@ -133,12 +133,12 @@
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px 18px;
-  padding: 14px clamp(12px, 2cqi, 22px);
+  padding: 20px clamp(12px, 2cqi, 22px);
   border-bottom: 1px solid var(--rule);
   border-inline-start: 3px solid transparent;
   background: var(--sheet);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--ws-control);
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
@@ -156,7 +156,7 @@
 
 .approval-entry > div {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -165,7 +165,7 @@
 }
 
 .approval-entry-code {
-  font: 600 12px/1.3 var(--technical-face);
+  font: 600 var(--ws-meta)/1.3 var(--technical-face);
 }
 
 .approval-entry-incident p,
@@ -178,33 +178,27 @@
   background: var(--paper);
 }
 
+.approval-entry-actions > p:not(.case-label) {
+  font-size: var(--ws-body);
+}
+
 .approval-entry-open {
+  color: var(--color-primary);
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   align-self: center;
-  font-weight: 600;
 }
 
 .approval-entry-open svg {
   flex: none;
 }
 
-@container approval-queue (max-width: 780px) {
-  .approval-entry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .approval-entry-open {
-    justify-self: end;
-  }
-}
-
-@container approval-queue (max-width: 450px) {
-  .approval-metrics > div {
-    padding-inline: 8px;
-  }
-
+@container approval-queue (max-width: 840px) {
   .approval-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -214,6 +208,20 @@
   }
 
   .approval-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-entry-open {
+    justify-self: end;
+  }
+}
+
+@container approval-queue (max-width: 480px) {
+  .approval-metrics > div {
+    padding-inline: 8px;
+  }
+
+  .approval-filters, .approval-entry {
     grid-template-columns: minmax(0, 1fr);
   }
 

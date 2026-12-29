@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ChevronDown, RotateCcw } from "lucide-react";
+import { Check, ChevronDown, RotateCcw } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -166,7 +166,9 @@ export function AgentTraceSection() {
                 aria-expanded={expanded === index}
               >
                 <span className="trace-index">{String(index + 1).padStart(2, "0")}</span>
-                <span className="trace-check">✓</span>
+                <span className="trace-check" aria-hidden="true">
+                  <Check size={10} />
+                </span>
                 <span className="trace-title">{trace.title}</span>
                 <code>{trace.tool}</code>
                 <span className="trace-duration">{trace.duration}</span>
