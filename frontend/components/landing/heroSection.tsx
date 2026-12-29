@@ -53,7 +53,7 @@ export function HeroSection() {
             </h1>
           </div>
           <p className="hero-copy">
-            TRIASE membantu tim menelusuri penyebab insiden dengan AI. Tinjau bukti dan usulan perbaikan sebelum menyetujui tindakan.
+            Selidiki insiden dengan bantuan AI. Cek bukti dan usulan perbaikannya sebelum tim mengambil tindakan.
           </p>
           <div className="hero-actions">
             <Link className="button-primary" href="/login">
