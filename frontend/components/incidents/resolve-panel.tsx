@@ -210,7 +210,7 @@ export function ResolvePanel({
       }
       onRecoveryChecked(response.data.recoveryCheck);
     } catch {
-      setCheckError("Server tidak dapat dihubungi untuk memeriksa pemulihan.");
+      setCheckError("Gagal menghubungi server. Coba cek pemulihan lagi.");
     } finally {
       setIsChecking(false);
     }
@@ -274,7 +274,7 @@ export function ResolvePanel({
           <RecoveryDetails recovery={recovery} />
         ) : (
           <p className="mt-3 text-sm">
-            Periksa kondisi sandbox sebelum menutup insiden.
+            Cek respons sandbox sebelum menutup insiden.
           </p>
         )}
 
@@ -327,7 +327,7 @@ export function ResolvePanel({
             <span
               className={`border border-[var(--color-charcoal)] px-2 py-1 font-mono text-[10px] font-bold ${ready ? "bg-[var(--color-sage)]" : "bg-[var(--color-dusty-rose)]"}`}
             >
-              {ready ? readinessLabels[readiness] : "Perlu konfirmasi manual"}
+              {ready ? readinessLabels[readiness] : "Butuh konfirmasi"}
             </span>
           </div>
 
@@ -353,7 +353,7 @@ export function ResolvePanel({
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-charcoal)]"
                 />
                 <span>
-                  Saya tetap ingin menutup insiden meski pemeriksaan belum lengkap atau Draft PR masih terbuka.
+                  Tetap tutup insiden meski pemulihan belum terverifikasi atau Draft PR masih terbuka.
                 </span>
               </label>
             )}

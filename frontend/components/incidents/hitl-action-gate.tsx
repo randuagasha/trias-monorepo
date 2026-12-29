@@ -329,7 +329,7 @@ function HitlWorkspaceInner({
               Persetujuan tindakan
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              Tindakan eksternal memerlukan persetujuan Tech Lead.
+              TRIASE menjalankan tindakan ini setelah Tech Lead setuju.
             </span>
           </div>
         </div>
@@ -673,7 +673,7 @@ function HitlWorkspaceInner({
                 {hasSelectedAction && (
                   <p className="text-sm">
                     <strong>{selectedCount} tindakan dipilih.</strong>
-                    {createDraftPr && " PR tetap perlu di-merge secara manual."}
+                    {createDraftPr && " Merge PR dari GitHub setelah review."}
                   </p>
                 )}
                 {createDraftPr && target?.mismatch && (
@@ -701,7 +701,7 @@ function HitlWorkspaceInner({
 
                 {isTechLead && !hasSelectedAction && (
                   <p role="status" className="text-xs text-[var(--color-muted-on-light)]">
-                    Pilih minimal satu tindakan untuk disetujui.
+                    Pilih setidaknya satu tindakan untuk disetujui.
                   </p>
                 )}
 

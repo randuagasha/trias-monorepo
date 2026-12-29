@@ -16,14 +16,14 @@ function nextStep(incident: IncidentDetail, role: UserRole) {
       );
       return pending
         ? { text: "Menunggu hasil dari agen eksternal.", label: "Buka tugas agen", href: timeline }
-        : { text: "Agen sedang memeriksa bukti insiden.", label: "Pantau investigasi", href: timeline };
+        : { text: "Agen sedang cek bukti.", label: "Pantau investigasi", href: timeline };
     }
     case "WAITING_APPROVAL": {
       const approval = incident.approvalRequests.find((item) => item.status === "PENDING");
       if (!approval) return { text: "Draf belum tersedia.", label: "Lihat kronologi", href: timeline };
       const target = approval.prDraft?.targetFilePath;
       const warning = Boolean(target && draftTarget(incident, target).mismatch);
-      const text = lead ? "Tinjau tindakan sebelum menyetujui." : "Menunggu persetujuan Tech Lead.";
+      const text = lead ? "Cek usulan tindakan sebelum menyetujuinya." : "Menunggu persetujuan Tech Lead.";
       return { text, label: lead ? "Tinjau draf" : "Lihat draf", href: decision, warning };
     }
     case "EXECUTING":
@@ -38,7 +38,7 @@ function nextStep(incident: IncidentDetail, role: UserRole) {
       }
       const text = readiness === "Waiting for Merge"
         ? "PR belum di-merge. Periksa pemulihan lagi setelah merge."
-        : "Pastikan layanan pulih sebelum insiden ditutup.";
+        : "Cek apakah layanan sudah pulih sebelum menutup insiden.";
       return { text, label: "Periksa pemulihan", href: "#recovery-heading" };
     }
     case "RESOLVED":
@@ -58,7 +58,7 @@ export function IncidentNextStep({ incident, role, setControls }: {
   const step = nextStep(incident, role);
   const prompt = incident.status === "REJECTED"
     ? "Tinjau alasan penolakan sebelum investigasi ulang."
-    : "Pilih investigasi otomatis atau gunakan agen eksternal.";
+    : "Mulai investigasi otomatis atau pilih agen eksternal.";
 
   return (
     <section className="case-next" aria-label="Langkah berikutnya">
@@ -66,7 +66,7 @@ export function IncidentNextStep({ incident, role, setControls }: {
         <strong>{incident.status === "RESOLVED" ? "Hasil akhir" : "Langkah berikutnya"}</strong>
         <p>{step?.text ?? prompt}</p>
         {step?.warning && (
-          <span><AlertTriangle size={15} aria-hidden="true" /> File yang diubah berbeda. Tinjau perubahan kode.</span>
+          <span><AlertTriangle size={15} aria-hidden="true" /> File di draf berbeda dari yang ada di stack trace.</span>
         )}
       </div>
       {step ? (

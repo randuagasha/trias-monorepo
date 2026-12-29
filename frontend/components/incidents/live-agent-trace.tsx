@@ -370,7 +370,7 @@ export function LiveAgentTrace({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="case-label">
-            {isStreaming ? "Langsung" : `${displayedRows.length} langkah tercatat`}
+            {isStreaming ? "Live" : `${displayedRows.length} langkah`}
           </span>
 
           {controls ? createPortal(buttons, controls) : buttons}
@@ -439,12 +439,12 @@ export function LiveAgentTrace({
             <p className="m-0 font-mono text-xs font-bold uppercase tracking-[0.1em]">
               {isStreaming
                 ? "Menghubungkan ke sesi investigasi…"
-                : "Belum ada langkah investigasi tercatat"}
+                : "Belum ada hasil investigasi"}
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
               {canStartInvestigation
                 ? "Pilih Mulai investigasi untuk diagnosis otomatis atau Agen eksternal untuk menganalisis bukti di Command Code."
-                : "Langkah akan tampil saat hasil sudah tercatat."}
+                : "Hasil akan muncul di sini."}
             </p>
           </div>
         ) : (

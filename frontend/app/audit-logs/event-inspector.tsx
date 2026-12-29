@@ -107,9 +107,9 @@ export function EventInspector({
       <section className="ledger-inspector-section">
         <h3 className="ledger-label">Pelaku</h3>
         <strong>
-          {event.actorName ?? event.actorEmail ?? event.actorId ?? "Pelaku tidak tercatat"}
+          {event.actorName ?? event.actorEmail ?? event.actorId ?? "Pengguna tidak diketahui"}
         </strong>
-        <p>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak tercatat"}</p>
+        <p>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak diketahui"}</p>
         {event.actorId && (
           <p>
             <code>{event.actorId}</code>

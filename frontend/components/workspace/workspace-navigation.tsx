@@ -27,7 +27,7 @@ const NAV_GROUPS = [
     label: "Pemantauan",
     links: [
       { href: "/incidents", label: "Daftar Insiden", icon: AlertTriangle, exact: false },
-      { href: "/incidents/approvals", label: "Antrean Persetujuan", icon: ClipboardCheck, exact: true },
+      { href: "/incidents/approvals", label: "Persetujuan", icon: ClipboardCheck, exact: true },
       { href: "/status", label: "Status Publik", icon: Activity, exact: true },
     ],
   },
@@ -41,7 +41,7 @@ const NAV_GROUPS = [
   {
     label: "Operasional",
     links: [
-      { href: "/runbooks", label: "Pustaka Runbook", icon: BookOpen, exact: false },
+      { href: "/runbooks", label: "Runbook", icon: BookOpen, exact: false },
       { href: "/audit-logs", label: "Riwayat Aktivitas", icon: FileClock, exact: false },
     ],
   },
@@ -150,7 +150,7 @@ export function WorkspaceNavigation({
   };
 
   const initials = user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  const collapseLabel = compact ? "Perluas navigasi" : "Ciutkan navigasi";
+  const collapseLabel = compact ? "Buka sidebar" : "Ciutkan sidebar";
   const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
   const activeHref = NAV_LINKS.find(({ href }) => pathname === href)?.href
     ?? NAV_LINKS.find(({ href, exact }) => !exact && pathname.startsWith(href + "/"))?.href;
@@ -165,7 +165,7 @@ export function WorkspaceNavigation({
             <span className="workspace-rail-tooltip" aria-hidden="true">TRIASE OPS</span>
           </Link>
           {mobile ? (
-            <button className="workspace-rail-close" type="button" onClick={closeDrawer} aria-label="Tutup navigasi">
+            <button className="workspace-rail-close" type="button" onClick={closeDrawer} aria-label="Tutup menu">
               <X size={19} aria-hidden="true" />
             </button>
           ) : mode !== "tablet" && (
@@ -201,7 +201,7 @@ export function WorkspaceNavigation({
             <span className="workspace-rail-tooltip" aria-hidden="true">Ruang kerja TRIASE</span>
           </button>
           <div id="workspace-installation" className="workspace-rail-context-panel" hidden={!contextOpen}>
-            <span>Instalasi aktif</span>
+            <span>Ruang kerja</span>
             <strong>TRIASE</strong>
           </div>
         </div>
@@ -244,7 +244,7 @@ export function WorkspaceNavigation({
             ref={resetTrigger}
             type="button"
             className="workspace-rail-item workspace-rail-reset"
-            aria-label="Atur ulang demo"
+            aria-label="Reset demo"
             aria-expanded={resetOpen}
             aria-controls={resetOpen ? "workspace-demo-confirmation" : undefined}
             onClick={() => {
@@ -253,8 +253,8 @@ export function WorkspaceNavigation({
             }}
           >
             <RotateCcw size={17} aria-hidden="true" />
-            <span className="workspace-rail-label">Atur ulang demo</span>
-            <span className="workspace-rail-tooltip" aria-hidden="true">Atur ulang demo</span>
+            <span className="workspace-rail-label">Reset demo</span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">Reset demo</span>
           </button>
         )}
         <button

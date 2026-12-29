@@ -45,10 +45,10 @@ export const SLA_BADGE_CLASS: Record<SlaState, string> = {
 
 export const INCIDENT_STATUS_LABEL: Record<IncidentStatus, string> = {
   OPEN: "Baru",
-  INVESTIGATING: "Sedang diselidiki",
+  INVESTIGATING: "Sedang diinvestigasi",
   WAITING_APPROVAL: "Menunggu persetujuan",
   EXECUTING: "Menjalankan tindakan",
-  MITIGATED: "Dampak dikurangi",
+  MITIGATED: "Dampak terkendali",
   RESOLVED: "Selesai",
   REJECTED: "Ditolak",
 };
@@ -100,7 +100,7 @@ export const SOURCE_LABEL = {
 };
 
 export const UPDATE_LABEL = {
-  INVESTIGATING: "Sedang diselidiki",
+  INVESTIGATING: "Sedang diinvestigasi",
   IDENTIFIED: "Penyebab ditemukan",
   MONITORING: "Dalam pemantauan",
   RESOLVED: "Selesai",

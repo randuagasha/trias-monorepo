@@ -145,7 +145,7 @@ function ServicesRegistryContent() {
       if (response.error || !response.data?.item) {
         setNotice({
           tone: "error",
-          message: extractApiError(response.error, "Layanan tidak dapat ditambahkan."),
+          message: extractApiError(response.error, "Gagal menambah layanan."),
         });
         return;
       }
@@ -200,7 +200,7 @@ function ServicesRegistryContent() {
       if (response.error || !response.data?.item) {
         setNotice({
           tone: "error",
-          message: extractApiError(response.error, "Layanan tidak dapat diperbarui."),
+          message: extractApiError(response.error, "Gagal menyimpan perubahan layanan."),
         });
         return;
       }
@@ -489,13 +489,13 @@ function ServicesRegistryContent() {
             !loadError && (
               <div className="atlas-empty">
                 <p>Belum ada layanan terdaftar.</p>
-                {isTechLead && <p>Gunakan Tambah layanan untuk membuat entri pertama.</p>}
+                {isTechLead && <p>Klik Tambah layanan untuk mulai.</p>}
               </div>
             )
           ) : visibleItems.length === 0 ? (
             <div className="atlas-empty">
               <p>Tidak ada layanan yang cocok.</p>
-              <p>Ubah kata kunci atau kosongkan filter untuk memperluas hasil.</p>
+              <p>Coba kata kunci lain atau hapus filter.</p>
               <button type="button" className="atlas-button" onClick={clearFilters}>
                 Hapus pencarian dan filter
               </button>

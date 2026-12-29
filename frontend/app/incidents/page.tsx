@@ -57,7 +57,7 @@ function IncidentsInboxContent() {
 
         if (response.error || !response.data?.items) {
           setErrorMessage(
-            extractApiError(response.error, "Daftar insiden tidak dapat dimuat."),
+            extractApiError(response.error, "Gagal memuat daftar insiden."),
           );
           return;
         }
@@ -173,7 +173,7 @@ function IncidentsInboxContent() {
         <div className="register-intro" data-scroll-reveal="rise">
           <h1>Daftar Insiden</h1>
           <p>
-            Tentukan insiden yang perlu ditangani lebih dulu berdasarkan tingkat keparahan, SLA, dan eskalasi.
+            Cek insiden aktif, tenggat SLA, dan mana yang perlu ditangani dulu.
           </p>
         </div>
         <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
@@ -280,7 +280,7 @@ function IncidentsInboxContent() {
           <EmptyState title={hasFilters ? "Tidak ada hasil yang cocok" : "Belum ada insiden"}>
             {hasFilters ? (
               <>
-                <p>Ubah kata kunci atau kosongkan filter untuk melihat insiden lain.</p>
+                <p>Coba kata kunci lain atau hapus filter.</p>
                 <button type="button" className="case-button mt-3" onClick={clearFilters}>
                   Hapus pencarian dan filter
                 </button>

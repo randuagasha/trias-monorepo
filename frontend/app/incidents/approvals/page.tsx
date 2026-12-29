@@ -56,7 +56,7 @@ function ApprovalEntry({ item, actions }: { item: Approval; actions: string[] })
         </div>
         <div className="approval-entry-actions">
           <p className="case-label">Tindakan yang diajukan</p>
-          <p>{actions.length ? actions.join(" · ") : "Rincian tindakan belum tersedia"}</p>
+          <p>{actions.length ? actions.join(" · ") : "Belum ada rincian tindakan"}</p>
         </div>
         <div className="approval-entry-decision">
           <span className="case-marker approval-entry-status">{APPROVAL_STATUS_LABEL[status]}</span>
@@ -112,7 +112,7 @@ function ApprovalQueueContent() {
         if (response.error || !response.data?.items) {
           setResult({
             key: requestKey,
-            error: extractApiError(response.error, "Antrean persetujuan tidak dapat dimuat."),
+            error: extractApiError(response.error, "Gagal memuat daftar persetujuan."),
           });
           return;
         }
@@ -167,8 +167,8 @@ function ApprovalQueueContent() {
       <header className="approval-masthead">
         <div className="approval-heading">
           <div data-scroll-reveal="rise">
-            <h1>Antrean Persetujuan</h1>
-            <p>Tinjau tindakan yang diajukan untuk setiap insiden.</p>
+            <h1>Persetujuan</h1>
+            <p>Cek usulan tindakan dan lihat mana yang menunggu keputusan.</p>
           </div>
           <button type="button" className="case-button" onClick={refresh} disabled={!current}>
             <RefreshCw size={15} aria-hidden="true" /> Muat ulang

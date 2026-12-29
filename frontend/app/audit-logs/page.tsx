@@ -188,7 +188,7 @@ function AuditLedgerContent() {
           </dd>
         </div>
         <div data-scroll-reveal="rise">
-          <dt>Pelaku tercatat</dt>
+          <dt>Pengguna</dt>
           <dd>{loading || error ? "—" : actorCount}</dd>
         </div>
       </dl>
@@ -284,7 +284,7 @@ function AuditLedgerContent() {
               ? "Tidak ada hasil pencarian"
               : hasFilters
                 ? "Tidak ada aktivitas yang cocok dengan filter"
-                : "Belum ada aktivitas tercatat"
+                : "Belum ada aktivitas"
           }
         >
           {hasFilters ? (
@@ -339,7 +339,7 @@ function AuditLedgerContent() {
                     </button>
                     <span className="ledger-actor">
                       <strong>{actorLabel(event)}</strong>
-                      <small>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak tercatat"}</small>
+                      <small>{event.actorRole ? roleLabel(event.actorRole) : "Peran tidak diketahui"}</small>
                     </span>
                     <span className="ledger-incident">
                       {event.incidentId ? (

@@ -1,5 +1,6 @@
 .workspace-frame {
   --rail-width: 258px;
+  --rail-motion: 280ms cubic-bezier(.22, .75, .25, 1);
   --rail-label-width: 180px;
   --rail-label-opacity: 1;
   --rail-label-shift: 0px;
@@ -13,7 +14,7 @@
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
   min-height: 100svh;
   flex: 1;
-  transition: grid-template-columns .2s cubic-bezier(.2, .75, .25, 1);
+  transition: grid-template-columns var(--rail-motion);
 }
 
 .workspace-frame:is([data-rail="compact"], [data-rail="tablet"]) {
@@ -24,14 +25,11 @@
   --rail-tooltip: block;
   --rail-context-side: calc(100% + 9px);
   --rail-context-top: 0px;
-  --rail-header-justify: center;
-  --rail-header-padding: 0;
-  --rail-header-caption-position: absolute;
 }
 
 .workspace-frame[data-rail="compact"] {
   --rail-header-toggle-offset: 48px;
-  --rail-header-toggle-inset: calc(50% - 22px);
+  --rail-header-toggle-inset: 14px;
 }
 
 .workspace-frame-content {
@@ -78,7 +76,8 @@
   gap: calc(8px * var(--rail-label-opacity));
   padding-inline-end: calc(8px * var(--rail-label-opacity));
   padding-block-end: var(--rail-header-toggle-offset, 0px);
-  transition: padding-block-end .2s cubic-bezier(.2, .75, .25, 1);
+  transition: grid-template-columns var(--rail-motion), gap var(--rail-motion),
+    padding-inline-end var(--rail-motion), padding-block-end var(--rail-motion);
 }
 
 .workspace-rail-brand {
@@ -92,16 +91,7 @@
 }
 
 .workspace-rail-brand-row > .workspace-rail-brand {
-  justify-content: var(--rail-header-justify, start);
-  padding-inline: var(--rail-header-padding, 18px 8px);
-}
-
-aside.workspace-rail .workspace-rail-brand {
-  max-width: var(--rail-width);
-}
-
-.workspace-rail-head :is(.workspace-rail-label, .workspace-rail-chevron) {
-  position: var(--rail-header-caption-position, static);
+  min-width: 0;
 }
 
 .workspace-rail-mark {
@@ -139,7 +129,7 @@ aside.workspace-rail .workspace-rail-brand {
   opacity: var(--rail-label-opacity);
   transform: translateX(var(--rail-label-shift));
   white-space: nowrap;
-  transition: max-width .2s ease-out, opacity .14s ease-out, transform .2s ease-out;
+  transition: max-width var(--rail-motion), opacity 140ms ease-out, transform var(--rail-motion);
 }
 
 .workspace-rail-label :is(strong, small) {
@@ -157,18 +147,15 @@ aside.workspace-rail .workspace-rail-brand {
   margin: 12px 8px 0;
 }
 
-aside.workspace-rail .workspace-rail-context {
-  max-width: calc(var(--rail-width) - 16px);
-}
-
 .workspace-rail-context-trigger {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 48px;
   align-items: center;
-  justify-content: var(--rail-header-justify, start);
   gap: 10px;
-  padding-inline: var(--rail-header-padding, 18px 8px);
+  padding-inline: 18px calc(8px + 18px * var(--rail-label-opacity));
+  transition: padding-inline-end var(--rail-motion);
   border-block: 1px solid var(--rail-rule);
   cursor: pointer;
   text-align: start;
@@ -188,10 +175,10 @@ aside.workspace-rail .workspace-rail-context {
 }
 
 .workspace-rail-chevron {
-  margin-inline-start: auto;
-  width: calc(14px * var(--rail-label-opacity));
+  position: absolute;
+  inset-inline-end: 8px;
   opacity: var(--rail-label-opacity);
-  transition: width .2s ease-out, opacity .14s ease-out, transform .16s ease-out;
+  transition: opacity 140ms ease-out, transform 160ms ease-out;
 }
 
 .workspace-rail-context-trigger[aria-expanded="true"] .workspace-rail-chevron {
@@ -309,7 +296,7 @@ aside.workspace-rail .workspace-rail-context {
   place-items: center;
   color: var(--color-muted-on-light);
   cursor: pointer;
-  transition: inset-block-start .2s cubic-bezier(.2, .75, .25, 1), inset-inline-end .2s cubic-bezier(.2, .75, .25, 1);
+  transition: inset-block-start var(--rail-motion), inset-inline-end var(--rail-motion);
 }
 
 .workspace-rail-collapse:hover, .workspace-rail-collapse:focus-visible {
@@ -444,16 +431,13 @@ aside.workspace-rail .workspace-rail-context {
     --rail-tooltip: block;
     --rail-context-side: calc(100% + 9px);
     --rail-context-top: 0px;
-    --rail-header-justify: center;
-    --rail-header-padding: 0;
-    --rail-header-caption-position: absolute;
   }
 }
 
 @media (68rem <= width < 80rem) {
   .workspace-frame[data-rail="auto"] {
     --rail-header-toggle-offset: 48px;
-    --rail-header-toggle-inset: calc(50% - 22px);
+    --rail-header-toggle-inset: 14px;
   }
 }
 

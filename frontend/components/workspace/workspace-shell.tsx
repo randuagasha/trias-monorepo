@@ -161,7 +161,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
     } catch {
       setNotice({
         tone: "error",
-        message: "Server tidak dapat dihubungi untuk mengatur ulang demo.",
+        message: "Server tidak dapat dihubungi untuk reset demo.",
       });
     } finally {
       setIsResettingDemo(false);
@@ -237,7 +237,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                     ) : (
                       <RotateCcw size={12} aria-hidden="true" />
                     )}
-                    <span>{isResettingDemo ? "Mengatur ulang…" : "Atur ulang demo"}</span>
+                    <span>{isResettingDemo ? "Mengatur ulang…" : "Reset demo"}</span>
                   </button>
                   <button
                     type="button"

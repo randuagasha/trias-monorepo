@@ -59,7 +59,7 @@ function RunbooksArchiveContent() {
           response.error || !response.data?.items
             ? {
                 key: requestKey,
-                error: extractApiError(response.error, "Pustaka runbook tidak dapat dimuat."),
+                error: extractApiError(response.error, "Gagal memuat runbook."),
               }
             : { key: requestKey, items: response.data.items },
         );
@@ -118,7 +118,7 @@ function RunbooksArchiveContent() {
       <header className="playbook-header">
         <div>
           <p className="playbook-section-label">PANDUAN TIM</p>
-          <h1 data-scroll-reveal="rise">Pustaka Runbook</h1>
+          <h1 data-scroll-reveal="rise">Runbook</h1>
           <p className="playbook-subtitle">
             Cari gejala, penyebab, dan langkah pemulihan dari insiden sebelumnya.
           </p>
@@ -182,11 +182,11 @@ function RunbooksArchiveContent() {
         <LoadingSkeleton label="Memuat pustaka runbook" />
       ) : !selected ? (
         <EmptyState
-          title={searchTerm ? "Tidak ada hasil yang cocok" : "Belum ada runbook di pustaka"}
+          title={searchTerm ? "Tidak ada hasil yang cocok" : "Belum ada runbook"}
         >
           {searchTerm ? (
             <>
-              <p>Ubah kata kunci atau hapus pencarian untuk melihat entri lain.</p>
+              <p>Coba kata kunci lain atau hapus pencarian.</p>
               <button className="playbook-button mt-3" type="button" onClick={clearSearch}>
                 Hapus pencarian
               </button>
@@ -198,7 +198,7 @@ function RunbooksArchiveContent() {
       ) : (
         <div className="playbook-workspace" data-reading={reading}>
           <section className="playbook-library" aria-labelledby="playbook-library-title">
-            <h2 id="playbook-library-title" data-scroll-reveal="rise">Pustaka runbook</h2>
+            <h2 id="playbook-library-title" data-scroll-reveal="rise">Daftar runbook</h2>
             <ul role="list">
               {items.map((book) => (
                 <li key={book.id}>

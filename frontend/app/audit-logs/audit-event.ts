@@ -41,7 +41,7 @@ export function eventIcon(action: string) {
 }
 
 export function actorLabel(event: AuditEvent) {
-  return event.actorName ?? event.actorEmail ?? event.actorId ?? "Pelaku tidak tercatat";
+  return event.actorName ?? event.actorEmail ?? event.actorId ?? "Pengguna tidak diketahui";
 }
 
 export function eventSeverity({ metadata }: AuditEvent) {

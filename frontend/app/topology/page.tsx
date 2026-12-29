@@ -165,7 +165,7 @@ function TopologyContent() {
       <header className="topology-header">
         <div data-scroll-reveal="rise">
           <h1>Peta Layanan</h1>
-          <p>Lihat hubungan antara layanan dan insiden.</p>
+          <p>Lihat layanan mana yang saling terhubung dan insiden yang berdampak pada masing-masing layanan.</p>
         </div>
         <button type="button" className="topology-action" onClick={refresh} disabled={isLoading}>
           <RefreshCw
