@@ -101,7 +101,15 @@ export function ExternalAgentPanel({ incident, task, onReload }: {
         </li>
         <li className="grid gap-2 py-4">
           <strong>2. Buka Command Code di folder tugas</strong>
-          <p>Tempel instruksi berikut di CLI atau aplikasi agen pilihan Anda.</p>
+          {typeof task.inputArgs.commandCodeModel === "string" && (
+            <p>
+              Jalankan <code>/model {task.inputArgs.commandCodeModel}</code>.
+              {typeof task.inputArgs.requestedEffort === "string" && (
+                <> Buka <code>/effort</code> dan pilih <code>{task.inputArgs.requestedEffort}</code> bila tersedia.</>
+              )}
+            </p>
+          )}
+          <p>Tempel instruksi berikut setelah model dan reasoning dipilih.</p>
           <code className="min-w-0 bg-[var(--paper)] p-3 text-xs select-all">{prompt}</code>
           <button type="button" className="case-button justify-self-start" onClick={async () => {
             try {

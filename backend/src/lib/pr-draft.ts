@@ -23,6 +23,38 @@ export function isSafeRepoPath(path: string): boolean {
   );
 }
 
+export function sandboxSourcePath(hint?: string | null): string | null {
+  const normalized = hint?.replaceAll("\\", "/");
+  if (!normalized || /(?:^|\/)(?:node_modules|\.\.)(?:\/|$)/.test(normalized)) return null;
+  const path = normalized.match(/(?:^|\/)(src\/(?:services|workers|db)\/[\w./-]+\.[cm]?[jt]sx?)$/)?.[1];
+  return path && isSafeRepoPath(path) ? path : null;
+}
+
+export function findDraftFrame(stackTrace?: string | null) {
+  for (const raw of stackTrace?.split("\n") ?? []) {
+    const line = raw.trim().replaceAll("\\", "/");
+    if (line.includes("node_modules/") || line.includes("../")) continue;
+    const frame = line.match(/(?:^|[\s(/@])(src\/(?:services|workers|db)\/[\w./-]+\.[cm]?[jt]sx?):(\d+)(?::\d+)?\)?$/);
+    const path = sandboxSourcePath(frame?.[1]);
+    if (frame && path) return { path, line: Number(frame[2]) };
+  }
+  return null;
+}
+
+export function checkDraftTarget(
+  stackTrace: string | null,
+  evidencePath: string | null | undefined,
+  target: string,
+) {
+  const frame = findDraftFrame(stackTrace);
+  const traceMismatch = frame?.path !== target;
+  const evidenceMismatch = evidencePath !== target;
+  return {
+    path: frame?.path, line: frame?.line, traceMismatch, evidenceMismatch,
+    mismatch: traceMismatch || evidenceMismatch,
+  };
+}
+
 function isNonEmptyText(value: unknown, limit: number): value is string {
   return typeof value === "string" && Boolean(value.trim()) && value.length <= limit;
 }

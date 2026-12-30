@@ -1,4 +1,5 @@
-import { EXTERNAL_TOOL, externalTarget, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
+import { getExternalModel, type InvestigationSelection } from "./model-options";
+import { EXTERNAL_TOOL, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "../db";
 import { agentSteps, approvalRequests, auditLogs, incidents } from "../db/schema";
@@ -321,6 +322,7 @@ export async function runIncidentInvestigation(options: {
   incidentId: string;
   actor: InvestigationActor;
   external?: boolean;
+  selection?: InvestigationSelection;
   onEvent?: (event: InvestigationSseEvent) => void;
 }): Promise<void> {
   const emit = options.onEvent ?? (() => {});
@@ -606,10 +608,8 @@ export async function runIncidentInvestigation(options: {
     (async () => {
       const started = Date.now();
       try {
-        const recent = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
-        // A recent commit can touch unrelated files. Only offer the stack trace target for external edits.
-        const diff = options.external ? { ...recent, matchedFile: externalTarget(parsedTrace.filePath) } : recent;
-        let snapshotError: string | null = null;
+        const diff = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
+        let snapshotError = diff.matchedFile ? null : "Stack trace tidak memuat target yang aman untuk Draft PR.";
         const targetFileSnapshot = diff.matchedFile
           ? await fetchRepoFileContentTool(diff.matchedFile).catch((error: unknown) => {
               snapshotError = "Snapshot file tidak tersedia (" +
@@ -621,7 +621,7 @@ export async function runIncidentInvestigation(options: {
           ? " Snapshot file teks tersedia."
           : ` ${snapshotError ?? "Snapshot file teks tidak tersedia."}`;
         const durationMs = Date.now() - started;
-        const summary = `Commit ${diff.shortSha} (${diff.commitMessage}) pada ${diff.repository}${diff.matchedFile ? `, file utama: ${diff.matchedFile}` : ""}.${snapshotSummary}`;
+        const summary = `Commit ${diff.shortSha} (${diff.commitMessage}) pada ${diff.repository}${diff.matchedFile ? `. Target dari stack trace: ${diff.matchedFile}` : ""}.${snapshotSummary}`;
 
         await persistAgentStep({
           incidentId: incident.id,
@@ -698,6 +698,9 @@ export async function runIncidentInvestigation(options: {
           status: "RUNNING", durationMs: 0, outputSummary: "Menunggu impor hasil agen eksternal.",
           inputArgs: {
             previousStatus: incident.status,
+            requestedModel: options.selection?.model ?? null,
+            commandCodeModel: getExternalModel(options.selection?.model)?.cliId ?? null,
+            requestedEffort: options.selection?.effort ?? null,
             sourceSha: githubStepOutcome.targetFileSnapshot?.sha ?? null,
             failedTools: failedTools.map(({ toolName }) => toolName),
           },
@@ -747,6 +750,7 @@ export async function runIncidentInvestigation(options: {
     const diagnosisPromise = requestStructuredJson({
       ...prompt,
       validate: validateSynthesizedOutput,
+      selection: options.selection,
       maxRetries: 2,
     });
     const prPromise = snapshot
@@ -756,11 +760,11 @@ export async function runIncidentInvestigation(options: {
             incidentTitle: incident.title,
             incidentDescription: incident.description,
             parsedTrace,
-            githubDiff: githubStepOutcome.diff,
             targetFileSnapshot: snapshot,
             regressionTestPath,
           }),
           validate: (parsed) => validatePrDraft(parsed, snapshot, regressionTestPath),
+          selection: options.selection,
           maxRetries: 1,
         }).then(
           (result) => ({ draft: result.data, model: result.modelUsed, warning: null }),
@@ -778,6 +782,8 @@ export async function runIncidentInvestigation(options: {
 
     await completeInvestigation({
       incident, actor: options.actor, emit, llmResult, prResult, step5Start,
+      requestedModel: options.selection?.model,
+      requestedEffort: options.selection?.effort,
       criticality: serviceRegistry.matchedService?.criticality,
       serviceId: serviceRegistry.matchedService?.id,
       diff: githubStepOutcome.diff, matchedRunbooks, failedTools,
@@ -799,6 +805,8 @@ export async function runIncidentInvestigation(options: {
       stepOrder: 5,
       toolName: "synthesize_and_draft",
       inputArgs: {
+        requestedModel: options.selection?.model ?? null,
+        requestedEffort: options.selection?.effort ?? null,
         matchedRunbooksCount: matchedRunbooks.length,
         hasGithubDiff: Boolean(githubStepOutcome.diff),
         failedToolsCount: failedTools.length,
@@ -843,6 +851,8 @@ export async function importExternalResult(id: string, taskId: string, raw: stri
   const failed = step.inputArgs.failedTools;
   const approvalRequestId = await completeInvestigation({
     incident, actor, taskId, emit: () => {}, step5Start: step.createdAt.getTime(),
+    requestedModel: typeof step.inputArgs.requestedModel === "string" ? step.inputArgs.requestedModel : undefined,
+    requestedEffort: typeof step.inputArgs.requestedEffort === "string" ? step.inputArgs.requestedEffort : undefined,
     llmResult: { data: result.diagnosis, modelUsed: "External agent", attempts: 0 },
     prResult: { draft: result.draft, model: result.draft ? "External agent" : null,
       warning: result.draft ? null : "Tanpa snapshot sumber." },
@@ -855,11 +865,13 @@ export async function importExternalResult(id: string, taskId: string, raw: stri
 
 async function completeInvestigation({
   incident, actor, taskId, emit, llmResult, prResult, step5Start,
-  criticality, serviceId, diff, matchedRunbooks, failedTools,
+  criticality, serviceId, diff, matchedRunbooks, failedTools, requestedModel, requestedEffort,
 }: {
   incident: typeof incidents.$inferSelect;
   actor: InvestigationActor;
   taskId?: string;
+  requestedModel?: string;
+  requestedEffort?: string;
   emit: (event: InvestigationSseEvent) => void;
   llmResult: { data: SynthesizedInvestigationOutput; modelUsed: string; attempts: number };
   prResult: { draft: ApprovalPrDraft | null; model: string | null; warning: string | null };
@@ -886,7 +898,8 @@ async function completeInvestigation({
   });
 
   const step5Duration = Math.min(2_147_483_647, Date.now() - step5Start);
-  const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
+  const reasoningNote = requestedEffort ? `, reasoning diminta ${requestedEffort}` : "";
+  const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed}${reasoningNote})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
 
   const resolvedServiceId = incident.serviceId ?? serviceId ?? null;
   const resolvedCommitSha = diff?.shortSha ?? incident.commitSha ?? null;
@@ -899,6 +912,8 @@ async function completeInvestigation({
       access: "read",
       inputArgs: {
         modelUsed: llmResult.modelUsed,
+        requestedModel: requestedModel ?? null,
+        requestedEffort: requestedEffort ?? null,
         attempts: llmResult.attempts,
         prDraftModel: prResult.model,
         prDraftWarning: prResult.warning,
@@ -1041,6 +1056,8 @@ async function completeInvestigation({
       severity: finalSeverity,
       confidence: llmResult.data.confidence,
       modelUsed: llmResult.modelUsed,
+      requestedModel: requestedModel ?? null,
+      requestedEffort: requestedEffort ?? null,
       prDraftAvailable: Boolean(prResult.draft),
       prDraftModel: prResult.model,
       prDraftWarning: prResult.warning,

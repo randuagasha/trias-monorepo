@@ -1,5 +1,6 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
@@ -196,9 +197,11 @@ function IncidentsInboxContent() {
         </dl>
       </header>
 
-      <div className="register-operations">
-        <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
-      </div>
+      {demoMode && (
+        <div className="register-operations">
+          <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
+        </div>
+      )}
 
       {banner && (
         <div
@@ -286,7 +289,7 @@ function IncidentsInboxContent() {
                 </button>
               </>
             ) : (
-              "Insiden yang dilaporkan atau dibuat melalui simulasi akan muncul di sini."
+              "Insiden akan muncul di sini saat aplikasi mengirim laporan lewat webhook."
             )}
           </EmptyState>
         </div>

@@ -1,3 +1,4 @@
+import { demoMode } from "../lib/mode";
 import { Resend } from "resend";
 import type { EscalationSource, IncidentSeverity } from "../types/incident";
 
@@ -27,11 +28,11 @@ function getEmailConfig(): EmailConfig {
 }
 
 export function getDefaultClientEmail(): string {
-  return process.env.DEFAULT_CLIENT_EMAIL?.trim() || "client.demo@triase.demo";
+  return process.env.DEFAULT_CLIENT_EMAIL?.trim() || (demoMode ? "client.demo@triase.demo" : "");
 }
 
 export function getTechLeadAlertEmail(): string {
-  return process.env.TECH_LEAD_ALERT_EMAIL?.trim() || getDefaultClientEmail();
+  return process.env.TECH_LEAD_ALERT_EMAIL?.trim() || (demoMode ? getDefaultClientEmail() : "");
 }
 
 async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {

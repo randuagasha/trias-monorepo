@@ -1,3 +1,4 @@
+import { demoMode } from "@/lib/mode";
 import Link from "next/link";
 import { MoveUpRight } from "lucide-react";
 
@@ -7,7 +8,7 @@ export function FinalCtaSection() {
       <div className="final-cta-grid" data-scroll-reveal="mask" aria-hidden="true" />
       <div className="final-cta-meta">
         <span>TRIASE / PENANGANAN INSIDEN</span>
-        <span>05 / PENYELESAIAN</span>
+        <span>{demoMode ? "05" : "02"} / PENYELESAIAN</span>
       </div>
       <p className="eyebrow">DARI INVESTIGASI HINGGA PEMULIHAN</p>
       <h2 data-scroll-reveal="rise">
@@ -31,9 +32,9 @@ export function FinalCtaSection() {
       <div className="final-wordmark" aria-hidden="true">
         TRIASE<span>®</span>
       </div>
-      <span className="final-cta-coord">
+      {demoMode && <span className="final-cta-coord">
         13°45&apos;N / 100°31&apos;E <i>·</i> TR-0814-CHK <i>·</i> SIAP MEMANTAU
-      </span>
+      </span>}
     </section>
   );
 }

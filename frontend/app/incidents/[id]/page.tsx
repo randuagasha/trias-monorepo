@@ -89,7 +89,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
         if (response.error || !response.data?.item) {
           const fallback =
             response.status === 404
-              ? "Insiden tidak ditemukan atau data demo telah diatur ulang."
+              ? "Insiden tidak ditemukan."
               : response.status === 400
                 ? "Format ID insiden tidak valid."
                 : "Detail insiden gagal dimuat.";

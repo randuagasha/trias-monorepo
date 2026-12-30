@@ -1,3 +1,5 @@
+import { investigationOptions, loadInvestigationModels, resolveInvestigationSelection } from "../../agent/model-options";
+import { demoMode } from "../../lib/mode";
 import { buildTaskMarkdown, cancelExternalTask, currentSnapshot, loadExternalTask } from "../../agent/external-task";
 import { Elysia, t } from "elysia";
 import {
@@ -72,6 +74,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   .post(
     "/simulate",
     async ({ body, request, set, status }) => {
+      if (!demoMode) return status(404, { error: "Tidak ditemukan." });
       const auth = await requireSession(request);
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
@@ -126,7 +129,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         actorRole = auth.user.role;
       }
 
-      const source = body.source ?? (isWebhook ? "WEBHOOK" : "CLIENT_REPORT");
+      const source = isWebhook ? "WEBHOOK" : "CLIENT_REPORT";
       const created = await createReportedIncident({
         source,
         serviceSlug: body.serviceSlug,
@@ -186,6 +189,16 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       }),
     },
   )
+  .get("/investigation-options", async ({ request, status, set }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    set.headers["Cache-Control"] = "private, no-store";
+    try {
+      return investigationOptions(await loadInvestigationModels());
+    } catch {
+      return status(503, { error: "Daftar model belum bisa dimuat. Coba lagi." });
+    }
+  })
   .post(
     "/:id/investigate",
     async ({ params, query, request, status }) => {
@@ -208,6 +221,14 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
           error: `Investigasi hanya dapat dimulai pada status OPEN atau REJECTED (status saat ini: ${existing.status}).`,
         });
       }
+
+      const mode = query.mode === "external" ? "external" : "automatic";
+      const models = mode === "automatic" && query.model
+        ? await Promise.resolve(loadInvestigationModels()).catch(() => null)
+        : [];
+      if (!models) return status(503, { error: "Daftar model belum bisa dimuat. Coba lagi." });
+      const selection = resolveInvestigationSelection(mode, query.model, query.effort, models);
+      if (!selection.ok) return status(400, { error: selection.error });
 
       const encoder = new TextEncoder();
       let isClosed = false;
@@ -251,7 +272,8 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
               incidentId: existing.id,
               actor: { id: auth.user.id, role: auth.user.role },
               onEvent: send,
-              external: query.mode === "external",
+              external: mode === "external",
+              selection: selection.selection,
             });
           } catch (err) {
             const message =
@@ -283,7 +305,11 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       });
     },
     {
-      query: t.Object({ mode: t.Optional(t.Literal("external")) }),
+      query: t.Object({
+        mode: t.Optional(t.Literal("external")),
+        model: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
+        effort: t.Optional(t.String({ minLength: 1, maxLength: 12 })),
+      }),
       params: t.Object({
         id: t.String(),
       }),

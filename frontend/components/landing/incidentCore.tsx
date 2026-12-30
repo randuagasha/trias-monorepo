@@ -405,7 +405,7 @@ export function IncidentCore() {
         <span className="core-control-note">
           <CircleDot size={12} /> PILIH TAHAP
         </span>
-        <button type="button" onClick={replaySequence} aria-label="Ulangi simulasi insiden">
+        <button type="button" onClick={replaySequence} aria-label="Ulangi ilustrasi insiden">
           <RotateCcw size={13} /> ULANGI
         </button>
       </div>

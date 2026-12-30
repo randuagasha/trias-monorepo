@@ -112,11 +112,12 @@ function HitlWorkspaceInner({
   const [statusPageDraft, setStatusPageDraft] = useState(approval.statusPageDraft);
   const [clientEmailDraft, setClientEmailDraft] = useState(approval.clientEmailDraft);
   const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
-  const createDraftPr = Boolean(prDraft && actionsConfig.createDraftPr);
+  const target = prDraft && draftTarget(incident, prDraft.targetFilePath);
+  const draftBlocked = !prDraft || (isPending && target?.mismatch);
+  const createDraftPr = Boolean(!draftBlocked && actionsConfig.createDraftPr);
   const selected = { ...actionsConfig, createDraftPr };
   const selectedCount = ACTIONS.filter(({ key }) => selected[key]).length;
   const hasSelectedAction = selectedCount > 0;
-  const target = prDraft && draftTarget(incident, prDraft.targetFilePath);
   const [activeDraft, setActiveDraft] = useState(prDraft ? 3 : 0);
   const [clientEmailRecipient, setClientEmailRecipient] = useState("");
 
@@ -383,7 +384,7 @@ function HitlWorkspaceInner({
                     {target.traceMismatch
                       ? "Draf mengubah file yang berbeda dari lokasi error di stack trace."
                       : "Draf mengubah file yang berbeda dari file yang diperiksa."}
-                    {isPending && " Tinjau perubahan kode sebelum menyetujui tindakan."}
+                    {isPending && " Pembuatan Draft PR diblokir. Tolak draf lalu jalankan investigasi ulang."}
                   </p>
                 </div>
               </div>
@@ -581,7 +582,7 @@ function HitlWorkspaceInner({
                 value={clientEmailRecipient}
                 readOnly={!canEdit || isBusy}
                 onChange={(e) => setClientEmailRecipient(e.target.value)}
-                placeholder="client.demo@triase.demo"
+                placeholder="klien@perusahaan.com"
                 className={
                   "h-9 w-full rounded-none border border-[var(--color-charcoal)] " +
                   "bg-[var(--color-paper)] px-2.5 font-mono text-xs outline-none " +
@@ -644,7 +645,7 @@ function HitlWorkspaceInner({
                   <input
                     type="checkbox"
                     checked={selected[key]}
-                    disabled={!canEdit || isBusy || (key === "createDraftPr" && !prDraft)}
+                    disabled={!canEdit || isBusy || (key === "createDraftPr" && draftBlocked)}
                     onChange={(event) => {
                       const checked = event.target.checked;
                       setActionsConfig((current) => ({ ...current, [key]: checked }));
@@ -676,11 +677,10 @@ function HitlWorkspaceInner({
                     {createDraftPr && " Merge PR dari GitHub setelah review."}
                   </p>
                 )}
-                {createDraftPr && target?.mismatch && (
+                {target?.mismatch && (
                   <p className="draft-warning" role="status">
                     <AlertTriangle size={17} aria-hidden="true" />
-                    File yang diubah berbeda. Pastikan perubahan pada {prDraft?.targetFilePath} relevan,
-                    atau batalkan pilihan Draft PR.
+                    Draft PR dinonaktifkan karena target file tidak cocok.
                   </p>
                 )}
                 <button

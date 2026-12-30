@@ -16,7 +16,7 @@ Kedua workspace memakai satu lockfile Bun. Kontrak API, lifecycle insiden, dan a
 
 | Fitur | Fungsi |
 | --- | --- |
-| Incident Inbox (`/incidents`) | Menampilkan insiden dari webhook, laporan pelanggan, atau simulasi. Daftar dapat difilter menurut status dan severity. |
+| Incident Inbox (`/incidents`) | Menampilkan insiden dari webhook, laporan pelanggan, atau simulasi khusus mode demo. Daftar dapat difilter menurut status dan severity. |
 | SLA & Escalation | Menghitung tenggat menurut severity, mempertahankan breach historis menggunakan mitigatedAt/resolvedAt, serta mendukung eskalasi manual dan otomatis. |
 | Live SSE 5-Step AI Investigation | Mengalirkan progres parsing stack trace, registri layanan, pencarian runbook, diff GitHub, dan sintesis diagnosis. |
 | Structured Investigation Evidence | Menyimpan githubEvidence, matchedRunbooks, dan immediateMitigation; menampilkan visual diff, runbook terkait, serta mitigasi terpisah dari proposedPatch. |
@@ -43,13 +43,16 @@ Semua nilai di bawah adalah contoh sintetis. Salin dari `.env.example` masing-ma
 
 ```dotenv
 PORT=4000
-DATABASE_URL=postgres://demo_user:example-password@127.0.0.1:5432/triase_demo
+DATABASE_URL=postgres://app_user:example-password@127.0.0.1:5432/triase
+TRIASE_DEMO_MODE=false
+DEMO_DATABASE_URL=
 DATABASE_CA_CERT=""
 FRONTEND_URL=http://localhost:3000
 AI_BASE_URL=https://ai.example.test/v1
 AI_API_KEY=replace-with-ai-key
 AI_MODEL=example-primary-model
 AI_FALLBACK_MODEL=example-fallback-model
+AI_INVESTIGATION_MODELS={}
 AI_REQUEST_TIMEOUT_MS=45000
 AI_LOW_CONFIDENCE_THRESHOLD=70
 GITHUB_TOKEN=replace-with-github-token
@@ -60,14 +63,15 @@ RESEND_API_KEY=replace-with-resend-key
 RESEND_FROM_EMAIL=triase@example.test
 DEFAULT_CLIENT_EMAIL=client@example.test
 TECH_LEAD_ALERT_EMAIL=lead@example.test
-WEBHOOK_API_KEY=replace-with-demo-webhook-key
-DEMO_RESET_SECRET=replace-with-demo-reset-secret
+WEBHOOK_API_KEY=replace-with-shared-webhook-key
+DEMO_RESET_SECRET=
 RATE_LIMIT_MAX_PER_MIN=10
 ```
 
 **`frontend/.env.local`**
 
 ```dotenv
+NEXT_PUBLIC_TRIASE_DEMO_MODE=false
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
@@ -75,8 +79,9 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 
 ```dotenv
 PORT=4100
+SANDBOX_DEMO_MODE=false
 TRIASE_API_URL=http://localhost:4000
-TRIASE_WEBHOOK_KEY=replace-with-demo-webhook-key
+TRIASE_WEBHOOK_KEY=replace-with-shared-webhook-key
 ```
 
 Sandbox memakai `TRIASE_API_URL` (base URL backend tanpa suffix /api) dan menambahkan `/api/incidents/report` di reporter. Gunakan nilai yang sama untuk `TRIASE_WEBHOOK_KEY` di sandbox dan `WEBHOOK_API_KEY` di backend. Isi `GITHUB_SANDBOX_OWNER` dan `GITHUB_SANDBOX_REPO` sesuai repo sandbox.
@@ -95,25 +100,55 @@ Untuk PostgreSQL remote, unduh CA proyek Aiven lalu isi `DATABASE_CA_CERT` denga
    Copy-Item backend/.env.example backend/.env.local
    ```
 
-2. Isi variabel lingkungan. Siapkan skema dan data sintetis di database khusus demo. Perintah seed mengosongkan data aplikasi yang ada dan mengisi ulang data demo.
+2. Gunakan DATABASE_URL untuk database baru yang kosong. Siapkan skema dan lima layanan sandbox. Setup dapat diulang tanpa menghapus data. Jika database lama berisi data sintetis, arsipkan dan pisahkan terlebih dahulu. Mengubah flag tidak menghapus riwayat.
 
    ```powershell
    bun run db:push
-   bun run --cwd backend db:seed
+   bun run --cwd backend db:setup
    ```
 
 3. Jalankan `bun run dev:be` dan `bun run dev:fe` dari root di terminal terpisah. Buka `http://localhost:3000`. Gunakan `http://localhost:4000/api/health` untuk memeriksa koneksi PostgreSQL.
-4. Untuk demo webhook, siapkan `.env` dari `.env.example` di repo sandbox, lalu jalankan `bun run dev` dari root sandbox di terminal lain.
+4. Untuk webhook, siapkan `.env` dari `.env.example` di repo sandbox, lalu jalankan `bun run dev` dari root sandbox di terminal lain.
 
 Pemeriksaan monorepo dapat dijalankan dengan `bun run typecheck:be`, `bun run typecheck:fe`, dan `bun run --cwd frontend lint`. Untuk deployment Vercel, gunakan proyek terpisah untuk `frontend/` dan `backend/` dengan akses ke source workspace bersama. Konfigurasi proyek menetapkan region `sin1`; backend default export `src/index.ts` memakai Node.js 22.x dan Fluid compute dengan `maxDuration: 300` detik. Verifikasi timeout fungsi yang benar-benar ter-deploy melalui Preview (keep-alive SSE tidak memperpanjang duration limit). Menurut [batas Vercel Functions](https://vercel.com/docs/functions/configuring-functions/duration), dengan Fluid compute Hobby mendukung maksimum 300 detik dan Pro 800 detik (batas lebih tinggi bergantung fitur/plan). [Panduan monorepo Vercel](https://vercel.com/docs/monorepos/monorepo-faq).
 
+## Menghubungkan toko
+
+Daftarkan akun di `/register`. Peran awalnya Developer. Admin database bisa memeriksa UUID pemilik akun lewat `SELECT id, email, role FROM users;` dan menjalankan `bun run --cwd backend db:setup <UUID>` dengan UUID tersebut untuk memberikan peran Tech Lead. Verifikasi identitas pemilik akun terlebih dahulu. Masuk ulang setelah promosi. Pastikan pendaftaran dan akses workspace dibatasi ke tim tepercaya sebelum membuka akses publik.
+
+Kirim pesanan ke toko dari PowerShell. Gunakan data uji dan endpoint lokal.
+
+```powershell
+$body = @{ orderId="ORD-101"; customerRef="shop-101"; amount=100000; couponCodes=@("HEMAT60","HEMAT50") } | ConvertTo-Json
+Invoke-RestMethod http://localhost:4100/api/checkout -Method Post -ContentType application/json -Body $body
+```
+
+Selama bug harga masih ada, respons HTTP 500 akan disertai laporan ke backend melalui webhook. Cek `/incidents` untuk insiden checkout-api. Satu kupon HEMAT60 saja menghasilkan total 40000. Sandbox tetap aplikasi uji, tanpa pembayaran sungguhan.
+
 ## Alur demo
+
+Hanya untuk lingkungan juri yang terpisah. Gunakan `TRIASE_DEMO_MODE=true`, `DEMO_DATABASE_URL` dengan nama database berakhiran `_demo`, dan `NEXT_PUBLIC_TRIASE_DEMO_MODE=true` sebelum build frontend. Jalankan `bun run db:push` lalu `bun run --cwd backend db:seed`. Seed dan reset menghapus data operasional demo. Backend menonaktifkan mode demo di Vercel Production. Untuk trigger debug di toko, atur `SANDBOX_DEMO_MODE=true` dan `SANDBOX_DEBUG_KEY`. Pisahkan URL, webhook key, token GitHub dan tujuan email dari produksi. Jangan hubungkan demo publik ke integrasi produksi.
+
 
 1. Buka `/login` dan pilih **Demo Tech Lead**. Setelah seed, akun **Demo Developer** juga tersedia untuk meninjau alur dengan akses Developer.
 2. Buat insiden lewat simulasi di **Incident Inbox** atau kirim laporan dari sandbox. Buka detailnya untuk melihat layanan, severity, dan SLA.
 3. Mulai investigasi dan ikuti lima langkah di **Live Agent Trace**. Saat diagnosis siap, gunakan **Salin Prompt Fix** untuk membawa konteks ke coding agent.
 4. Sebagai Tech Lead, tinjau draf di **Approval Gate** dan pilih aksi yang akan diproses. Jika publikasi dipilih dan berhasil, hasilnya muncul di `/status`.
 5. Setelah approval menghasilkan MITIGATED, jalankan **Run Live Recovery Check**. Periksa tiga sampel health dan status PR bila terkait. Tech Lead dapat **Resolve** bila terverifikasi atau dengan konfirmasi eksplisit bila belum lengkap. Tulis Prevention Notes, arsipkan postmortem sebagai runbook bila diinginkan, lalu periksa /runbooks dan /audit-logs. Status MITIGATED dan HTTP 200 saja belum membuktikan patch sudah ter-deploy.
+
+## Pemilihan model investigasi
+
+Pada insiden Baru atau Ditolak, panel **Langkah berikutnya** menampilkan model dan reasoning. Pilihannya mengikuti konfigurasi API. Jika hanya ada satu pilihan, panel langsung menampilkan nilainya. Tugas eksternal yang sudah berjalan tetap bisa diselesaikan.
+
+Untuk menampilkan seluruh katalog 9Router, isi `AI_INVESTIGATION_MODELS=router` di backend. Katalog dari `AI_BASE_URL/models` memakai API key server dan disimpan di memori selama lima menit. Semua anggota yang dapat memulai investigasi bisa memakai seluruh model di katalog, termasuk model berbayar jika diizinkan provider. Katalog tidak menjamin akses paket atau kuota. TRIASE hanya menawarkan level yang dilaporkan router dan mengirimnya sebagai `reasoning_effort`. Jika katalog gagal dimuat, model utama tetap tersedia.
+
+Untuk membatasi pilihan secara manual, atur `AI_INVESTIGATION_MODELS` sebagai JSON di backend. Pakai ID yang tersedia di endpoint `AI_BASE_URL` dengan akses API yang sesuai. Contoh ini menggunakan ID placeholder. Isi `reasoningEfforts` hanya dengan level `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, dan `max` yang didukung endpoint untuk ID tersebut. Biarkan kosong jika endpoint hanya menyediakan level bawaan.
+
+```dotenv
+AI_INVESTIGATION_MODELS='{"deepseek-v4.1-flash":{"id":"example-provider/model-id","reasoningEfforts":["high"]}}'
+```
+
+Key yang dikenali adalah `deepseek-v4.1-flash`, `glm-5.3-flash`, `glm-5.3`, `kimi-k2.7-code`, `qwen-3.8-flash`, `qwen-4-max`, `minimax-m4`, `kimi-k3.2-flash`, `deepseek-v4-pro`, dan `kimi-k3.1-pro`. Pastikan model utama dan cadangan juga sudah diuji. Restart backend setelah mengubah daftar.
 
 ## Lisensi dan kredit
 

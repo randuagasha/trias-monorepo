@@ -9,7 +9,7 @@ import { getDatabase } from "../../db";
 import { agentSteps, approvalRequests, incidents, services, users } from "../../db/schema";
 import { fetchDraftBase, fetchPricingCheck } from "../../integrations/github";
 import { getDefaultClientEmail } from "../../integrations/email";
-import { getRegressionTestPath, isApprovalPrDraft } from "../../lib/pr-draft";
+import { checkDraftTarget, getRegressionTestPath, isApprovalPrDraft } from "../../lib/pr-draft";
 import { computeIncidentSla } from "../../lib/sla";
 import type {
   ApprovalActionsConfig,
@@ -215,14 +215,14 @@ export async function approveAndExecuteRequest(
       !isApprovalPrDraft(candidate) ||
       !evidence ||
       candidate.targetFilePath !== savedPrDraft.targetFilePath ||
-      candidate.targetFilePath !== evidence.matchedFile ||
+      checkDraftTarget(existingRow.incident.stackTrace, evidence.matchedFile, candidate.targetFilePath).mismatch ||
       candidate.testFilePath !== savedPrDraft.testFilePath ||
       candidate.testFilePath !== getRegressionTestPath(existingRow.incident.code)
     ) {
       return {
         ok: false as const,
         statusCode: 400 as const,
-        error: "Draf PR tidak tersedia atau path file berbeda dari hasil investigasi.",
+        error: "Draf PR tidak tersedia atau target tidak cocok dengan stack trace dan bukti investigasi. Ulangi investigasi.",
       };
     }
 

@@ -55,7 +55,7 @@ export function GithubEvidence({
       </p>
       {githubEvidence.matchedFile && (
         <p className="mt-2 wrap-anywhere text-xs">
-          File yang cocok · <code>{githubEvidence.matchedFile}</code>
+          File yang diperiksa · <code>{githubEvidence.matchedFile}</code>
         </p>
       )}
       {githubEvidence.changedFiles.length > 0 && (

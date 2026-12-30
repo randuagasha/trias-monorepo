@@ -1,5 +1,6 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import { useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
@@ -63,7 +64,7 @@ export function HeroSection() {
               Lihat cara kerja <ArrowDown size={14} />
             </a>
           </div>
-          <div className="hero-telemetry">
+          {demoMode ? <div className="hero-telemetry">
             <div>
               <span>
                 <Activity size={12} /> SINYAL AWAL
@@ -84,7 +85,13 @@ export function HeroSection() {
                 <i /> DISELIDIKI
               </strong>
             </div>
-          </div>
+          </div> : (
+            <div className="hero-telemetry">
+              <div><span><Activity size={12} /> ILUSTRASI</span><strong>Alur insiden</strong></div>
+              <div><span><Radio size={12} /> SUMBER</span><strong>Webhook</strong></div>
+              <div><span>PERSETUJUAN</span><strong>Tech Lead</strong></div>
+            </div>
+          )}
         </div>
         <IncidentCore />
       </div>

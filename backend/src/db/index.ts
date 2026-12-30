@@ -1,3 +1,4 @@
+import { databaseForMode } from "../lib/mode";
 import { X509Certificate } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -61,7 +62,7 @@ const databaseState = globalThis as typeof globalThis & {
 };
 
 export function getDatabase() {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = databaseForMode();
   if (!databaseUrl) {
     throw new Error("DATABASE_URL belum diatur.");
   }

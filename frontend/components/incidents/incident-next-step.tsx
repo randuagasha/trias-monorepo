@@ -58,7 +58,7 @@ export function IncidentNextStep({ incident, role, setControls }: {
   const step = nextStep(incident, role);
   const prompt = incident.status === "REJECTED"
     ? "Tinjau alasan penolakan sebelum investigasi ulang."
-    : "Mulai investigasi otomatis atau pilih agen eksternal.";
+    : "Jalankan investigasi untuk mencari penyebab dan saran perbaikan.";
 
   return (
     <section className="case-next" aria-label="Langkah berikutnya">

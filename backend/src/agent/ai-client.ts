@@ -1,9 +1,12 @@
+import type { InvestigationSelection, ReasoningEffort } from "./model-options";
+
 const AI_REQUEST_TIMEOUT_MS = 45_000;
 const DEFAULT_MAX_JSON_RETRIES = 2;
 
 interface CompletionOptions {
   timeoutMs: number;
   maxTokens?: number;
+  effort?: ReasoningEffort;
 }
 
 function isValidTimeout(value: number): boolean {
@@ -39,6 +42,7 @@ export interface StructuredJsonResponse<T> {
 }
 
 interface OpenAiChatCompletionResponse {
+  model?: string;
   choices?: Array<{
     message?: {
       content?: string | null;
@@ -49,11 +53,11 @@ interface OpenAiChatCompletionResponse {
   };
 }
 
-function getAiClientConfig(): AiClientConfig {
+function getAiClientConfig(selection?: InvestigationSelection): AiClientConfig {
   const baseUrl = process.env.AI_BASE_URL?.trim().replace(/\/+$/, "");
   const apiKey = process.env.AI_API_KEY?.trim();
-  const model = process.env.AI_MODEL?.trim();
-  const fallbackModel = process.env.AI_FALLBACK_MODEL?.trim() || undefined;
+  const model = selection?.model ?? process.env.AI_MODEL?.trim();
+  const fallbackModel = selection ? undefined : process.env.AI_FALLBACK_MODEL?.trim() || undefined;
 
   if (!baseUrl || !apiKey || !model) {
     throw new Error(
@@ -85,7 +89,7 @@ async function callChatCompletion(
   model: string,
   messages: ChatMessage[],
   options: CompletionOptions,
-): Promise<string> {
+): Promise<{ content: string; modelUsed: string }> {
   const endpoint = `${config.baseUrl}/chat/completions`;
   const response = await fetch(endpoint, {
     method: "POST",
@@ -96,7 +100,7 @@ async function callChatCompletion(
     body: JSON.stringify({
       model,
       messages,
-      temperature: 0.2,
+      ...(options.effort ? { reasoning_effort: options.effort } : { temperature: 0.2 }),
       response_format: { type: "json_object" },
       ...(options.maxTokens !== undefined ? { max_tokens: options.maxTokens } : {}),
     }),
@@ -117,7 +121,8 @@ async function callChatCompletion(
     throw new Error(`Respons LLM (${model}) tidak menyertakan konten teks.`);
   }
 
-  return content;
+  const reportedModel = typeof payload.model === "string" ? payload.model.trim() : "";
+  return { content, modelUsed: reportedModel || model };
 }
 
 async function requestCompletionWithFallback(
@@ -126,16 +131,14 @@ async function requestCompletionWithFallback(
   options: CompletionOptions,
 ): Promise<{ content: string; modelUsed: string }> {
   try {
-    const content = await callChatCompletion(config, config.model, messages, options);
-    return { content, modelUsed: config.model };
+    return await callChatCompletion(config, config.model, messages, options);
   } catch (primaryError) {
     if (!config.fallbackModel || config.fallbackModel === config.model) {
       throw primaryError;
     }
 
     try {
-      const content = await callChatCompletion(config, config.fallbackModel, messages, options);
-      return { content, modelUsed: config.fallbackModel };
+      return await callChatCompletion(config, config.fallbackModel, messages, options);
     } catch (fallbackError) {
       const primaryMsg = primaryError instanceof Error ? primaryError.message : String(primaryError);
       const fallbackMsg =
@@ -154,12 +157,14 @@ export async function requestStructuredJson<T>(options: {
   maxRetries?: number;
   timeoutMs?: number;
   maxTokens?: number;
+  selection?: InvestigationSelection;
 }): Promise<StructuredJsonResponse<T>> {
-  const config = getAiClientConfig();
+  const config = getAiClientConfig(options.selection);
   const maxRetries = options.maxRetries ?? DEFAULT_MAX_JSON_RETRIES;
   const completionOptions: CompletionOptions = {
     timeoutMs: resolveRequestTimeout(options.timeoutMs),
     maxTokens: options.maxTokens,
+    effort: options.selection?.effort,
   };
 
   const messages: ChatMessage[] = [

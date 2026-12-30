@@ -652,6 +652,50 @@
   font-weight: 650;
 }
 
+.case-start {
+  min-width: 0;
+  flex: 1 1 580px;
+  justify-content: flex-end;
+  container: start-controls / inline-size;
+}
+
+.investigation-controls {
+  display: grid;
+  width: min(100%, 680px);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.investigation-controls > button {
+  grid-column: -2 / -1;
+}
+
+.investigation-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+
+.case-next .investigation-field strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font: 600 1rem/1.35 var(--forensics-sans), sans-serif;
+}
+
+.investigation-field .case-select {
+  width: 100%;
+  font-size: 1rem;
+}
+
+@container start-controls (width < 600px) {
+  .investigation-controls { grid-template-columns: minmax(0, 1fr); }
+  .case-next .investigation-field strong { min-height: 24px; }
+}
+
 .case-next .case-button {
   min-height: 44px;
   font-size: var(--ws-body);
@@ -1401,7 +1445,7 @@
   }
 
   .case-start {
-    flex-direction: column;
+    flex-basis: 100%;
   }
 
   .draft-options svg {

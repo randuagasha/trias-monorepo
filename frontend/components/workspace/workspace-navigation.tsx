@@ -1,5 +1,6 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import {
@@ -239,7 +240,7 @@ export function WorkspaceNavigation({
           </span>
         </div>
 
-        {user.role === "TECH_LEAD" && (
+        {demoMode && user.role === "TECH_LEAD" && (
           <button
             ref={resetTrigger}
             type="button"

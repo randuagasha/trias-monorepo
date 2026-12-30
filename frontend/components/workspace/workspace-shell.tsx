@@ -1,5 +1,6 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Suspense,
@@ -209,7 +210,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
           }}
           onSignOut={handleSignOut}
         >
-          {confirmResetOpen && user.role === "TECH_LEAD" && (
+          {demoMode && confirmResetOpen && user.role === "TECH_LEAD" && (
             <div
               ref={resetConfirmation}
               id="workspace-demo-confirmation"

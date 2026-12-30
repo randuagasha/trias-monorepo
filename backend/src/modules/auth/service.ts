@@ -1,3 +1,5 @@
+import { demoMode } from "../../lib/mode";
+
 import { and, eq, gt } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { DEMO_ACCOUNTS } from "../../db/reset-demo";
@@ -70,6 +72,10 @@ function toPublicUser(row: typeof users.$inferSelect): AuthenticatedUser {
   };
 }
 
+function blockedDemoAccount(email: string) {
+  return !demoMode && email.toLowerCase().endsWith("@triase.demo");
+}
+
 async function createSessionForUser(user: AuthenticatedUser): Promise<AuthSessionResult> {
   const { db } = getDatabase();
   const token = generateSessionToken();
@@ -89,9 +95,9 @@ export async function loginWithPassword(
   email: string,
   password: string,
 ): Promise<AuthSessionResult | null> {
-  const { db } = getDatabase();
   const normalizedEmail = email.trim().toLowerCase();
-
+  if (blockedDemoAccount(normalizedEmail)) return null;
+  const { db } = getDatabase();
   const [userRow] = await db
     .select()
     .from(users)
@@ -113,6 +119,9 @@ export async function registerWithPassword(input: {
   const name = input.name.trim();
   const normalizedEmail = input.email.trim().toLowerCase();
 
+  if (blockedDemoAccount(normalizedEmail)) {
+    return { ok: false, statusCode: 400, error: "Gunakan alamat email kerja." };
+  }
   if (name.length < 2) {
     return {
       ok: false,
@@ -182,6 +191,7 @@ export async function registerWithPassword(input: {
 }
 
 export async function loginWithDemoRole(role: UserRole): Promise<AuthSessionResult | null> {
+  if (!demoMode) return null;
   const { db } = getDatabase();
   const demoEmail = DEMO_ACCOUNTS[role].email;
 
@@ -220,6 +230,7 @@ export async function resolveSessionByToken(
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)))
     .limit(1);
 
+  if (record && blockedDemoAccount(record.user.email)) return null;
   return record ?? null;
 }
 

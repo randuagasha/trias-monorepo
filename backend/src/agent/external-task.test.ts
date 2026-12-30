@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { externalTarget, validateExternalResult } from "./external-task";
+import { sandboxSourcePath } from "../lib/pr-draft";
+import { validateExternalResult } from "./external-task";
 
 const snapshot = { path: "src/services/pricing.ts", content: "return total;", sha: "a".repeat(40) };
 const prDraft = {
@@ -24,9 +25,9 @@ function validate(overrides: Record<string, unknown>, source: typeof snapshot | 
 }
 
 test("extracts a source target only in allowed sandbox directories", () => {
-  assert.equal(externalTarget("/app/" + snapshot.path), snapshot.path);
+  assert.equal(sandboxSourcePath("/app/" + snapshot.path), snapshot.path);
   for (const path of [null, ".env", "src/services/../secret.ts", "tests/a.ts", "src/services/.env.ts"]) {
-    assert.equal(externalTarget(path), null);
+    assert.equal(sandboxSourcePath(path), null);
   }
 });
 

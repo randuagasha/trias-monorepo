@@ -1,3 +1,4 @@
+import { demoMode } from "./lib/mode";
 import { cors } from "@elysiajs/cors";
 import { sql } from "drizzle-orm";
 import { Elysia } from "elysia";
@@ -54,6 +55,7 @@ const app = new Elysia({ prefix: "/api" })
   .use(runbooksRoutes)
   .use(auditLogsRoutes)
   .post("/demo/reset", async ({ request, status }) => {
+    if (!demoMode) return status(404, { error: "Tidak ditemukan." });
     if (!hasValidDemoResetSecret(request)) {
       const auth = await requireTechLead(request);
       if (!auth.ok) {

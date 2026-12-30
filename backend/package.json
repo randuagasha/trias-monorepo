@@ -12,6 +12,7 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:setup": "bun src/db/setup.ts",
     "db:seed": "bun src/db/seed.ts"
   },
   "dependencies": {

@@ -1,4 +1,5 @@
-import { notInArray } from "drizzle-orm";
+import { databaseForMode, demoMode } from "../lib/mode";
+import { notInArray, sql } from "drizzle-orm";
 import { hashPassword } from "../lib/crypto";
 import { getDatabase } from "./index";
 import {
@@ -67,6 +68,7 @@ export interface ResetDemoSummary {
 }
 
 export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
+  if (!demoMode) throw new Error("Reset hanya tersedia di mode demo.");
   const { db } = getDatabase();
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -81,6 +83,12 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
   const devPasswordHash = hashPassword(DEMO_ACCOUNTS.DEVELOPER.password);
 
   await db.transaction(async (tx) => {
+    const [target] = await tx.execute(sql`select current_database() as name`);
+    const name = String(target?.name);
+    if (!name.endsWith("_demo") || new URL(databaseForMode() ?? "").pathname !== "/" + name) {
+      throw new Error("Database demo tidak valid.");
+    }
+
     await tx
       .insert(healthChecks)
       .values({ id: HEALTH_CHECK_ID })

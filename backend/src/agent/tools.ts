@@ -1,4 +1,5 @@
 import { asc, desc, eq, ilike, or } from "drizzle-orm";
+import { findDraftFrame } from "../lib/pr-draft";
 import { getDatabase } from "../db";
 import { runbooks, services, statusUpdates } from "../db/schema";
 import { sendClientNotificationEmail, type SentEmailResult } from "../integrations/email";
@@ -81,20 +82,7 @@ export function parseStackTraceTool(input: {
   const errorType = errorMatch?.[1] ?? "RuntimeIncident";
   const errorMessage = errorMatch?.[2]?.trim() ?? firstLine.slice(0, 200);
 
-  let filePath: string | null = null;
-  let lineNumber: number | null = null;
-
-  for (const line of lines) {
-    const locationMatch = line.match(
-      /(?:\(|at\s+)?([A-Za-z0-9_./\\-]+\.(?:ts|tsx|js|mjs|cjs)):(\d+)(?::\d+)?\)?/,
-    );
-    if (locationMatch?.[1]) {
-      filePath = locationMatch[1].replace(/\\/g, "/");
-      lineNumber = Number.parseInt(locationMatch[2] ?? "", 10) || null;
-      break;
-    }
-  }
-
+  const frame = findDraftFrame(input.stackTrace);
   const serviceHints = KNOWN_SERVICE_PATTERNS.filter(({ pattern }) => pattern.test(combined)).map(
     ({ slug }) => slug,
   );
@@ -105,8 +93,8 @@ export function parseStackTraceTool(input: {
   return {
     errorType,
     errorMessage,
-    filePath,
-    lineNumber,
+    filePath: frame?.path ?? null,
+    lineNumber: frame?.line ?? null,
     serviceHints,
     keywords,
   };

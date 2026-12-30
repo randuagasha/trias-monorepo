@@ -1,5 +1,6 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -374,7 +375,7 @@ export function LoginView() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="operator@triase.demo"
+                  placeholder="nama@perusahaan.com"
                   className={
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +
@@ -587,182 +588,186 @@ export function LoginView() {
             )}
           </form>
 
-          <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
-            <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.13em] text-[var(--color-muted-on-light)]">
-              Coba demo sebagai
-            </span>
-            <div className="grid grid-cols-2 gap-[10px]">
-              <button
-                type="button"
-                className={
-                  "inline-flex min-h-[38px] cursor-pointer items-center justify-center " +
-                  "gap-[7px] rounded-none border border-[var(--color-charcoal)] " +
-                  "bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] " +
-                  "shadow-[2px_2px_0_var(--color-charcoal)] " +
-                  "transition-[transform,box-shadow,background-color] duration-120 " +
-                  "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                  "hover:bg-[var(--color-powder-blue)] " +
-                  "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
-                  "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
-                  "disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
-                }
-                disabled={isBusy}
-                onClick={() => handleDemoLogin("TECH_LEAD")}
-              >
-                <Shield size={13} strokeWidth={2} aria-hidden="true" />
-                <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
-                  {demoLoadingRole === "TECH_LEAD" ? "Memuat…" : "Tech Lead"}
+          {demoMode && (
+            <>
+              <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
+                <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.13em] text-[var(--color-muted-on-light)]">
+                  Coba demo sebagai
                 </span>
-              </button>
-              <button
-                type="button"
-                className={
-                  "inline-flex min-h-[38px] cursor-pointer items-center justify-center " +
-                  "gap-[7px] rounded-none border border-[var(--color-charcoal)] " +
-                  "bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] " +
-                  "shadow-[2px_2px_0_var(--color-charcoal)] " +
-                  "transition-[transform,box-shadow,background-color] duration-120 " +
-                  "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                  "hover:bg-[var(--color-powder-blue)] " +
-                  "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
-                  "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
-                  "disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
-                }
-                disabled={isBusy}
-                onClick={() => handleDemoLogin("DEVELOPER")}
-              >
-                <Terminal size={13} strokeWidth={2} aria-hidden="true" />
-                <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
-                  {demoLoadingRole === "DEVELOPER" ? "Memuat…" : "Developer"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-7 flex flex-col items-stretch gap-[10px]">
-            <AnimatePresence initial={false}>
-              {forgotOpen && (
-                <motion.div
-                  id="forgot-password-panel"
-                  className="relative rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
-                  transition={{ duration: 0.16, ease: "easeOut" }}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-muted-on-light)]">
-                      PEMULIHAN AKUN
-                    </span>
-                  </div>
-                  <p className="mt-0 mb-3 font-sans text-[11px] font-medium leading-[1.5] text-[var(--color-charcoal)]">
-                    Fitur atur ulang kata sandi belum tersedia.
-                  </p>
-                  <form
-                    className="flex items-stretch gap-2 max-[520px]:flex-col"
-                    onSubmit={handleResetSubmit}
-                    noValidate
-                  >
-                    <div
-                      className={
-                        "flex min-w-0 flex-1 items-center rounded-none border " +
-                        "border-[var(--color-charcoal)] bg-[var(--color-paper)] " +
-                        "focus-within:bg-[var(--color-white)] focus-within:outline-2 " +
-                        "focus-within:outline-offset-1 " +
-                        "focus-within:outline-[var(--color-powder-blue)]"
-                      }
-                    >
-                      <span
-                        className="pointer-events-none grid h-[38px] flex-[0_0_36px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
-                        aria-hidden="true"
-                      >
-                        <AtSign size={14} strokeWidth={2} />
-                      </span>
-                      <input
-                        type="email"
-                        name="resetEmail"
-                        aria-label="Email pemulihan"
-                        placeholder="nama@contoh.com"
-                        className={
-                          "h-[38px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-[10px] " +
-                          "font-sans text-[12px] font-medium leading-none " +
-                          "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                          "placeholder:text-[10px] placeholder:font-normal placeholder:uppercase " +
-                          "placeholder:text-[var(--color-muted)]"
-                        }
-                        value={resetEmail}
-                        onChange={(event) => {
-                          setResetEmail(event.target.value);
-                          if (resetFeedback) setResetFeedback(null);
-                        }}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className={
-                        "group h-10 min-w-[82px] shrink-0 cursor-pointer rounded-none border " +
-                        "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[14px] " +
-                        "shadow-[2px_2px_0_var(--color-powder-blue)] " +
-                        "transition-[transform,box-shadow,background-color] duration-120 " +
-                        "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                        "hover:bg-[var(--color-powder-blue)] " +
-                        "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
-                        "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
-                        "max-[520px]:w-full motion-reduce:transition-none"
-                      }
-                    >
-                      <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-paper)] group-hover:text-[var(--color-charcoal)]">
-                        Atur ulang
-                      </span>
-                    </button>
-                  </form>
-                  {resetFeedback && (
-                    <p
-                      className={`mt-[10px] mb-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.4] tracking-[0.04em] text-[var(--color-charcoal)] ${
-                        resetFeedback.tone === "error"
-                          ? "bg-[var(--color-dusty-rose)]"
-                          : "bg-[var(--color-sage)]"
-                      }`}
-                      role={resetFeedback.tone === "error" ? "alert" : "status"}
-                    >
-                      {resetFeedback.tone === "error" ? (
-                        <AlertCircle size={12} aria-hidden="true" />
-                      ) : (
-                        <Info size={12} aria-hidden="true" />
-                      )}
-                      <span>{resetFeedback.message}</span>
-                    </p>
-                  )}
-                  <div
-                    aria-hidden="true"
+                <div className="grid grid-cols-2 gap-[10px]">
+                  <button
+                    type="button"
                     className={
-                      "pointer-events-none absolute -bottom-[6px] left-6 h-[10px] w-[10px] " +
-                      "rotate-45 border-r border-b border-[var(--color-charcoal)] " +
-                      "bg-[var(--color-white)]"
+                      "inline-flex min-h-[38px] cursor-pointer items-center justify-center " +
+                      "gap-[7px] rounded-none border border-[var(--color-charcoal)] " +
+                      "bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] " +
+                      "shadow-[2px_2px_0_var(--color-charcoal)] " +
+                      "transition-[transform,box-shadow,background-color] duration-120 " +
+                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                      "hover:bg-[var(--color-powder-blue)] " +
+                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
+                      "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
+                      "disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
                     }
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    disabled={isBusy}
+                    onClick={() => handleDemoLogin("TECH_LEAD")}
+                  >
+                    <Shield size={13} strokeWidth={2} aria-hidden="true" />
+                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
+                      {demoLoadingRole === "TECH_LEAD" ? "Memuat…" : "Tech Lead"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      "inline-flex min-h-[38px] cursor-pointer items-center justify-center " +
+                      "gap-[7px] rounded-none border border-[var(--color-charcoal)] " +
+                      "bg-[var(--color-white)] px-[10px] text-[var(--color-charcoal)] " +
+                      "shadow-[2px_2px_0_var(--color-charcoal)] " +
+                      "transition-[transform,box-shadow,background-color] duration-120 " +
+                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                      "hover:bg-[var(--color-powder-blue)] " +
+                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
+                      "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
+                      "disabled:cursor-wait disabled:opacity-65 motion-reduce:transition-none"
+                    }
+                    disabled={isBusy}
+                    onClick={() => handleDemoLogin("DEVELOPER")}
+                  >
+                    <Terminal size={13} strokeWidth={2} aria-hidden="true" />
+                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--color-charcoal)]">
+                      {demoLoadingRole === "DEVELOPER" ? "Memuat…" : "Developer"}
+                    </span>
+                  </button>
+                </div>
+              </div>
 
-            <button
-              type="button"
-              className={
-                "inline-flex cursor-pointer items-center gap-[6px] self-start " +
-                "rounded-none border-0 border-b border-[var(--color-charcoal)] " +
-                "bg-transparent px-0 py-1 text-[var(--color-charcoal)] " +
-                "transition-[background-color] duration-120 ease-out " +
-                "hover:bg-[var(--color-soft-gray)]"
-              }
-              aria-expanded={forgotOpen}
-              aria-controls="forgot-password-panel"
-              onClick={() => setForgotOpen((prev) => !prev)}
-            >
-              <span className="font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.09em] text-[var(--color-charcoal)]">
-                Lupa kata sandi?
-              </span>
-            </button>
-          </div>
+              <div className="mt-7 flex flex-col items-stretch gap-[10px]">
+                <AnimatePresence initial={false}>
+                  {forgotOpen && (
+                    <motion.div
+                      id="forgot-password-panel"
+                      className="relative rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
+                      transition={{ duration: 0.16, ease: "easeOut" }}
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-muted-on-light)]">
+                          PEMULIHAN AKUN
+                        </span>
+                      </div>
+                      <p className="mt-0 mb-3 font-sans text-[11px] font-medium leading-[1.5] text-[var(--color-charcoal)]">
+                        Fitur atur ulang kata sandi belum tersedia.
+                      </p>
+                      <form
+                        className="flex items-stretch gap-2 max-[520px]:flex-col"
+                        onSubmit={handleResetSubmit}
+                        noValidate
+                      >
+                        <div
+                          className={
+                            "flex min-w-0 flex-1 items-center rounded-none border " +
+                            "border-[var(--color-charcoal)] bg-[var(--color-paper)] " +
+                            "focus-within:bg-[var(--color-white)] focus-within:outline-2 " +
+                            "focus-within:outline-offset-1 " +
+                            "focus-within:outline-[var(--color-powder-blue)]"
+                          }
+                        >
+                          <span
+                            className="pointer-events-none grid h-[38px] flex-[0_0_36px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                            aria-hidden="true"
+                          >
+                            <AtSign size={14} strokeWidth={2} />
+                          </span>
+                          <input
+                            type="email"
+                            name="resetEmail"
+                            aria-label="Email pemulihan"
+                            placeholder="nama@contoh.com"
+                            className={
+                              "h-[38px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-[10px] " +
+                              "font-sans text-[12px] font-medium leading-none " +
+                              "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                              "placeholder:text-[10px] placeholder:font-normal placeholder:uppercase " +
+                              "placeholder:text-[var(--color-muted)]"
+                            }
+                            value={resetEmail}
+                            onChange={(event) => {
+                              setResetEmail(event.target.value);
+                              if (resetFeedback) setResetFeedback(null);
+                            }}
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          className={
+                            "group h-10 min-w-[82px] shrink-0 cursor-pointer rounded-none border " +
+                            "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[14px] " +
+                            "shadow-[2px_2px_0_var(--color-powder-blue)] " +
+                            "transition-[transform,box-shadow,background-color] duration-120 " +
+                            "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                            "hover:bg-[var(--color-powder-blue)] " +
+                            "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
+                            "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
+                            "max-[520px]:w-full motion-reduce:transition-none"
+                          }
+                        >
+                          <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-paper)] group-hover:text-[var(--color-charcoal)]">
+                            Atur ulang
+                          </span>
+                        </button>
+                      </form>
+                      {resetFeedback && (
+                        <p
+                          className={`mt-[10px] mb-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.4] tracking-[0.04em] text-[var(--color-charcoal)] ${
+                            resetFeedback.tone === "error"
+                              ? "bg-[var(--color-dusty-rose)]"
+                              : "bg-[var(--color-sage)]"
+                          }`}
+                          role={resetFeedback.tone === "error" ? "alert" : "status"}
+                        >
+                          {resetFeedback.tone === "error" ? (
+                            <AlertCircle size={12} aria-hidden="true" />
+                          ) : (
+                            <Info size={12} aria-hidden="true" />
+                          )}
+                          <span>{resetFeedback.message}</span>
+                        </p>
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className={
+                          "pointer-events-none absolute -bottom-[6px] left-6 h-[10px] w-[10px] " +
+                          "rotate-45 border-r border-b border-[var(--color-charcoal)] " +
+                          "bg-[var(--color-white)]"
+                        }
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <button
+                  type="button"
+                  className={
+                    "inline-flex cursor-pointer items-center gap-[6px] self-start " +
+                    "rounded-none border-0 border-b border-[var(--color-charcoal)] " +
+                    "bg-transparent px-0 py-1 text-[var(--color-charcoal)] " +
+                    "transition-[background-color] duration-120 ease-out " +
+                    "hover:bg-[var(--color-soft-gray)]"
+                  }
+                  aria-expanded={forgotOpen}
+                  aria-controls="forgot-password-panel"
+                  onClick={() => setForgotOpen((prev) => !prev)}
+                >
+                  <span className="font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.09em] text-[var(--color-charcoal)]">
+                    Lupa kata sandi?
+                  </span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </ScrollRevealMain>
     </div>

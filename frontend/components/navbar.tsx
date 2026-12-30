@@ -1,14 +1,18 @@
 "use client";
 
+import { demoMode } from "@/lib/mode";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
-const links = [
+const links = demoMode ? [
   { label: "Peta layanan", href: "#system" },
   { label: "Investigasi", href: "#sequence" },
   { label: "Langkah AI", href: "#trace" },
   { label: "Persetujuan", href: "#approval" },
+] : [
+  { label: "Cara kerja", href: "#sequence" },
+  { label: "Status layanan", href: "/status" },
 ];
 
 export function Navbar() {

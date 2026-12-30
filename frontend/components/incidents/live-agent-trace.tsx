@@ -9,12 +9,12 @@ import {
   Eye,
   Loader2,
   Play,
-  RotateCcw,
-  Terminal,
   XCircle,
 } from "lucide-react";
 import { ExternalAgentPanel } from "./external-agent-panel";
-import { getAuthToken } from "@/lib/auth";
+import { getAuthHeaders, getAuthToken } from "@/lib/auth";
+import { api } from "@/lib/api-client";
+import type { investigationOptions } from "@triase/backend/src/agent/model-options";
 import { investigationMessage } from "@/lib/ui-messages";
 import { STEP_LABEL, TOOL_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import type {
@@ -23,6 +23,18 @@ import type {
   InvestigationSseEvent,
   LiveEscalationOverride,
 } from "./types";
+
+type InvestigationOptions = ReturnType<typeof investigationOptions>;
+
+const effortLabels = {
+  none: "Nonaktif",
+  minimal: "Minimal",
+  low: "Light",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra High",
+  max: "Max",
+} satisfies Record<InvestigationOptions["automatic"][number]["efforts"][number], string>;
 
 interface TraceRow {
   stepOrder: number;
@@ -114,7 +126,33 @@ export function LiveAgentTrace({
 
   const external = incident.agentSteps.find((step) => step.toolName === "external_coding_agent");
   const pending = incident.status === "INVESTIGATING" && external?.status === "RUNNING";
-  const [externalMode, setExternalMode] = useState(false);
+  const [options, setOptions] = useState<InvestigationOptions | null>(null);
+  const [optionsError, setOptionsError] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [model, setModel] = useState("");
+  const [effort, setEffort] = useState("");
+  const models = options?.automatic ?? [];
+  const alternatives = models.filter(({ key }) => key !== options?.defaultKey);
+  const groups = Map.groupBy(alternatives, ({ label }) => label.split(" · ")[1]?.toUpperCase() ?? "Model lainnya");
+  const pickedModel = models.find(({ key }) => key === (model || options?.defaultKey));
+  const defaultLabel = options?.defaultLabel ?? "Model utama";
+
+  useEffect(() => {
+    if (!canStartInvestigation) return;
+    let active = true;
+    async function loadOptions() {
+      try {
+        const response = await api.api.incidents["investigation-options"].get({ headers: getAuthHeaders() });
+        if (!active) return;
+        if (response.error) setOptionsError(true);
+        else setOptions(response.data);
+      } catch {
+        if (active) setOptionsError(true);
+      }
+    }
+    void loadOptions();
+    return () => { active = false; };
+  }, [canStartInvestigation, attempt]);
 
   const persistedRows: TraceRow[] = incident.agentSteps
     .slice()
@@ -144,8 +182,8 @@ export function LiveAgentTrace({
     });
   };
 
-  const handleStartInvestigation = async (useExternal: boolean) => {
-    if (isStreaming) return;
+  const handleStartInvestigation = async () => {
+    if (isStreaming || !canStartInvestigation) return;
     document.getElementById("case-timeline-title")?.focus();
 
     const token = getAuthToken();
@@ -158,7 +196,6 @@ export function LiveAgentTrace({
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setExternalMode(useExternal);
     setIsStreaming(true);
     setStreamError(null);
     setStreamSummary(null);
@@ -173,8 +210,14 @@ export function LiveAgentTrace({
     };
 
     try {
+      const query = new URLSearchParams();
+      if (pickedModel && (model || effort)) {
+        query.set("model", pickedModel.key);
+        if (effort) query.set("effort", effort);
+      }
+      const search = query.size > 0 ? "?" + query.toString() : "";
       const response = await fetch(
-        `${API_BASE_URL}/api/incidents/${encodeURIComponent(incident.id)}/investigate${useExternal ? "?mode=external" : ""}`,
+        `${API_BASE_URL}/api/incidents/${encodeURIComponent(incident.id)}/investigate${search}`,
         {
           method: "POST",
           headers: {
@@ -319,38 +362,53 @@ export function LiveAgentTrace({
     }
   };
 
-  const buttons = (
-    <>
-      {(canStartInvestigation || isStreaming) && (
-        <button
-          type="button"
-          disabled={isStreaming}
-          onClick={() => handleStartInvestigation(false)}
-          className="case-button case-button-primary"
-        >
-          {isStreaming ? (
-            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-          ) : incident.status === "REJECTED" ? (
-            <RotateCcw size={13} aria-hidden="true" />
-          ) : (
-            <Play size={13} aria-hidden="true" />
+  const buttons = (canStartInvestigation || isStreaming) && (
+    <div className="investigation-controls">
+      {!isStreaming && (
+        <>
+          {optionsError && (
+            <div className="col-span-full text-sm" role="status">
+              Daftar model gagal dimuat. Model utama tetap bisa dipakai.{" "}
+              <button type="button" className="underline" onClick={() => {
+                setOptionsError(false);
+                retry((count) => count + 1);
+              }}>Coba lagi</button>
+            </div>
           )}
-          <span>
-            {isStreaming
-              ? "Menyelidiki…"
-              : incident.status === "REJECTED"
-                ? "Investigasi ulang"
-                : "Mulai investigasi"}
-          </span>
-        </button>
+          <div className="investigation-field">
+            <span id="investigation-model">Model AI</span>
+            {alternatives.length ? (
+              <select className="case-select" aria-labelledby="investigation-model" value={model}
+                onChange={(event) => { setModel(event.target.value); setEffort(""); }}>
+                <option value="">{defaultLabel} (bawaan)</option>
+                {Array.from(groups, ([group, entries]) => (
+                  <optgroup key={group} label={group}>
+                    {entries.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            ) : (
+              <strong><Cpu size={16} aria-hidden />{options || optionsError ? defaultLabel : "Memuat…"}</strong>
+            )}
+          </div>
+          <div className="investigation-field">
+            <span id="investigation-effort">Reasoning</span>
+            {pickedModel?.efforts.length ? (
+              <select className="case-select" aria-labelledby="investigation-effort" value={effort}
+                onChange={(event) => setEffort(event.target.value)}>
+                <option value="">Bawaan model</option>
+                {pickedModel.efforts.map((level) => <option key={level} value={level}>{effortLabels[level]}</option>)}
+              </select>
+            ) : <strong>Bawaan model</strong>}
+          </div>
+        </>
       )}
-      {canStartInvestigation && !isStreaming && (
-        <button type="button" onClick={() => handleStartInvestigation(true)} className="case-button">
-          <Terminal size={15} aria-hidden="true" />
-          Agen eksternal
-        </button>
-      )}
-    </>
+      <button type="button" disabled={isStreaming} onClick={handleStartInvestigation}
+        className="case-button case-button-primary">
+        {isStreaming ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Play size={16} aria-hidden />}
+        {isStreaming ? "Menyelidiki…" : incident.status === "REJECTED" ? "Investigasi ulang" : "Mulai investigasi"}
+      </button>
+    </div>
   );
 
   return (
@@ -411,7 +469,7 @@ export function LiveAgentTrace({
             {canStartInvestigation && !isStreaming && (
               <button
                 type="button"
-                onClick={() => handleStartInvestigation(externalMode)}
+                onClick={handleStartInvestigation}
                 className={
                   "min-h-8 cursor-pointer rounded-none border " +
                   "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 font-mono " +
@@ -443,7 +501,7 @@ export function LiveAgentTrace({
             </p>
             <p className="mt-1.5 mb-0 text-xs text-[var(--color-muted-on-light)]">
               {canStartInvestigation
-                ? "Pilih Mulai investigasi untuk diagnosis otomatis atau Agen eksternal untuk menganalisis bukti di Command Code."
+                ? "Langkah investigasi akan muncul di sini setelah kamu memulainya."
                 : "Hasil akan muncul di sini."}
             </p>
           </div>

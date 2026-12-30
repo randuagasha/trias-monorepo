@@ -1,3 +1,4 @@
+import { demoMode } from "../../lib/mode";
 import { Elysia, t } from "elysia";
 import { checkRateLimit } from "../../lib/rate-limit";
 import { requireSession } from "./guard";
@@ -55,6 +56,7 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
   .post(
     "/demo-login",
     async ({ body, status }) => {
+      if (!demoMode) return status(404, { error: "Tidak ditemukan." });
       const result = await loginWithDemoRole(body.role);
       if (!result) {
         return status(404, {

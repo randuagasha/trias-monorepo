@@ -1,3 +1,4 @@
+import { demoMode } from "@/lib/mode";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -9,9 +10,9 @@ export function Footer() {
       </Link>
       <p>Tim Anda memegang kendali atas setiap tindakan.</p>
       <nav aria-label="Navigasi bawah">
-        <a href="#system">Peta layanan</a>
-        <a href="#sequence">Investigasi</a>
-        <a href="#trace">Langkah AI</a>
+        {demoMode && <a href="#system">Peta layanan</a>}
+        <a href="#sequence">{demoMode ? "Investigasi" : "Cara kerja"}</a>
+        {demoMode && <a href="#trace">Langkah AI</a>}
         <Link href="/status">
           Status <ArrowUpRight size={12} />
         </Link>
