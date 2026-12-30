@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { ExternalAgentPanel } from "./external-agent-panel";
 import { getAuthHeaders, getAuthToken } from "@/lib/auth";
-import { api } from "@/lib/api-client";
+import { API_BASE_URL, api } from "@/lib/api-client";
 import type { investigationOptions } from "@triase/backend/src/agent/model-options";
 import { investigationMessage } from "@/lib/ui-messages";
 import { STEP_LABEL, TOOL_LABEL, formatTimestamp } from "@/lib/incident-ui";
@@ -61,11 +61,6 @@ const STEP_STATUS_STYLE: Record<AgentStepStatus, string> = {
   REVIEW: "bg-[var(--color-sage)] text-[var(--color-charcoal)]",
   FAILED: "bg-[var(--color-dusty-rose)] text-[var(--color-charcoal)]",
 };
-
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(
-  /\/+$/,
-  "",
-);
 
 function parseSseFrame(rawFrame: string): InvestigationSseEvent | null {
   const lines = rawFrame.split("\n");
