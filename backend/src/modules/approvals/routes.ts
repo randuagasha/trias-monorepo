@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { Elysia, t } from "elysia";
 import {
   MAX_DRAFT_BODY_LENGTH,
@@ -40,13 +41,14 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
       return status(auth.statusCode, { error: auth.error });
     }
 
-    const items = await listApprovals();
+    const items = await listApprovals(auth.user.projectId);
     return { items };
   })
   .get("/:id/draft-base", async ({ params, request, status, set }) => {
     set.headers["Cache-Control"] = "private, no-store";
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     if (!isValidUuid(params.id)) return status(400, { error: "ID persetujuan tidak valid." });
     const limit = checkRateLimit("approvals:draft-base", request);
     if (!limit.allowed) {
@@ -64,6 +66,7 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
   .get("/:id/pricing-check", async ({ params, request, status, set }) => {
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     if (!isValidUuid(params.id)) return status(400, { error: "Invalid approval ID." });
 
     set.headers["Cache-Control"] = "private, no-store";
@@ -99,7 +102,7 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
 
       const result = await approveAndExecuteRequest(
         params.id,
-        { id: auth.user.id, role: auth.user.role },
+        auth.user,
         body ?? {},
       );
 
@@ -151,7 +154,7 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
 
       const result = await rejectApprovalRequest(
         params.id,
-        { id: auth.user.id, role: auth.user.role },
+        auth.user,
         body.rejectionReason,
       );
 

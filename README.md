@@ -84,7 +84,7 @@ TRIASE_API_URL=http://localhost:4000
 TRIASE_WEBHOOK_KEY=replace-with-shared-webhook-key
 ```
 
-Sandbox memakai `TRIASE_API_URL` (base URL backend tanpa suffix /api) dan menambahkan `/api/incidents/report` di reporter. Gunakan nilai yang sama untuk `TRIASE_WEBHOOK_KEY` di sandbox dan `WEBHOOK_API_KEY` di backend. Isi `GITHUB_SANDBOX_OWNER` dan `GITHUB_SANDBOX_REPO` sesuai repo sandbox.
+Sandbox memakai `TRIASE_API_URL` (base URL backend tanpa suffix /api) dan menambahkan `/api/incidents/report` di reporter. Isi `TRIASE_WEBHOOK_KEY` di sandbox dengan kunci dari **Tim & Project**. Untuk project lama, `WEBHOOK_API_KEY` di backend tetap diterima. Isi `GITHUB_SANDBOX_OWNER` dan `GITHUB_SANDBOX_REPO` sesuai repo sandbox.
 
 Untuk produksi, set `SANDBOX_BASE_URL` ke URL HTTPS sandbox yang dapat dijangkau backend; `FRONTEND_URL` dapat berupa beberapa origin yang dipisahkan koma, misalnya `https://triase.example.test, https://preview.example.test`.
 
@@ -100,7 +100,7 @@ Untuk PostgreSQL remote, unduh CA proyek Aiven lalu isi `DATABASE_CA_CERT` denga
    Copy-Item backend/.env.example backend/.env.local
    ```
 
-2. Gunakan DATABASE_URL untuk database baru yang kosong. Siapkan skema dan lima layanan sandbox. Setup dapat diulang tanpa menghapus data. Jika database lama berisi data sintetis, arsipkan dan pisahkan terlebih dahulu. Mengubah flag tidak menghapus riwayat.
+2. Gunakan DATABASE_URL untuk database baru yang kosong. Siapkan skema. `db:setup` menyiapkan project bawaan TRIASE dengan lima layanan sandbox. Project pengguna baru dimulai tanpa layanan. Setup dapat diulang tanpa menghapus data. Jika database lama berisi data sintetis, arsipkan dan pisahkan terlebih dahulu. Mengubah flag tidak menghapus riwayat.
 
    ```powershell
    bun run db:push
@@ -112,9 +112,25 @@ Untuk PostgreSQL remote, unduh CA proyek Aiven lalu isi `DATABASE_CA_CERT` denga
 
 Pemeriksaan monorepo dapat dijalankan dengan `bun run typecheck:be`, `bun run typecheck:fe`, dan `bun run --cwd frontend lint`. Untuk deployment Vercel, gunakan proyek terpisah untuk `frontend/` dan `backend/` dengan akses ke source workspace bersama. Konfigurasi proyek menetapkan region `sin1`; backend default export `src/index.ts` memakai Node.js 22.x dan Fluid compute dengan `maxDuration: 300` detik. Verifikasi timeout fungsi yang benar-benar ter-deploy melalui Preview (keep-alive SSE tidak memperpanjang duration limit). Menurut [batas Vercel Functions](https://vercel.com/docs/functions/configuring-functions/duration), dengan Fluid compute Hobby mendukung maksimum 300 detik dan Pro 800 detik (batas lebih tinggi bergantung fitur/plan). [Panduan monorepo Vercel](https://vercel.com/docs/monorepos/monorepo-faq).
 
+## Membuat project dan mengundang anggota
+
+1. Buka `/register`, isi nama project, nama Anda, email, dan kata sandi. TRIASE membuat project dan membuka **Tim & Project** sebagai Tech Lead.
+2. Masukkan email Developer yang belum terdaftar. Klik **Buat link**, salin, lalu kirim secara pribadi ke alamat yang diundang. TRIASE tidak mengirim email otomatis. Siapa pun yang memegang link dan mengetahui alamat tujuan bisa memakainya.
+3. Developer membuka link, memasukkan alamat email yang sama, dan membuat kata sandi. Link berlaku 48 jam untuk satu pendaftaran. **Buat ulang** membatalkan link sebelumnya. **Batalkan** mencabut undangan yang masih aktif.
+4. Buka **Layanan**, daftarkan layanan, lalu buat kunci webhook di **Tim & Project**. Simpan kunci di server aplikasi. Kirim laporan ke `POST /api/incidents/report` dengan header `x-webhook-key` dan slug yang sesuai. Rotasi mengganti kunci project. Kunci global lama hanya berlaku di project bawaan.
+5. Bagikan alamat dari **Lihat status publik**. Halaman ini dapat diakses tanpa login dan menampilkan nama project, informasi layanan, dan pembaruan yang dipublikasikan.
+
+Satu email hanya dapat terdaftar di satu project. Akun lama mempertahankan role dan project asal. Project baru memakai konfigurasi AI server dan bisa menerbitkan pembaruan status setelah persetujuan. GitHub, Agen Eksternal, email, serta Recovery Check sandbox tetap khusus project bawaan. Batasi akses pendaftaran sesuai anggaran AI selama belum ada kuota per project.
+
+### Pembaruan database lama
+
+Cadangkan database dan hentikan sementara penulisan saat pembaruan. Untuk database dengan tabel TRIASE versi sebelumnya, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIASE, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
+
+Uji regresi dengan database lokal kosong khusus pengujian berakhiran `_test`. Arahkan `DATABASE_URL` dan `PROJECT_TEST_DATABASE_URL` ke database uji yang sama, nonaktifkan mode demo, lalu jalankan `bun run --cwd backend db:push` dan `bun backend/project.integration.mjs`. Pengujian menambahkan akun dan data sintetis ke database tersebut.
+
 ## Menghubungkan toko
 
-Daftarkan akun di `/register`. Peran awalnya Developer. Admin database bisa memeriksa UUID pemilik akun lewat `SELECT id, email, role FROM users;` dan menjalankan `bun run --cwd backend db:setup <UUID>` dengan UUID tersebut untuk memberikan peran Tech Lead. Verifikasi identitas pemilik akun terlebih dahulu. Masuk ulang setelah promosi. Pastikan pendaftaran dan akses workspace dibatasi ke tim tepercaya sebelum membuka akses publik.
+Untuk project baru, tambahkan layanan dengan slug `checkout-api` sebelum mengirim laporan. Pastikan server toko menggunakan kunci webhook project yang benar.
 
 Kirim pesanan ke toko dari PowerShell. Gunakan data uji dan endpoint lokal.
 

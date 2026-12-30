@@ -40,6 +40,7 @@ export function IncidentReportForm({ services }: { services: PublicService[] }) 
 
     try {
       const response = await api.api.status.report.post({
+        projectId: new URLSearchParams(window.location.search).get("projectId") ?? undefined,
         reporterName: trimmedName,
         ...(serviceSlug ? { serviceSlug } : {}),
         title: trimmedTitle,

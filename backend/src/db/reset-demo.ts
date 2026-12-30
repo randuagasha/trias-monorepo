@@ -1,3 +1,5 @@
+import { LEGACY_PROJECT_ID } from "../lib/project";
+import { projects, invitations } from "./schema";
 import { databaseForMode, demoMode } from "../lib/mode";
 import { notInArray, sql } from "drizzle-orm";
 import { hashPassword } from "../lib/crypto";
@@ -89,12 +91,14 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
       throw new Error("Database demo tidak valid.");
     }
 
+    await tx.insert(projects).values({ id: LEGACY_PROJECT_ID, name: "TRIASE" }).onConflictDoNothing();
     await tx
       .insert(healthChecks)
       .values({ id: HEALTH_CHECK_ID })
       .onConflictDoNothing({ target: healthChecks.id });
 
     // Bersihkan data operasional dari anak ke induk sebelum mengisi ulang data sintetis.
+    await tx.delete(invitations);
     await tx.delete(auditLogs);
     await tx.delete(runbooks);
     await tx.delete(statusUpdates);
@@ -107,6 +111,8 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
       .delete(users)
       .where(notInArray(users.id, [DEMO_ACCOUNTS.TECH_LEAD.id, DEMO_ACCOUNTS.DEVELOPER.id]));
 
+    await tx.delete(projects).where(notInArray(projects.id, [LEGACY_PROJECT_ID]));
+    await tx.update(projects).set({ webhookHash: null });
     // Pertahankan ID akun demo tetap stabil agar sesi Tech Lead aktif tidak ikut terhapus saat reset.
     const demoUsers = [
       { ...DEMO_ACCOUNTS.TECH_LEAD, passwordHash: leadPasswordHash },

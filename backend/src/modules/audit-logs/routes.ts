@@ -15,7 +15,7 @@ export const auditLogsRoutes = new Elysia({ name: "audit-logs", prefix: "/audit-
       return status(400, { error: "Parameter incidentId tidak valid." });
     }
 
-    const items = await listAuditLogs(query.incidentId);
+    const items = await listAuditLogs(auth.user.projectId, query.incidentId);
     return { items };
   },
   {

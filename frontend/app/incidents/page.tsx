@@ -26,7 +26,7 @@ interface BannerNotice {
 }
 
 function IncidentsInboxContent() {
-  const { demoResetVersion } = useWorkspaceAuth();
+  const { user, demoResetVersion } = useWorkspaceAuth();
 
   const [statusFilter, setStatusFilter] = useState<"" | IncidentStatus>("");
   const [severityFilter, setSeverityFilter] = useState<"" | IncidentSeverity>("");
@@ -197,7 +197,7 @@ function IncidentsInboxContent() {
         </dl>
       </header>
 
-      {demoMode && (
+      {demoMode && user.hasManagedIntegrations && (
         <div className="register-operations">
           <SimulationToolbar scenario={simulatingScenario} onSimulate={handleSimulate} />
         </div>
@@ -289,7 +289,9 @@ function IncidentsInboxContent() {
                 </button>
               </>
             ) : (
-              "Insiden akan muncul di sini saat aplikasi mengirim laporan lewat webhook."
+              <p>Insiden akan muncul setelah aplikasi mengirim laporan. {user.role === "TECH_LEAD" && (
+                <Link href="/team" className="font-semibold underline">Hubungkan aplikasi</Link>
+              )}</p>
             )}
           </EmptyState>
         </div>

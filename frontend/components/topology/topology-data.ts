@@ -37,7 +37,7 @@ const loading: TopologyResources = {
   updates: { state: "loading" },
 };
 
-export function useTopologyData(version: string) {
+export function useTopologyData(projectId: string, version: string) {
   const [snapshot, setSnapshot] = useState<{ version: string; resources: TopologyResources }>();
 
   useEffect(() => {
@@ -78,12 +78,12 @@ export function useTopologyData(version: string) {
     void load("runbooks", api.api.runbooks.get({ headers, query: {} }).then(
       ({ data, error }) => ({ value: data?.items, error }),
     ), "Runbook tidak dapat dimuat.");
-    void load("updates", api.api.status.get().then(
+    void load("updates", api.api.status.get({ query: { projectId } }).then(
       ({ data, error }) => ({ value: data?.updates, error }),
     ), "Pembaruan status tidak dapat dimuat.");
 
     return () => { active = false; };
-  }, [version]);
+  }, [projectId, version]);
 
   return snapshot?.version === version ? snapshot.resources : loading;
 }

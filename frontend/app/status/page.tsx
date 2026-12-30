@@ -38,7 +38,9 @@ export default function PublicStatusPage() {
 
     async function fetchStatus() {
       try {
-        const response = await api.api.status.get();
+        const response = await api.api.status.get({
+          query: { projectId: new URLSearchParams(window.location.search).get("projectId") ?? undefined },
+        });
         if (!active) return;
         if (response.error || !response.data) {
           setLoadError(
@@ -158,7 +160,7 @@ export default function PublicStatusPage() {
             <div>
               <p className="mb-2 inline-flex items-center gap-2 text-sm font-semibold">
                 <Activity size={13} strokeWidth={2.2} aria-hidden="true" />
-                <span>STATUS LAYANAN · {overallMeta ? overallMeta.label : "MEMUAT"}</span>
+                <span className="wrap-anywhere">{data?.projectName} · STATUS LAYANAN · {overallMeta ? overallMeta.label : "MEMUAT"}</span>
               </p>
               <h1 className="m-0 font-sans text-2xl sm:text-3xl font-[850] uppercase leading-[1.02] tracking-[-0.04em]">
                 {overallMeta ? overallMeta.headline : "Memuat status layanan…"}
@@ -203,7 +205,7 @@ export default function PublicStatusPage() {
             <StatusTimeline data={data} isLoading={isLoading} />
           </div>
 
-          <IncidentReportForm services={data?.services ?? []} />
+          {data && <IncidentReportForm services={data.services} />}
         </div>
       </ScrollRevealMain>
 

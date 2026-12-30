@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { getDatabase } from "../../db";
@@ -32,11 +33,13 @@ import { createAuditLog } from "../audit-logs/service";
 export type SimulationScenario = "checkout_pool" | "notification_retry";
 
 export interface IncidentListFilter {
+  projectId: string;
   status?: IncidentStatus;
   severity?: IncidentSeverity;
 }
 
 export interface CreateIncidentReportInput {
+  projectId: string;
   source: IncidentSource;
   serviceSlug?: string;
   title: string;
@@ -57,13 +60,14 @@ export interface ResolveIncidentInput {
 
 export interface VerifyRecoveryInput {
   incidentId: string;
-  actor: { id: string; role: UserRole };
+  actor: { projectId: string; id: string; role: UserRole };
 }
 
 export interface EscalateIncidentInput {
   incidentId: string;
   reason: string;
   actor: {
+    projectId: string;
     id: string;
     role: UserRole;
   };
@@ -154,7 +158,7 @@ export async function generateUniqueIncidentCode(baseCode: string): Promise<stri
 
 export async function listIncidents(filter: IncidentListFilter) {
   const { db } = getDatabase();
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [eq(incidents.projectId, filter.projectId)];
 
   if (filter.status) {
     conditions.push(eq(incidents.status, filter.status));
@@ -196,12 +200,8 @@ export async function listIncidents(filter: IncidentListFilter) {
     .from(incidents)
     .leftJoin(services, eq(incidents.serviceId, services.id));
 
-  const rows =
-    conditions.length > 0
-      ? await baseQuery
-          .where(and(...conditions))
-          .orderBy(desc(activeEscalatedPriority), desc(incidents.createdAt))
-      : await baseQuery.orderBy(desc(activeEscalatedPriority), desc(incidents.createdAt));
+  const rows = await baseQuery.where(and(...conditions))
+    .orderBy(desc(activeEscalatedPriority), desc(incidents.createdAt));
 
   const now = new Date();
   return rows.map((row) =>
@@ -215,7 +215,7 @@ export async function listIncidents(filter: IncidentListFilter) {
   );
 }
 
-export async function getIncidentDetail(id: string) {
+export async function getIncidentDetail(id: string, projectId: string) {
   const { db } = getDatabase();
 
   const [incidentRow] = await db
@@ -225,7 +225,7 @@ export async function getIncidentDetail(id: string) {
     })
     .from(incidents)
     .leftJoin(services, eq(incidents.serviceId, services.id))
-    .where(eq(incidents.id, id))
+    .where(and(eq(incidents.id, id), eq(incidents.projectId, projectId)))
     .limit(1);
 
   if (!incidentRow) {
@@ -247,13 +247,14 @@ export async function getIncidentDetail(id: string) {
 
   return attachSla({
     ...incidentRow.incident,
+    hasManagedIntegrations: projectId === LEGACY_PROJECT_ID,
     service: incidentRow.service ?? null,
     agentSteps: steps,
     approvalRequests: approvals,
   });
 }
 
-export async function findIncidentSummaryById(id: string) {
+export async function findIncidentSummaryById(id: string, projectId: string) {
   const { db } = getDatabase();
   const [row] = await db
     .select({
@@ -264,7 +265,7 @@ export async function findIncidentSummaryById(id: string) {
       title: incidents.title,
     })
     .from(incidents)
-    .where(eq(incidents.id, id))
+    .where(and(eq(incidents.id, id), eq(incidents.projectId, projectId)))
     .limit(1);
 
   return row ?? null;
@@ -277,7 +278,7 @@ export async function createSimulatedIncident(scenario: SimulationScenario) {
   const [serviceRow] = await db
     .select()
     .from(services)
-    .where(eq(services.slug, preset.serviceSlug))
+    .where(and(eq(services.slug, preset.serviceSlug), eq(services.projectId, LEGACY_PROJECT_ID)))
     .limit(1);
 
   const code = await generateUniqueIncidentCode(preset.baseCode);
@@ -309,7 +310,7 @@ export async function createReportedIncident(input: CreateIncidentReportInput) {
   const normalizedSlug = input.serviceSlug?.trim().toLowerCase();
 
   const [serviceRow] = normalizedSlug
-    ? await db.select().from(services).where(eq(services.slug, normalizedSlug)).limit(1)
+    ? await db.select().from(services).where(and(eq(services.slug, normalizedSlug), eq(services.projectId, input.projectId))).limit(1)
     : [];
 
   const prefix = normalizedSlug
@@ -323,6 +324,7 @@ export async function createReportedIncident(input: CreateIncidentReportInput) {
     .insert(incidents)
     .values({
       code,
+      projectId: input.projectId,
       source: input.source,
       title: input.title.trim(),
       description: input.description.trim(),
@@ -345,7 +347,7 @@ export async function escalateIncident(input: EscalateIncidentInput) {
   const [existing] = await db
     .select()
     .from(incidents)
-    .where(eq(incidents.id, input.incidentId))
+    .where(and(eq(incidents.id, input.incidentId), eq(incidents.projectId, input.actor.projectId)))
     .limit(1);
 
   if (!existing) {
@@ -410,23 +412,28 @@ export async function escalateIncident(input: EscalateIncidentInput) {
   }
 
   let alertEmail: AlertEmailStatus;
-  try {
-    const sent = await sendEscalationAlertEmail({
-      incidentCode: updated.code,
-      severity: updated.severity,
-      title: updated.title,
-      source: escalationSource,
-      reason: trimmedReason,
-    });
-    alertEmail = { sent: true, emailId: sent.emailId };
-  } catch (err) {
-    alertEmail = {
-      sent: false,
-      error: err instanceof Error ? err.message : "Gagal mengirim email peringatan eskalasi.",
-    };
+  if (input.actor.projectId !== LEGACY_PROJECT_ID) {
+    alertEmail = { sent: false, error: "Email eskalasi belum diatur untuk project ini." };
+  } else {
+    try {
+      const sent = await sendEscalationAlertEmail({
+        incidentCode: updated.code,
+        severity: updated.severity,
+        title: updated.title,
+        source: escalationSource,
+        reason: trimmedReason,
+      });
+      alertEmail = { sent: true, emailId: sent.emailId };
+    } catch (err) {
+      alertEmail = {
+        sent: false,
+        error: err instanceof Error ? err.message : "Gagal mengirim email peringatan eskalasi.",
+      };
+    }
   }
 
   await createAuditLog({
+    projectId: input.actor.projectId,
     actorId: input.actor.id,
     actorRole: input.actor.role,
     incidentId: updated.id,
@@ -467,7 +474,7 @@ async function readLivePricingCheck(refs: ApprovalExternalRefs | null) {
 export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
   const { db } = getDatabase();
   const [incident] = await db.select().from(incidents)
-    .where(eq(incidents.id, input.incidentId)).limit(1);
+    .where(and(eq(incidents.id, input.incidentId), eq(incidents.projectId, input.actor.projectId))).limit(1);
 
   if (!incident) {
     return { ok: false as const, statusCode: 404 as const, error: "Incident not found." };
@@ -515,6 +522,7 @@ export async function verifyIncidentRecovery(input: VerifyRecoveryInput) {
     if (!row) return null;
 
     await tx.insert(auditLogs).values({
+      projectId: incident.projectId,
       actorId: input.actor.id,
       actorRole: input.actor.role,
       incidentId: incident.id,
@@ -610,7 +618,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
 
   // Check for new commits and reruns outside the transaction before accepting a green snapshot.
   const [snapshot] = await db.select({ check: incidents.recoveryCheck })
-    .from(incidents).where(and(eq(incidents.id, input.incidentId), eq(incidents.status, "MITIGATED")));
+    .from(incidents).where(and(eq(incidents.id, input.incidentId), eq(incidents.projectId, input.actor.projectId), eq(incidents.status, "MITIGATED")));
   const previous = snapshot?.check?.pricingCheck;
   let current = null;
   if (previous?.conclusion === "success" && snapshot.check?.prStatus?.merged) {
@@ -622,7 +630,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
 
   return db.transaction(async (tx) => {
     const [incident] = await tx.select().from(incidents)
-      .where(eq(incidents.id, input.incidentId)).for("update").limit(1);
+      .where(and(eq(incidents.id, input.incidentId), eq(incidents.projectId, input.actor.projectId))).for("update").limit(1);
 
     if (!incident) {
       return { ok: false as const, statusCode: 404 as const, error: "Incident not found." };
@@ -712,6 +720,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
 
     const [createdStatusUpdate] = await tx.insert(statusUpdates)
       .values({
+        projectId: incident.projectId,
         incidentId: incident.id,
         serviceId: incident.serviceId,
         title: `Insiden ${incident.code} Telah Dituntaskan`,
@@ -727,6 +736,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
       const title = input.runbookTitle?.trim() || `Resolusi ${incident.code}: ${incident.title}`;
       const [insertedRunbook] = await tx.insert(runbooks)
         .values({
+          projectId: incident.projectId,
           title,
           serviceId: incident.serviceId,
           symptomPattern: [incident.title, incident.stackTrace].filter(Boolean).join("\n"),
@@ -747,6 +757,7 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
     }
 
     await tx.insert(auditLogs).values({
+      projectId: incident.projectId,
       actorId: input.actor.id,
       actorRole: input.actor.role,
       incidentId: incident.id,

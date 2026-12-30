@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { services } from "../../db/schema";
 import type { IncidentSeverity, ServiceHealthStatus } from "../../types/incident";
@@ -20,25 +20,27 @@ export interface UpdateServiceInput {
   description?: string;
 }
 
-export async function listServices() {
+export async function listServices(projectId: string) {
   const { db } = getDatabase();
   return db
     .select()
     .from(services)
+    .where(eq(services.projectId, projectId))
     .orderBy(asc(services.criticality), asc(services.name));
 }
 
-export async function findServiceBySlug(slug: string) {
+export async function findServiceBySlug(projectId: string, slug: string) {
   const { db } = getDatabase();
-  const [row] = await db.select().from(services).where(eq(services.slug, slug)).limit(1);
+  const [row] = await db.select().from(services).where(and(eq(services.projectId, projectId), eq(services.slug, slug))).limit(1);
   return row ?? null;
 }
 
-export async function createService(input: CreateServiceInput) {
+export async function createService(projectId: string, input: CreateServiceInput) {
   const { db } = getDatabase();
   const [created] = await db
     .insert(services)
     .values({
+      projectId,
       slug: input.slug.trim().toLowerCase(),
       name: input.name.trim(),
       endpointPath: input.endpointPath.trim(),
@@ -52,7 +54,7 @@ export async function createService(input: CreateServiceInput) {
   return created;
 }
 
-export async function updateService(id: string, input: UpdateServiceInput) {
+export async function updateService(projectId: string, id: string, input: UpdateServiceInput) {
   const { db } = getDatabase();
 
   const patch: Partial<typeof services.$inferInsert> = {
@@ -68,7 +70,7 @@ export async function updateService(id: string, input: UpdateServiceInput) {
   const [updated] = await db
     .update(services)
     .set(patch)
-    .where(eq(services.id, id))
+    .where(and(eq(services.projectId, projectId), eq(services.id, id)))
     .returning();
 
   return updated ?? null;

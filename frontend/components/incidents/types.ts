@@ -76,6 +76,7 @@ export interface IncidentSlaInfo {
 }
 
 export interface IncidentDetail {
+  hasManagedIntegrations: boolean;
   id: string;
   code: string;
   source: "WEBHOOK" | "CLIENT_REPORT" | "SIMULATION";

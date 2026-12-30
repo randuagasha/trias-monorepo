@@ -1,5 +1,13 @@
 # Alur Modul Triase
 
+## Project dan tim
+
+Satu akun terhubung ke satu project. Backend membaca `projectId` dari sesi untuk semua akses internal, termasuk investigasi, persetujuan, layanan, audit, dan runbook. Insiden menjadi acuan akses ke langkah investigasi dan persetujuan. Data lama, kunci webhook global, GitHub, Agen Eksternal, pengiriman email, dan probe sandbox tetap berada di project bawaan. Project baru memakai AI server, melewati pembacaan GitHub dan bisa menerbitkan status setelah persetujuan. Penutupan manual memerlukan alasan jika pemulihan belum diverifikasi.
+
+Link undangan memakai fragmen `/register#invite=…`. Tech Lead membagikannya sendiri. Server hanya menyimpan hash token dan memeriksa email serta masa berlaku saat mengambil undangan. Pembuatan akun, pemakaian undangan dan pembuatan sesi berlangsung dalam satu transaksi. Satu email hanya dapat bergabung di satu project.
+
+Lihat [petunjuk migrasi untuk deployment lama](../README.md#pembaruan-database-lama).
+
 ## Pemisahan lingkungan
 
 - Mode standar memakai DATABASE_URL dan db:setup untuk mendaftarkan lima layanan tanpa akun atau riwayat sintetis. Login demo, simulasi dan reset mengembalikan 404. Akun @triase.demo beserta sesi lamanya ditolak.
@@ -12,13 +20,17 @@ Gunakan satu baris untuk setiap alur baru dan perbarui saat kontrak API atau ske
 | --- | --- | --- | --- | --- |
 | Health check | Permintaan HTTP GET | `GET /api/health` → `db.execute(...)` | Tanpa tabel, query `select 1` | `200` ok atau `503` unavailable |
 | Seed & Reset Demo | `DEMO_DATABASE_URL` + `bun run db:seed` atau `POST /api/demo/reset` (`TECH_LEAD` / `x-demo-reset-secret`) | `backend/src/db/seed.ts` → `resetAndSeedDemoData()` | `health_checks`, `users`, `services`, `incidents`, `agent_steps`, `approval_requests`, `status_updates`, `runbooks`, `audit_logs` | Data sintetis awal (2 user demo, 5 layanan, 2 insiden `RESOLVED`, 2 runbook, 1 status update, 2 audit log) |
-| Auth Register | Body `{ name, email, password }` + rate limiter | `POST /api/auth/register` → `registerWithPassword()` (role default `DEVELOPER`) | `users`, `sessions` | `201` `{ token, user }` atau `400`/`409`/`429` |
-| Auth Login | Body `{ email, password }` | `POST /api/auth/login` → `loginWithPassword()` | `users`, `sessions` | `200` `{ token, user }` atau `401` |
+| Buat project | Nama project, nama, email dan kata sandi | `POST /api/auth/register` | `projects`, `users`, `sessions` | Project baru dan sesi Tech Lead |
+| Tim | Sesi | `GET /api/team` | `projects`, `users`, `invitations` | Anggota dan undangan aktif (khusus Tech Lead) |
+| Undang Developer | Tech Lead dan email penerima | `POST /api/team/invitations`, `DELETE /api/team/invitations/:id` | `invitations` | Token sekali pakai (48 jam), penggantian token atau pembatalan |
+| Gabung tim | Token, email tujuan, nama dan kata sandi | `POST /api/team/preview` lalu `POST /api/auth/register` dengan `inviteToken` | `projects`, `invitations`, `users`, `sessions` | Nama project lalu sesi Developer |
+| Kunci webhook | Sesi Tech Lead | `POST /api/team/webhook` | `projects.webhook_hash` | Kunci baru yang ditampilkan sekali |
+| Auth Login | Body `{ email, password }` | `POST /api/auth/login` → `loginWithPassword()` | `users`, `sessions` | `200` `{ token, user }` atau `401` atau `500` dengan pesan umum jika terjadi error server |
 | Auth Demo Login | Body `{ role: "TECH_LEAD" \| "DEVELOPER" }` | `POST /api/auth/demo-login` → `loginWithDemoRole()` | `users`, `sessions` | `200` `{ token, user }` atau `404` |
 | Auth Me | Header `Authorization: Bearer <token>` | `GET /api/auth/me` → `requireSession()` | `sessions`, `users` | `200` `{ user }` atau `401` |
 | Auth Logout | Header `Authorization: Bearer <token>` | `POST /api/auth/logout` → `revokeSessionByToken()` | `sessions` | `200` konfirmasi logout atau `401` |
 | Insiden (Daftar + SLA) | Bearer token + query opsional `?status=&severity=` | `GET /api/incidents` → `listIncidents()` + `computeIncidentSla()` | `incidents`, `services` | `200` `{ items }` (insiden aktif tereskalasi diprioritaskan paling atas + properti `sla`) |
-| Topology (frontend) | Sesi workspace, pencarian, filter, pilihan node dan kamera lokal | `GET /api/services`, `GET /api/incidents`, `GET /api/runbooks`, `GET /api/status` | `services`, `incidents`, `runbooks`, `status_updates` melalui API yang ada | Tata letak radial mengutamakan layanan dengan relasi terbanyak dari `incidents.serviceId`. Penanda mengikuti arah asosiasi insiden ke layanan. Insiden tanpa layanan tersedia di panel sumber daya. Inspector menampilkan referensi runbook dan status yang sesuai. |
+| Topology (frontend) | Sesi workspace, pencarian, filter, pilihan node dan kamera lokal | `GET /api/services`, `GET /api/incidents`, `GET /api/runbooks`, `GET /api/status?projectId=…` | `services`, `incidents`, `runbooks`, `status_updates` melalui API yang ada | Tata letak radial mengutamakan layanan dengan relasi terbanyak dari `incidents.serviceId`. Penanda mengikuti arah asosiasi insiden ke layanan. Insiden tanpa layanan tersedia di panel sumber daya. Inspector menampilkan referensi runbook dan status yang sesuai. |
 | Insiden (Detail + SLA) | Bearer token + param `:id` (UUID) | `GET /api/incidents/:id` → `getIncidentDetail()` + `computeIncidentSla()` | `incidents`, `services`, `agent_steps`, `approval_requests` | `200` `{ item }` beserta `sla`, bukti investigasi, `mitigatedAt`, `resolvedAt`, `recoveryCheck`, dan `postmortem` (nullable) atau `400`/`404` |
 | Insiden (Simulasi) | Bearer token + rate limiter + body `{ scenario? }` | `POST /api/incidents/simulate` → `createSimulatedIncident()` | `incidents`, `services`, `audit_logs` | `201` `{ item }` (`OPEN` + `sla`) atau `429` |
 | Insiden (Laporan/Webhook) | Bearer token atau `x-webhook-key` + body laporan | `POST /api/incidents/report` → `createReportedIncident()` | `incidents`, `services`, `audit_logs` | `201` `{ item }` (`OPEN` + `sla`) atau `401` |
@@ -38,9 +50,9 @@ Gunakan satu baris untuk setiap alur baru dan perbarui saat kontrak API atau ske
 | Registri Layanan (Konteks frontend) | Sesi workspace dan layanan yang dipilih | `GET /api/incidents` dan `GET /api/runbooks` | `incidents`, `runbooks` melalui API yang ada | Ringkasan dan panel detail dengan referensi `serviceId` yang cocok |
 | Registri Layanan (Tambah) | Bearer token (`TECH_LEAD`) + body layanan | `POST /api/services` → `createService()` | `services`, `audit_logs` | `201` `{ item }` atau `403`/`409` |
 | Registri Layanan (Ubah) | Bearer token (`TECH_LEAD`) + param `:id` + body parsial | `PATCH /api/services/:id` → `updateService()` | `services`, `audit_logs` | `200` `{ item }` atau `400`/`403`/`404` |
-| Status Publik (Baca) | Permintaan HTTP GET (tanpa login) | `GET /api/status` → `getPublicStatusSummary()` | `services`, `status_updates` | `200` `{ overallStatus, updatedAt, services, updates }` |
+| Status Publik (Baca) | Permintaan HTTP GET (tanpa login) | `GET /api/status?projectId=…` → `getPublicStatusSummary()` | `services`, `status_updates` | `200` `{ projectName, overallStatus, updatedAt, services, updates }` |
 | CTA Status Publik | Sesi tersimpan opsional | `verifyStoredSession()` → `GET /api/auth/me` bila ada token | `sessions`, `users` | Open Workspace untuk sesi aktif atau Operator Sign In untuk pengguna publik |
-| Status Publik (Lapor Klien) | Publik tanpa login + rate limiter + `{ reporterName, serviceSlug?, title, description }` | `POST /api/status/report` → `submitPublicStatusReport()` | `incidents`, `services`, `audit_logs` | `201` `{ status: "received", incidentCode }` atau `429` |
+| Status Publik (Lapor Klien) | Publik tanpa login + rate limiter + `{ projectId?, reporterName, serviceSlug?, title, description }` | `POST /api/status/report` → `submitPublicStatusReport()` | `incidents`, `services`, `audit_logs` | `201` `{ status: "received", incidentCode }` atau `429` |
 | Runbook | Bearer token + query opsional `?q=` | `GET /api/runbooks` → `listRunbooks()` | `runbooks`, `services`, `incidents` | `200` `{ items }` terfilter kata kunci |
 | Audit Logs | Bearer token + query opsional `?incidentId=` | `GET /api/audit-logs` → `listAuditLogs()` | `audit_logs`, `users`, `incidents` | `200` `{ items }` terurut terbaru |
 

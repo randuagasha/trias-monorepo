@@ -1,8 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { auditLogs, incidents, users } from "../../db/schema";
 
-export async function listAuditLogs(incidentId?: string) {
+export async function listAuditLogs(projectId: string, incidentId?: string) {
   const { db } = getDatabase();
 
   const baseQuery = db
@@ -22,16 +22,14 @@ export async function listAuditLogs(incidentId?: string) {
     .leftJoin(users, eq(auditLogs.actorId, users.id))
     .leftJoin(incidents, eq(auditLogs.incidentId, incidents.id));
 
-  if (incidentId) {
-    return baseQuery
-      .where(eq(auditLogs.incidentId, incidentId))
-      .orderBy(desc(auditLogs.createdAt));
-  }
-
-  return baseQuery.orderBy(desc(auditLogs.createdAt));
+  return baseQuery.where(and(
+    eq(auditLogs.projectId, projectId),
+    incidentId ? eq(auditLogs.incidentId, incidentId) : undefined,
+  )).orderBy(desc(auditLogs.createdAt));
 }
 
 export async function createAuditLog(input: {
+  projectId: string;
   actorId: string | null;
   actorRole: string;
   incidentId?: string | null;
@@ -43,6 +41,7 @@ export async function createAuditLog(input: {
   const [created] = await db
     .insert(auditLogs)
     .values({
+      projectId: input.projectId,
       actorId: input.actorId,
       actorRole: input.actorRole,
       incidentId: input.incidentId ?? null,

@@ -1,9 +1,10 @@
+import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { demoMode } from "../../lib/mode";
 
 import { and, eq, gt } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { DEMO_ACCOUNTS } from "../../db/reset-demo";
-import { sessions, users } from "../../db/schema";
+import { invitations, projects, sessions, users } from "../../db/schema";
 import {
   generateSessionToken,
   hashPassword,
@@ -15,6 +16,9 @@ import type { UserRole } from "../../types/incident";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AuthenticatedUser {
+  projectId: string;
+  projectName: string;
+  hasManagedIntegrations: boolean;
   id: string;
   email: string;
   name: string;
@@ -63,8 +67,11 @@ function validatePasswordPolicy(password: string): string | null {
   return null;
 }
 
-function toPublicUser(row: typeof users.$inferSelect): AuthenticatedUser {
+function toPublicUser(row: typeof users.$inferSelect, projectName: string): AuthenticatedUser {
   return {
+    projectId: row.projectId,
+    projectName,
+    hasManagedIntegrations: row.projectId === LEGACY_PROJECT_ID,
     id: row.id,
     email: row.email,
     name: row.name,
@@ -76,8 +83,10 @@ function blockedDemoAccount(email: string) {
   return !demoMode && email.toLowerCase().endsWith("@triase.demo");
 }
 
-async function createSessionForUser(user: AuthenticatedUser): Promise<AuthSessionResult> {
-  const { db } = getDatabase();
+async function createSessionForUser(
+  user: typeof users.$inferSelect,
+  db: Pick<ReturnType<typeof getDatabase>["db"], "select" | "insert"> = getDatabase().db,
+): Promise<AuthSessionResult> {
   const token = generateSessionToken();
   const tokenHash = hashSessionToken(token);
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
@@ -88,7 +97,8 @@ async function createSessionForUser(user: AuthenticatedUser): Promise<AuthSessio
     expiresAt,
   });
 
-  return { token, user };
+  const [project] = await db.select({ name: projects.name }).from(projects).where(eq(projects.id, user.projectId));
+  return { token, user: toPublicUser(user, project.name) };
 }
 
 export async function loginWithPassword(
@@ -108,18 +118,24 @@ export async function loginWithPassword(
     return null;
   }
 
-  return createSessionForUser(toPublicUser(userRow));
+  return createSessionForUser(userRow);
 }
 
 export async function registerWithPassword(input: {
   name: string;
   email: string;
   password: string;
+  projectName?: string;
+  inviteToken?: string;
 }): Promise<RegisterResult> {
   const name = input.name.trim();
   const normalizedEmail = input.email.trim().toLowerCase();
 
-  if (blockedDemoAccount(normalizedEmail)) {
+  const projectName = input.projectName?.trim() ?? "";
+  if (input.inviteToken ? input.projectName !== undefined : projectName.length < 2) {
+    return { ok: false, statusCode: 400, error: "Isi nama project atau gunakan link undangan." };
+  }
+  if (normalizedEmail.endsWith("@triase.demo")) {
     return { ok: false, statusCode: 400, error: "Gunakan alamat email kerja." };
   }
   if (name.length < 2) {
@@ -157,27 +173,32 @@ export async function registerWithPassword(input: {
   const passwordHash = hashPassword(input.password);
 
   try {
-    // Public registration always receives DEVELOPER so callers cannot self-elevate to TECH_LEAD.
-    const [created] = await db
-      .insert(users)
-      .values({
-        email: normalizedEmail,
-        name,
-        role: "DEVELOPER",
-        passwordHash,
-      })
-      .returning();
+    return await db.transaction(async (tx): Promise<RegisterResult> => {
+      let projectId: string;
+      if (input.inviteToken) {
+        // Claim once. A failed user or session insert also rolls back the claim.
+        const [invite] = await tx.delete(invitations).where(and(
+          eq(invitations.tokenHash, hashSessionToken(input.inviteToken)),
+          eq(invitations.email, normalizedEmail),
+          gt(invitations.expiresAt, new Date()),
+        )).returning();
+        if (!invite) {
+          return { ok: false, statusCode: 400, error: "Email tidak cocok atau undangan sudah tidak berlaku." };
+        }
+        projectId = invite.projectId;
+      } else {
+        const [project] = await tx.insert(projects).values({ name: projectName }).returning();
+        projectId = project.id;
+      }
 
-    if (!created) {
-      return {
-        ok: false,
-        statusCode: 409,
-        error: "Gagal membuat akun. Silakan coba lagi.",
-      };
-    }
-
-    const session = await createSessionForUser(toPublicUser(created));
-    return { ok: true, session };
+      const [created] = await tx.insert(users).values({
+        projectId, email: normalizedEmail, name, passwordHash,
+        role: input.inviteToken ? "DEVELOPER" : "TECH_LEAD",
+      }).returning();
+      await tx.delete(invitations).where(eq(invitations.email, normalizedEmail));
+      const session = await createSessionForUser(created, tx);
+      return { ok: true, session };
+    });
   } catch (error) {
     if (isUniqueEmailViolation(error)) {
       return {
@@ -205,7 +226,7 @@ export async function loginWithDemoRole(role: UserRole): Promise<AuthSessionResu
     return null;
   }
 
-  return createSessionForUser(toPublicUser(userRow));
+  return createSessionForUser(userRow);
 }
 
 export async function resolveSessionByToken(
@@ -218,6 +239,8 @@ export async function resolveSessionByToken(
   const [record] = await db
     .select({
       user: {
+        projectName: projects.name,
+        projectId: users.projectId,
         id: users.id,
         email: users.email,
         name: users.name,
@@ -227,11 +250,14 @@ export async function resolveSessionByToken(
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
+    .innerJoin(projects, eq(projects.id, users.projectId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)))
     .limit(1);
 
   if (record && blockedDemoAccount(record.user.email)) return null;
-  return record ?? null;
+  if (!record) return null;
+  const hasManagedIntegrations = record.user.projectId === LEGACY_PROJECT_ID;
+  return { ...record, user: { ...record.user, hasManagedIntegrations } };
 }
 
 export async function revokeSessionByToken(token: string): Promise<boolean> {

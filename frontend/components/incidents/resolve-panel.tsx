@@ -274,7 +274,9 @@ export function ResolvePanel({
           <RecoveryDetails recovery={recovery} />
         ) : (
           <p className="mt-3 text-sm">
-            Cek respons sandbox sebelum menutup insiden.
+            {incident.hasManagedIntegrations
+              ? "Cek respons sandbox sebelum menutup insiden."
+              : "Pemeriksaan otomatis belum terhubung. Pastikan layanan sudah pulih sebelum menutup insiden secara manual."}
           </p>
         )}
 
@@ -302,7 +304,7 @@ export function ResolvePanel({
         <button
           type="button"
           onClick={handleRecoveryCheck}
-          disabled={busy}
+          disabled={busy || !incident.hasManagedIntegrations}
           className={
             "mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 border " +
             "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-3 text-xs " +

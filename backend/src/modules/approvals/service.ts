@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { and, desc, eq, exists, lte } from "drizzle-orm";
 import {
   createDraftPrTool,
@@ -20,6 +21,7 @@ import type {
 import { createAuditLog } from "../audit-logs/service";
 
 export interface ApprovalActor {
+  projectId: string;
   id: string;
   role: UserRole;
 }
@@ -50,6 +52,7 @@ export async function readDraftBase(approvalId: string) {
     .innerJoin(agentSteps, eq(agentSteps.incidentId, incidents.id))
     .where(and(
       eq(approvalRequests.id, approvalId),
+      eq(incidents.projectId, LEGACY_PROJECT_ID),
       eq(agentSteps.stepOrder, 4),
       eq(agentSteps.toolName, "fetch_github_diff"),
       eq(agentSteps.status, "COMPLETE"),
@@ -65,7 +68,9 @@ export async function readPricingCheck(approvalId: string) {
   const [approval] = await db.select({
     refs: approvalRequests.externalRefs,
     draft: approvalRequests.prDraft,
-  }).from(approvalRequests).where(and(
+  }).from(approvalRequests)
+    .innerJoin(incidents, eq(incidents.id, approvalRequests.incidentId)).where(and(
+    eq(incidents.projectId, LEGACY_PROJECT_ID),
     eq(approvalRequests.id, approvalId), eq(approvalRequests.status, "EXECUTED"),
   )).limit(1);
 
@@ -84,7 +89,7 @@ export async function readPricingCheck(approvalId: string) {
   return check;
 }
 
-export async function listApprovals() {
+export async function listApprovals(projectId: string) {
   const { db } = getDatabase();
 
   const rows = await db
@@ -124,6 +129,7 @@ export async function listApprovals() {
     .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
     .leftJoin(services, eq(incidents.serviceId, services.id))
     .leftJoin(users, eq(approvalRequests.decidedBy, users.id))
+    .where(eq(incidents.projectId, projectId))
     .orderBy(desc(approvalRequests.createdAt));
 
   const now = new Date();
@@ -167,7 +173,7 @@ export async function approveAndExecuteRequest(
     })
     .from(approvalRequests)
     .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
-    .where(eq(approvalRequests.id, approvalId))
+    .where(and(eq(approvalRequests.id, approvalId), eq(incidents.projectId, actor.projectId)))
     .limit(1);
 
   if (!existingRow) {
@@ -188,6 +194,10 @@ export async function approveAndExecuteRequest(
 
   const nextActionsConfig: ApprovalActionsConfig =
     input.actionsConfig ?? existingRow.approval.actionsConfig;
+  if (actor.projectId !== LEGACY_PROJECT_ID &&
+      (nextActionsConfig.createGithubIssue || nextActionsConfig.createDraftPr || nextActionsConfig.sendClientEmail)) {
+    return { ok: false as const, statusCode: 403 as const, error: "GitHub dan email belum terhubung ke project ini." };
+  }
   const savedPrDraft = existingRow.approval.prDraft;
   let nextPrDraft = savedPrDraft;
   let prSource: { expectedRepository: string; expectedSourceSha: string } | null = null;
@@ -333,6 +343,7 @@ export async function approveAndExecuteRequest(
   if (nextActionsConfig.updateStatusPage) {
     try {
       const published = await publishStatusUpdateTool({
+        projectId: actor.projectId,
         incidentId: existingRow.incident.id,
         serviceId: existingRow.incident.serviceId,
         severity: existingRow.incident.severity,
@@ -410,6 +421,7 @@ export async function approveAndExecuteRequest(
     });
 
     await createAuditLog({
+      projectId: actor.projectId,
       actorId: actor.id,
       actorRole: actor.role,
       incidentId: existingRow.incident.id,
@@ -455,6 +467,7 @@ export async function approveAndExecuteRequest(
   });
 
   await createAuditLog({
+    projectId: actor.projectId,
     actorId: actor.id,
     actorRole: actor.role,
     incidentId: existingRow.incident.id,
@@ -493,7 +506,7 @@ export async function rejectApprovalRequest(
     })
     .from(approvalRequests)
     .innerJoin(incidents, eq(approvalRequests.incidentId, incidents.id))
-    .where(eq(approvalRequests.id, approvalId))
+    .where(and(eq(approvalRequests.id, approvalId), eq(incidents.projectId, actor.projectId)))
     .limit(1);
 
   if (!existing) {
@@ -546,6 +559,7 @@ export async function rejectApprovalRequest(
   }
 
   await createAuditLog({
+    projectId: actor.projectId,
     actorId: actor.id,
     actorRole: actor.role,
     incidentId: rejected.incidentId,

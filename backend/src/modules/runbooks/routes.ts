@@ -10,7 +10,7 @@ export const runbooksRoutes = new Elysia({ name: "runbooks", prefix: "/runbooks"
       return status(auth.statusCode, { error: auth.error });
     }
 
-    const items = await listRunbooks(query.q);
+    const items = await listRunbooks(auth.user.projectId, query.q);
     return { items };
   },
   {

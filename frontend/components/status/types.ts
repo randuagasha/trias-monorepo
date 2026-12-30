@@ -25,6 +25,7 @@ export interface PublicStatusUpdate {
 }
 
 export interface PublicStatusData {
+  projectName: string;
   overallStatus: HealthStatus;
   updatedAt: string;
   services: PublicService[];

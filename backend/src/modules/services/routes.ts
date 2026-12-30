@@ -24,7 +24,7 @@ export const servicesRoutes = new Elysia({ name: "services", prefix: "/services"
       return status(auth.statusCode, { error: auth.error });
     }
 
-    const items = await listServices();
+    const items = await listServices(auth.user.projectId);
     return { items };
   })
   .post(
@@ -36,15 +36,16 @@ export const servicesRoutes = new Elysia({ name: "services", prefix: "/services"
       }
 
       const normalizedSlug = body.slug.trim().toLowerCase();
-      const existing = await findServiceBySlug(normalizedSlug);
+      const existing = await findServiceBySlug(auth.user.projectId, normalizedSlug);
       if (existing) {
         return status(409, {
           error: `Layanan dengan slug "${normalizedSlug}" sudah terdaftar.`,
         });
       }
 
-      const created = await createService(body);
+      const created = await createService(auth.user.projectId, body);
       await createAuditLog({
+        projectId: auth.user.projectId,
         actorId: auth.user.id,
         actorRole: auth.user.role,
         action: "SERVICE_CREATED",
@@ -80,12 +81,13 @@ export const servicesRoutes = new Elysia({ name: "services", prefix: "/services"
         return status(400, { error: "ID layanan tidak valid." });
       }
 
-      const updated = await updateService(params.id, body);
+      const updated = await updateService(auth.user.projectId, params.id, body);
       if (!updated) {
         return status(404, { error: "Layanan tidak ditemukan." });
       }
 
       await createAuditLog({
+        projectId: auth.user.projectId,
         actorId: auth.user.id,
         actorRole: auth.user.role,
         action: "SERVICE_UPDATED",

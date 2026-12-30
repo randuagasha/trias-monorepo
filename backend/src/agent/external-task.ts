@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../lib/project";
 import { and, eq } from "drizzle-orm";
 import { getDatabase } from "../db";
 import { agentSteps, auditLogs, incidents, services } from "../db/schema";
@@ -22,7 +23,7 @@ export async function loadExternalTask(id: string, taskId: string) {
   }).from(incidents)
     .innerJoin(agentSteps, eq(agentSteps.incidentId, incidents.id))
     .leftJoin(services, eq(incidents.serviceId, services.id))
-    .where(and(pendingTask(id, taskId), eq(incidents.status, "INVESTIGATING")));
+    .where(and(eq(incidents.projectId, LEGACY_PROJECT_ID), pendingTask(id, taskId), eq(incidents.status, "INVESTIGATING")));
   return row ?? null;
 }
 
@@ -136,9 +137,9 @@ export async function cancelExternalTask(id: string, taskId: string, actor: Inve
     const [updated] = await tx.update(incidents).set({
       status: task.inputArgs.previousStatus === "REJECTED" ? "REJECTED" : "OPEN",
       githubEvidence: null, matchedRunbooks: null, updatedAt: new Date(),
-    }).where(and(eq(incidents.id, id), eq(incidents.status, "INVESTIGATING"))).returning({ id: incidents.id });
+    }).where(and(eq(incidents.projectId, actor.projectId), eq(incidents.id, id), eq(incidents.status, "INVESTIGATING"))).returning({ id: incidents.id });
     if (!updated) return tx.rollback();
-    await tx.insert(auditLogs).values({ actorId: actor.id, actorRole: actor.role, incidentId: id,
+    await tx.insert(auditLogs).values({ projectId: actor.projectId, actorId: actor.id, actorRole: actor.role, incidentId: id,
       action: "EXTERNAL_TASK_CANCELLED", metadata: { taskId } });
     return true;
   });

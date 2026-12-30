@@ -1,4 +1,4 @@
-import { asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { findDraftFrame } from "../lib/pr-draft";
 import { getDatabase } from "../db";
 import { runbooks, services, statusUpdates } from "../db/schema";
@@ -101,6 +101,7 @@ export function parseStackTraceTool(input: {
 }
 
 export async function queryServiceRegistryTool(input: {
+  projectId: string;
   serviceId?: string | null;
   serviceHints: string[];
 }): Promise<ServiceRegistrySnapshot> {
@@ -116,6 +117,7 @@ export async function queryServiceRegistryTool(input: {
       description: services.description,
     })
     .from(services)
+    .where(eq(services.projectId, input.projectId))
     .orderBy(asc(services.criticality), asc(services.name));
 
   let matchedService: ServiceRegistryItem | null = null;
@@ -141,6 +143,7 @@ export async function queryServiceRegistryTool(input: {
 }
 
 export async function searchRunbooksTool(input: {
+  projectId: string;
   keywords: string[];
   serviceId?: string | null;
 }): Promise<MatchedRunbook[]> {
@@ -178,10 +181,10 @@ export async function searchRunbooksTool(input: {
   const rows =
     conditions.length > 0
       ? await baseQuery
-          .where(or(...conditions))
+          .where(and(eq(runbooks.projectId, input.projectId), or(...conditions)))
           .orderBy(desc(runbooks.createdAt))
           .limit(5)
-      : await baseQuery.orderBy(desc(runbooks.createdAt)).limit(3);
+      : await baseQuery.where(eq(runbooks.projectId, input.projectId)).orderBy(desc(runbooks.createdAt)).limit(3);
 
   return rows;
 }
@@ -211,6 +214,7 @@ export async function createGithubIssueTool(input: {
 }
 
 export async function publishStatusUpdateTool(input: {
+  projectId: string;
   incidentId: string;
   serviceId: string | null;
   severity: IncidentSeverity;
@@ -224,6 +228,7 @@ export async function publishStatusUpdateTool(input: {
   const [createdUpdate] = await db
     .insert(statusUpdates)
     .values({
+      projectId: input.projectId,
       incidentId: input.incidentId,
       serviceId: input.serviceId,
       title: input.title.trim(),
@@ -241,7 +246,7 @@ export async function publishStatusUpdateTool(input: {
         healthStatus: targetHealth,
         updatedAt: new Date(),
       })
-      .where(eq(services.id, input.serviceId));
+      .where(and(eq(services.id, input.serviceId), eq(services.projectId, input.projectId)));
   }
 
   return {

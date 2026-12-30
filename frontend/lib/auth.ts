@@ -10,6 +10,9 @@ export function roleLabel(role: string) {
 }
 
 export interface AuthUser {
+  projectId: string;
+  projectName: string;
+  hasManagedIntegrations: boolean;
   id: string;
   email: string;
   name: string;

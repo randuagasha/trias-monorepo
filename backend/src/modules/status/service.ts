@@ -1,6 +1,6 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { getDatabase } from "../../db";
-import { services, statusUpdates } from "../../db/schema";
+import { projects, services, statusUpdates } from "../../db/schema";
 import type { ServiceHealthStatus } from "../../types/incident";
 import { createAuditLog } from "../audit-logs/service";
 import { createReportedIncident } from "../incidents/service";
@@ -17,10 +17,10 @@ function computeOverallStatus(
   return "OPERATIONAL";
 }
 
-export async function getPublicStatusSummary() {
+export async function getPublicStatusSummary(projectId: string) {
   const { db } = getDatabase();
 
-  const [serviceRows, updateRows] = await Promise.all([
+  const [serviceRows, updateRows, [project]] = await Promise.all([
     db
       .select({
         id: services.id,
@@ -33,6 +33,7 @@ export async function getPublicStatusSummary() {
         updatedAt: services.updatedAt,
       })
       .from(services)
+      .where(eq(services.projectId, projectId))
       .orderBy(asc(services.criticality), asc(services.name)),
     db
       .select({
@@ -48,12 +49,15 @@ export async function getPublicStatusSummary() {
       })
       .from(statusUpdates)
       .leftJoin(services, eq(statusUpdates.serviceId, services.id))
-      .where(eq(statusUpdates.isPublic, true))
+      .where(and(eq(statusUpdates.projectId, projectId), eq(statusUpdates.isPublic, true)))
       .orderBy(desc(statusUpdates.publishedAt))
       .limit(25),
+    db.select({ name: projects.name }).from(projects).where(eq(projects.id, projectId)),
   ]);
 
+  if (!project) return null;
   return {
+    projectName: project.name,
     overallStatus: computeOverallStatus(serviceRows),
     updatedAt: new Date().toISOString(),
     services: serviceRows,
@@ -62,12 +66,14 @@ export async function getPublicStatusSummary() {
 }
 
 export async function submitPublicStatusReport(input: {
+  projectId: string;
   reporterName: string;
   serviceSlug?: string;
   title: string;
   description: string;
 }) {
   const created = await createReportedIncident({
+    projectId: input.projectId,
     source: "CLIENT_REPORT",
     serviceSlug: input.serviceSlug,
     title: input.title,
@@ -75,6 +81,7 @@ export async function submitPublicStatusReport(input: {
   });
 
   await createAuditLog({
+    projectId: input.projectId,
     actorId: null,
     actorRole: "PUBLIC_CLIENT",
     incidentId: created.id,

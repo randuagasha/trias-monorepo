@@ -1,8 +1,8 @@
-import { desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { incidents, runbooks, services } from "../../db/schema";
 
-export async function listRunbooks(searchQuery?: string) {
+export async function listRunbooks(projectId: string, searchQuery?: string) {
   const { db } = getDatabase();
   const keyword = searchQuery?.trim();
 
@@ -27,16 +27,16 @@ export async function listRunbooks(searchQuery?: string) {
   if (keyword) {
     const pattern = `%${keyword}%`;
     return baseQuery
-      .where(
+      .where(and(eq(runbooks.projectId, projectId),
         or(
           ilike(runbooks.title, pattern),
           ilike(runbooks.symptomPattern, pattern),
           ilike(runbooks.rootCauseSummary, pattern),
           ilike(runbooks.resolutionSteps, pattern),
         ),
-      )
+      ))
       .orderBy(desc(runbooks.createdAt));
   }
 
-  return baseQuery.orderBy(desc(runbooks.createdAt));
+  return baseQuery.where(eq(runbooks.projectId, projectId)).orderBy(desc(runbooks.createdAt));
 }

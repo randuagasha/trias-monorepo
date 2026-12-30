@@ -1,3 +1,5 @@
+import { LEGACY_PROJECT_ID } from "./lib/project";
+import { teamRoutes } from "./modules/auth/team";
 import { demoMode } from "./lib/mode";
 import { cors } from "@elysiajs/cors";
 import { sql } from "drizzle-orm";
@@ -48,6 +50,7 @@ const app = new Elysia({ prefix: "/api" })
     }
   })
   .use(authRoutes)
+  .use(teamRoutes)
   .use(incidentsRoutes)
   .use(approvalsRoutes)
   .use(servicesRoutes)
@@ -61,6 +64,7 @@ const app = new Elysia({ prefix: "/api" })
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
       }
+      if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Khusus tim demo." });
     }
 
     const summary = await resetAndSeedDemoData();

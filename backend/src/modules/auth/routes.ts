@@ -10,6 +10,16 @@ import {
 } from "./service";
 
 export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
+  .onError(({ code, error, request, status }) => {
+    if (code !== "UNKNOWN" && code !== "INTERNAL_SERVER_ERROR") return;
+    console.error("Auth request failed.", {
+      code,
+      method: request.method,
+      path: new URL(request.url).pathname,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return status(500, { error: "Layanan akun sedang bermasalah. Coba lagi nanti." });
+  })
   .post(
     "/register",
     async ({ body, request, set, status }) => {
@@ -28,6 +38,8 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
     },
     {
       body: t.Object({
+        projectName: t.Optional(t.String({ minLength: 2, maxLength: 100 })),
+        inviteToken: t.Optional(t.String({ pattern: "^[a-f0-9]{64}$" })),
         name: t.String({ minLength: 2, maxLength: 100 }),
         email: t.String({ format: "email" }),
         password: t.String({ minLength: 8, maxLength: 128 }),

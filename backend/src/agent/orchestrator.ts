@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../lib/project";
 import { getExternalModel, type InvestigationSelection } from "./model-options";
 import { EXTERNAL_TOOL, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
 import { and, eq, inArray } from "drizzle-orm";
@@ -37,6 +38,7 @@ export interface InvestigationContext {
 }
 
 export interface InvestigationActor {
+  projectId: string;
   id: string;
   role: UserRole;
 }
@@ -331,7 +333,7 @@ export async function runIncidentInvestigation(options: {
   const [incident] = await db
     .select()
     .from(incidents)
-    .where(eq(incidents.id, options.incidentId))
+    .where(and(eq(incidents.id, options.incidentId), eq(incidents.projectId, options.actor.projectId)))
     .limit(1);
 
   if (!incident) {
@@ -485,6 +487,7 @@ export async function runIncidentInvestigation(options: {
       const started = Date.now();
       try {
         const snapshot = await queryServiceRegistryTool({
+          projectId: incident.projectId,
           serviceId: incident.serviceId,
           serviceHints: parsedTrace.serviceHints,
         });
@@ -553,6 +556,7 @@ export async function runIncidentInvestigation(options: {
       const keywords = [...parsedTrace.keywords, ...parsedTrace.serviceHints];
       try {
         const matches = await searchRunbooksTool({
+          projectId: incident.projectId,
           keywords,
           serviceId: incident.serviceId,
         });
@@ -608,6 +612,16 @@ export async function runIncidentInvestigation(options: {
     (async () => {
       const started = Date.now();
       try {
+        if (incident.projectId !== LEGACY_PROJECT_ID) {
+          const step = {
+            stepOrder: 4, toolName: "fetch_github_diff", status: "COMPLETE",
+            durationMs: Date.now() - started,
+            outputSummary: "Langkah dilewati karena GitHub belum terhubung ke project ini.",
+          } as const;
+          await persistAgentStep({ ...step, incidentId: incident.id, inputArgs: { skipped: true } });
+          emit({ type: "step_completed", ...step });
+          return { diff: null, targetFileSnapshot: null, error: null };
+        }
         const diff = await fetchGithubDiffTool({ hintPath: parsedTrace.filePath });
         let snapshotError = diff.matchedFile ? null : "Stack trace tidak memuat target yang aman untuk Draft PR.";
         const targetFileSnapshot = diff.matchedFile
@@ -706,6 +720,7 @@ export async function runIncidentInvestigation(options: {
           },
         }).returning({ id: agentSteps.id });
         await tx.insert(auditLogs).values({
+          projectId: incident.projectId,
           actorId: options.actor.id, actorRole: options.actor.role, incidentId: incident.id,
           action: "EXTERNAL_TASK_READY", metadata: { taskId: step.id, incidentCode: incident.code },
         });
@@ -932,6 +947,7 @@ async function completeInvestigation({
       )).returning({ id: agentSteps.id });
       if (!claimed) return null;
       await tx.insert(auditLogs).values({
+        projectId: incident.projectId,
         actorId: actor.id, actorRole: actor.role, incidentId: incident.id,
         action: "EXTERNAL_RESULT_IMPORTED", metadata: { taskId, incidentCode: incident.code },
       });
@@ -967,9 +983,9 @@ async function completeInvestigation({
         incidentId: incident.id,
         status: "PENDING",
         actionsConfig: {
-          createGithubIssue: !taskId,
+          createGithubIssue: !taskId && incident.projectId === LEGACY_PROJECT_ID,
           updateStatusPage: !taskId,
-          sendClientEmail: !taskId,
+          sendClientEmail: !taskId && incident.projectId === LEGACY_PROJECT_ID,
           createDraftPr: Boolean(prResult.draft),
         },
         githubIssueTitle: llmResult.data.githubIssueTitle,
@@ -1000,23 +1016,28 @@ async function completeInvestigation({
     let alertEmailId: string | null = null;
     let alertEmailError: string | undefined;
 
-    try {
-      const sent = await sendEscalationAlertEmail({
-        incidentCode: incident.code,
-        severity: finalSeverity,
-        title: incident.title,
-        source: autoEscalation.source,
-        reason: autoEscalation.reason,
-      });
-      alertEmailSent = true;
-      alertEmailId = sent.emailId;
-    } catch (emailErr) {
-      alertEmailSent = false;
-      alertEmailError =
-        emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";
+    if (incident.projectId !== LEGACY_PROJECT_ID) {
+      alertEmailError = "Email eskalasi belum diatur untuk project ini.";
+    } else {
+      try {
+        const sent = await sendEscalationAlertEmail({
+          incidentCode: incident.code,
+          severity: finalSeverity,
+          title: incident.title,
+          source: autoEscalation.source,
+          reason: autoEscalation.reason,
+        });
+        alertEmailSent = true;
+        alertEmailId = sent.emailId;
+      } catch (emailErr) {
+        alertEmailSent = false;
+        alertEmailError =
+          emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";
+      }
     }
 
     await createAuditLog({
+      projectId: incident.projectId,
       actorId: actor.id,
       actorRole: actor.role,
       incidentId: incident.id,
@@ -1046,6 +1067,7 @@ async function completeInvestigation({
   }
 
   await createAuditLog({
+    projectId: incident.projectId,
     actorId: actor.id,
     actorRole: actor.role,
     incidentId: incident.id,

@@ -639,13 +639,16 @@ function HitlWorkspaceInner({
               <span>{roleLabel(userRole)}</span>
             </div>
 
+            {!incident.hasManagedIntegrations && (
+              <p>GitHub dan email belum terhubung. Anda bisa memperbarui halaman status project ini.</p>
+            )}
             <div className="draft-options">
               {ACTIONS.map(({ key, label, icon: Icon }) => (
                 <label key={key}>
                   <input
                     type="checkbox"
                     checked={selected[key]}
-                    disabled={!canEdit || isBusy || (key === "createDraftPr" && draftBlocked)}
+                    disabled={(!incident.hasManagedIntegrations && key !== "updateStatusPage") || !canEdit || isBusy || (key === "createDraftPr" && draftBlocked)}
                     onChange={(event) => {
                       const checked = event.target.checked;
                       setActionsConfig((current) => ({ ...current, [key]: checked }));

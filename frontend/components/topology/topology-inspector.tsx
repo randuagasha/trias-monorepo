@@ -1,3 +1,4 @@
+import { useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import Link from "next/link";
 import { ArrowUpRight, PanelRightClose, PanelRightOpen, X } from "lucide-react";
 import type { ServiceItem } from "@/components/services/types";
@@ -46,6 +47,7 @@ export function TopologyInspector({
   onSelect: (node: TopologySelection) => void;
   onClear: () => void;
 }) {
+  const { user } = useWorkspaceAuth();
   const service = selectedGroup?.service;
   const hasSelection = Boolean(service || selectedIncident);
   const Panel = open ? PanelRightClose : PanelRightOpen;
@@ -262,7 +264,7 @@ export function TopologyInspector({
                     </li>
                   ))}
                 </ul>
-                <Link className="topology-inline-link" href="/status">
+                <Link className="topology-inline-link" href={"/status?projectId=" + user.projectId}>
                   Buka status publik
                 </Link>
               </section>

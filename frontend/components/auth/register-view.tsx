@@ -3,8 +3,9 @@
 import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
+  Folder,
   AlertCircle,
   ArrowRight,
   Check,
@@ -30,6 +31,11 @@ import {
   verifyStoredSession,
   type AuthUser,
 } from "@/lib/auth";
+
+function subscribeToLink(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  return () => window.removeEventListener("hashchange", notify);
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -72,6 +78,26 @@ const NOTICE_BG: Record<StatusNotice["tone"], string> = {
 
 export function RegisterView() {
   const router = useRouter();
+  const hash = useSyncExternalStore(subscribeToLink, () => window.location.hash, () => "");
+  const inviteToken = new URLSearchParams(hash.slice(1)).get("invite");
+  const joining = inviteToken !== null;
+  const [projectName, setProjectName] = useState("");
+  const [preview, setPreview] = useState<{ token: string; name?: string } | null>(null);
+  const invitation = preview?.token === inviteToken ? preview : null;
+  const blocked = joining && !invitation?.name;
+  const submitLabel = joining ? "Gabung ke project" : "Buat project";
+
+  useEffect(() => {
+    if (inviteToken === null) return;
+    let active = true;
+    void api.api.team.preview.post({ token: inviteToken }).then((result) => {
+      if (active) setPreview({ token: inviteToken, name: result.data?.projectName });
+    }).catch(() => {
+      if (active) setPreview({ token: inviteToken });
+    });
+    return () => { active = false; };
+  }, [inviteToken]);
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -103,7 +129,12 @@ export function RegisterView() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || blocked) return;
+    if (!joining && projectName.trim().length < 2) {
+      setSubmitNotice({ tone: "error", message: "Nama project minimal 2 karakter." });
+      document.getElementById("register-project")?.focus();
+      return;
+    }
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim().toLowerCase();
@@ -136,6 +167,7 @@ export function RegisterView() {
 
     try {
       const response = await api.api.auth.register.post({
+        ...(joining ? { inviteToken } : { projectName: projectName.trim() }),
         name: trimmedName,
         email: trimmedEmail,
         password,
@@ -167,7 +199,7 @@ export function RegisterView() {
         tone: "success",
         message: "Akun berhasil dibuat. Membuka ruang kerja…",
       });
-      router.push("/incidents");
+      router.replace(joining ? "/incidents" : "/team");
     } catch {
       setSubmitNotice({
         tone: "error",
@@ -227,10 +259,13 @@ export function RegisterView() {
                 "max-[520px]:text-[40px]"
               }
             >
-              Daftar
+              {joining ? "Gabung tim" : "Buat project"}
             </h1>
-            <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
-              Buat akun untuk mengakses TRIASE.
+            <p className="mt-3 mb-0 text-base leading-relaxed wrap-anywhere text-[var(--color-muted-on-light)]">
+              {!joining && "Anda akan menjadi Tech Lead. Setelah daftar, Anda bisa mengundang Developer dan menghubungkan aplikasi."}
+              {joining && !invitation && "Memeriksa undangan…"}
+              {invitation?.name && <>Anda diundang ke <strong>{invitation.name}</strong> sebagai Developer. Masukkan email yang diundang dan buat kata sandi sendiri.</>}
+              {invitation && !invitation.name && <span role="alert">Undangan tidak bisa dibuka. Muat ulang halaman atau minta link baru ke Tech Lead.</span>}
             </p>
           </div>
 
@@ -319,6 +354,24 @@ export function RegisterView() {
                     </span>
                   </button>
                 </div>
+              </div>
+            )}
+
+            {!joining && (
+              <div className="flex flex-col gap-[7px]">
+                <label className="font-mono text-xs font-bold uppercase tracking-wider" htmlFor="register-project">
+                  Nama project
+                </label>
+                <div className={INPUT_SHELL_BASE + " " + INPUT_SHELL_DEFAULT_SHADOW}>
+                  <span className="grid h-[46px] w-[42px] place-items-center border-r border-[var(--color-rule)]">
+                    <Folder size={16} aria-hidden="true" />
+                  </span>
+                  <input id="register-project" name="projectName" required maxLength={100}
+                    className="h-[46px] min-w-0 flex-1 px-3 outline-none"
+                    placeholder="Contoh, Lereng Kopi" autoComplete="organization"
+                    value={projectName} onChange={(event) => setProjectName(event.target.value)} />
+                </div>
+                <p className="text-sm text-[var(--color-muted-on-light)]">Diundang sebagai Developer? Buka link dari Tech Lead Anda.</p>
               </div>
             )}
 
@@ -726,7 +779,7 @@ export function RegisterView() {
                 "disabled:shadow-[3px_3px_0_var(--color-charcoal)] " +
                 "motion-reduce:transition-none"
               }
-              disabled={isSubmitting}
+              disabled={isSubmitting || blocked}
             >
               <span
                 className={
@@ -734,7 +787,7 @@ export function RegisterView() {
                   "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
                 }
               >
-                {isSubmitting ? "MEMPROSES…" : "BUAT AKUN"}
+                {isSubmitting ? "Memproses…" : submitLabel}
               </span>
             </button>
 

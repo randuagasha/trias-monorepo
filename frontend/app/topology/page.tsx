@@ -58,7 +58,7 @@ const associationOptions = { with: "Ada insiden", without: "Tanpa insiden" } as 
 const EMPTY_SERVICES: ServiceItem[] = [];
 
 function TopologyContent() {
-  const { demoResetVersion } = useWorkspaceAuth();
+  const { user, demoResetVersion } = useWorkspaceAuth();
   const [revision, setRevision] = useState(0);
   const [filters, setFilters] = useState<TopologyFilters>(DEFAULT_FILTERS);
   const [selection, setSelection] = useState<TopologySelection | null>(null);
@@ -66,6 +66,7 @@ function TopologyContent() {
   const [resourcesOpen, setResourcesOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const { services, incidents, runbooks, updates } = useTopologyData(
+    user.projectId,
     `${demoResetVersion}:${revision}`,
   );
   const serviceItems = services.state === "ready" ? services.items : EMPTY_SERVICES;

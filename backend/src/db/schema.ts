@@ -1,3 +1,4 @@
+import { LEGACY_PROJECT_ID } from "../lib/project";
 import {
   boolean,
   integer,
@@ -6,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -45,7 +47,24 @@ export const healthChecks = pgTable("health_checks", {
   checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const projects = pgTable("projects", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  webhookHash: text("webhook_hash").unique(),
+});
+
+const projectId = () => uuid("project_id").notNull().default(LEGACY_PROJECT_ID).references(() => projects.id);
+
+export const invitations = pgTable("invitations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  email: text("email").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [unique().on(table.projectId, table.email)]);
+
 export const users = pgTable("users", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
@@ -65,17 +84,19 @@ export const sessions = pgTable("sessions", {
 });
 
 export const services = pgTable("services", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
-  slug: text("slug").notNull().unique(),
+  slug: text("slug").notNull(),
   name: text("name").notNull(),
   endpointPath: text("endpoint_path").notNull(),
   criticality: serviceCriticalityEnum("criticality").notNull(),
   healthStatus: serviceHealthStatusEnum("health_status").default("OPERATIONAL").notNull(),
   description: text("description").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [unique().on(table.projectId, table.slug)]);
 
 export const incidents = pgTable("incidents", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
   code: text("code").notNull().unique(),
   source: incidentSourceEnum("source").notNull(),
@@ -140,6 +161,7 @@ export const approvalRequests = pgTable("approval_requests", {
 });
 
 export const statusUpdates = pgTable("status_updates", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
   incidentId: uuid("incident_id").references(() => incidents.id, { onDelete: "set null" }),
   serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
@@ -151,6 +173,7 @@ export const statusUpdates = pgTable("status_updates", {
 });
 
 export const runbooks = pgTable("runbooks", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull(),
   serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
@@ -164,6 +187,7 @@ export const runbooks = pgTable("runbooks", {
 });
 
 export const auditLogs = pgTable("audit_logs", {
+  projectId: projectId(),
   id: uuid("id").defaultRandom().primaryKey(),
   actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
   actorRole: text("actor_role").notNull(),
