@@ -135,7 +135,7 @@ Base path: `/api`. Autentikasi menggunakan header `Authorization: Bearer <token>
 ### Write / External Tools (Terkunci `WAITING_APPROVAL` — wajib disetujui `TECH_LEAD`)
 1. `create_github_issue` — Membuat GitHub Issue pada repositori sandbox menggunakan `@octokit/rest`.
 2. `publish_status_update` — Menulis entri baru ke `status_updates` dan memperbarui `services.health_status` untuk halaman publik `/status`.
-3. `send_client_email` — Mengirim notifikasi insiden ke alamat klien sintetis melalui Resend.
+3. `send_client_email` — Mengirim notifikasi insiden ke alamat klien sintetis melalui SMTP.
 4. `create_draft_pr` — Setelah persetujuan, verifikasi SHA sumber, buat branch unik, commit perubahan sumber dan regression test Bun/TypeScript, buka Draft PR, dan simpan tautan/nomor/branch. Tidak melakukan auto-merge. Pemeriksaan PR saat recovery terpisah dan read-only.
 
 ### Guardrail & Ketahanan Eksekusi
@@ -143,7 +143,7 @@ Base path: `/api`. Autentikasi menggunakan header `Authorization: Bearer <token>
 - **Eksekusi Paralel:** *Read tools* independen (misalnya `query_service_registry`, `search_runbooks`, dan `fetch_github_diff`) dijalankan secara paralel menggunakan `Promise.all()`. Step 5 memisahkan diagnosis dan pembuatan draf PR/tes menjadi dua panggilan paralel. Kegagalan draf PR non-fatal; diagnosis tetap tersimpan dengan prDraft null.
 - **Pemangkasan Konteks:** Diff kode dari GitHub dipangkas hanya ~30–50 baris di sekitar lokasi error agar hemat token dan fokus.
 - **Resilience Output LLM:** Validasi skema output JSON dari LLM dengan maksimal **2× auto-retry** jika format rusak, disertai fallback otomatis ke `AI_FALLBACK_MODEL` apabila model utama gagal atau terkena *rate limit*.
-- **Timeout & Keamanan Prompt:** Timeout tegas diterapkan pada seluruh panggilan eksternal (LLM default 45 detik melalui AI_REQUEST_TIMEOUT_MS, GitHub API, Resend), serta pemisahan tegas antara *system instruction* dan *user input* untuk mencegah *prompt injection*.
+- **Timeout & Keamanan Prompt:** Timeout tegas diterapkan pada seluruh panggilan eksternal (LLM default 45 detik melalui AI_REQUEST_TIMEOUT_MS, GitHub API, SMTP), serta pemisahan tegas antara *system instruction* dan *user input* untuk mencegah *prompt injection*.
 - **Auto-Escalation & SLA Tracking:** Target SLA dihitung dinamis dari `created_at` berdasarkan `severity` (`P0` = 15 mnt, `P1` = 30 mnt, `P2` = 120 mnt, `P3` = 1440 mnt). Saat `INVESTIGATING` selesai, agen otomatis menandai eskalasi (`TOOL_FAILURE` bila ada *read tool* gagal/timeout, `AI_LOW_CONFIDENCE` bila `confidence < AI_LOW_CONFIDENCE_THRESHOLD` default `70`, atau `SLA_BREACH` bila tenggat SLA terlewati), mencatatnya ke `audit_logs`, dan mengirim peringatan email ke `TECH_LEAD_ALERT_EMAIL`.
 
 ---

@@ -1,7 +1,3 @@
-import { LEGACY_PROJECT_ID } from "../../lib/project";
-import { eq } from "drizzle-orm";
-import { getDatabase } from "../../db";
-import { projects } from "../../db/schema";
 import { hashSessionToken } from "../../lib/crypto";
 import { timingSafeEqual } from "node:crypto";
 import { resolveSessionByToken, type AuthenticatedUser } from "./service";
@@ -103,11 +99,10 @@ export function hasValidDemoResetSecret(request: Request): boolean {
   return matchesSecretHeader(request, "x-demo-reset-secret", process.env.DEMO_RESET_SECRET);
 }
 
-export async function webhookProject(request: Request) {
+export function webhookCredential(request: Request) {
   const key = request.headers.get("x-webhook-key")?.trim();
-  if (!key) return null;
-  if (matchesSecretHeader(request, "x-webhook-key", process.env.WEBHOOK_API_KEY)) return LEGACY_PROJECT_ID;
-  const [project] = await getDatabase().db.select({ id: projects.id }).from(projects)
-    .where(eq(projects.webhookHash, hashSessionToken(key)));
-  return project?.id ?? null;
+  if (!key || key.length > 512) return null;
+  return matchesSecretHeader(request, "x-webhook-key", process.env.WEBHOOK_API_KEY)
+    ? { legacy: true as const }
+    : { legacy: false as const, hash: hashSessionToken(key) };
 }

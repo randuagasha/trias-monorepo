@@ -7,7 +7,7 @@ TRIASE membantu tim engineering menginvestigasi insiden, mengukur dampaknya, dan
 | Komponen | Peran | Port lokal bawaan |
 | --- | --- | --- |
 | `frontend/` | Next.js App Router, React, dan Tailwind CSS untuk workspace operasional dan halaman publik. Memanggil API lewat Eden Treaty dan membaca streaming investigasi lewat SSE. | `3000` |
-| `backend/` | ElysiaJS dengan prefix `/api`, Drizzle ORM dan PostgreSQL untuk data, serta integrasi AI, GitHub, dan Resend. | `4000` |
+| `backend/` | ElysiaJS dengan prefix `/api`, Drizzle ORM dan PostgreSQL untuk data, serta integrasi AI, GitHub, dan SMTP. | `4000` |
 | `triase-sandbox-shop` | Repo Bun terpisah berisi toko sintetis yang melaporkan kegagalan ke `POST /api/incidents/report`. Riwayat Git-nya menjadi sumber diff investigasi dan repo ini menerima GitHub Issue/Draft PR yang disetujui dan menyediakan GET /health untuk recovery check. | `4100` |
 
 Kedua workspace memakai satu lockfile Bun. Kontrak API, lifecycle insiden, dan alur penyimpanan dijelaskan di [SPEC.md](SPEC.md) dan [docs/FLOW.md](docs/FLOW.md). Kode toko sintetis ada di [triase-sandbox-shop](https://github.com/RezaAdityaRamadhan26/triase-sandbox-shop).
@@ -33,11 +33,11 @@ Kedua workspace memakai satu lockfile Bun. Kontrak API, lifecycle insiden, dan a
 
 - Git, Bun 1.4.5, dan Node.js yang kompatibel (backend Vercel dikunci ke 22.x).
 - PostgreSQL khusus pengembangan atau demo. Backend memakai koneksi tanpa TLS untuk host loopback dan mewajibkan TLS untuk host remote. Isi CA Aiven untuk mengaktifkan verifikasi sertifikat.
-- Untuk demo integrasi, siapkan penyedia API yang kompatibel dengan OpenAI, fine-grained PAT khusus repo sandbox dengan Contents dan Pull requests Read and write serta Issues Read and write, serta kredensial Resend dan alamat pengirim yang telah dikonfigurasi.
+- Untuk demo integrasi, siapkan penyedia API yang kompatibel dengan OpenAI, fine-grained PAT khusus repo sandbox dengan Contents dan Pull requests Read and write serta Issues Read and write, serta konfigurasi SMTP dan alamat pengirim yang telah dikonfigurasi.
 
 ## Variabel lingkungan
 
-Semua nilai di bawah adalah contoh sintetis. Salin dari `.env.example` masing-masing workspace pada checkout baru dan isi nilai sebenarnya hanya di konfigurasi lokal. `DATABASE_URL` diperlukan untuk backend. Isi pengaturan AI, webhook, GitHub, dan Resend sesuai bagian demo yang akan dijalankan.
+Semua nilai di bawah adalah contoh sintetis. Salin dari `.env.example` masing-masing workspace pada checkout baru dan isi nilai sebenarnya hanya di konfigurasi lokal. `DATABASE_URL` diperlukan untuk backend. Isi pengaturan AI, webhook, GitHub, dan SMTP sesuai bagian demo yang akan dijalankan.
 
 **`backend/.env.local`**
 
@@ -59,11 +59,17 @@ GITHUB_TOKEN=replace-with-github-token
 GITHUB_SANDBOX_OWNER=example-owner
 GITHUB_SANDBOX_REPO=example-sandbox-repo
 SANDBOX_BASE_URL=http://localhost:4100
-RESEND_API_KEY=replace-with-resend-key
-RESEND_FROM_EMAIL=triase@example.test
+SMTP_HOST=smtp.example.test
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_USER=replace-with-smtp-user
+SMTP_PASS=replace-with-smtp-password
+SMTP_FROM_EMAIL=no-reply@example.test
 DEFAULT_CLIENT_EMAIL=client@example.test
 TECH_LEAD_ALERT_EMAIL=lead@example.test
 WEBHOOK_API_KEY=replace-with-shared-webhook-key
+WEBHOOK_MAX_PER_MIN=120
+AI_INVESTIGATIONS_PER_DAY=50
 DEMO_RESET_SECRET=
 RATE_LIMIT_MAX_PER_MIN=10
 ```
@@ -107,26 +113,73 @@ Untuk PostgreSQL remote, unduh CA proyek Aiven lalu isi `DATABASE_CA_CERT` denga
    bun run --cwd backend db:setup
    ```
 
-3. Jalankan `bun run dev:be` dan `bun run dev:fe` dari root di terminal terpisah. Buka `http://localhost:3000`. Gunakan `http://localhost:4000/api/health` untuk memeriksa koneksi PostgreSQL.
+3. Jalankan `bun run dev:be` dan `bun run dev:fe` dari root di terminal terpisah. Buka `http://localhost:3000`. Gunakan `http://localhost:4000/api/health` untuk memeriksa koneksi PostgreSQL. Saat menjalankan `next dev`, frontend akan memakai backend di port 4000 jika `NEXT_PUBLIC_API_URL` kosong.
 4. Untuk webhook, siapkan `.env` dari `.env.example` di repo sandbox, lalu jalankan `bun run dev` dari root sandbox di terminal lain.
 
-Pemeriksaan monorepo dapat dijalankan dengan `bun run typecheck:be`, `bun run typecheck:fe`, dan `bun run --cwd frontend lint`. Untuk deployment Vercel, gunakan proyek terpisah untuk `frontend/` dan `backend/` dengan akses ke source workspace bersama. Konfigurasi proyek menetapkan region `sin1`; backend default export `src/index.ts` memakai Node.js 22.x dan Fluid compute dengan `maxDuration: 300` detik. Verifikasi timeout fungsi yang benar-benar ter-deploy melalui Preview (keep-alive SSE tidak memperpanjang duration limit). Menurut [batas Vercel Functions](https://vercel.com/docs/functions/configuring-functions/duration), dengan Fluid compute Hobby mendukung maksimum 300 detik dan Pro 800 detik (batas lebih tinggi bergantung fitur/plan). [Panduan monorepo Vercel](https://vercel.com/docs/monorepos/monorepo-faq).
+Pemeriksaan monorepo dapat dijalankan dengan `bun run typecheck:be`, `bun run typecheck:fe`, dan `bun run --cwd frontend lint`. Konfigurasi Vercel di root menjalankan frontend dan backend dalam satu deployment, dengan `/api/*` diarahkan ke backend. Untuk konfigurasi ini, biarkan `NEXT_PUBLIC_API_URL` kosong agar browser memakai origin yang sama. Jika backend terpisah, isi dengan alamat backend tanpa `/api`. Konfigurasi proyek menetapkan region `sin1`; backend default export `src/index.ts` memakai Node.js 22.x dan Fluid compute dengan `maxDuration: 300` detik. Verifikasi timeout fungsi yang benar-benar ter-deploy melalui Preview (keep-alive SSE tidak memperpanjang duration limit). Menurut [batas Vercel Functions](https://vercel.com/docs/functions/configuring-functions/duration), dengan Fluid compute Hobby mendukung maksimum 300 detik dan Pro 800 detik (batas lebih tinggi bergantung fitur/plan). [Panduan monorepo Vercel](https://vercel.com/docs/monorepos/monorepo-faq).
 
 ## Membuat project dan mengundang anggota
 
 1. Buka `/register`, isi nama project, nama Anda, email, dan kata sandi. TRIASE membuat project dan membuka **Tim & Project** sebagai Tech Lead.
-2. Masukkan email Developer yang belum terdaftar. Klik **Buat link**, salin, lalu kirim secara pribadi ke alamat yang diundang. TRIASE tidak mengirim email otomatis. Siapa pun yang memegang link dan mengetahui alamat tujuan bisa memakainya.
+2. Masukkan email Developer yang belum terdaftar. Klik **Buat link**, salin, lalu kirim secara pribadi ke alamat yang diundang. Undangan ini dibagikan secara manual. Siapa pun yang memegang link dan mengetahui alamat tujuan bisa memakainya.
 3. Developer membuka link, memasukkan alamat email yang sama, dan membuat kata sandi. Link berlaku 48 jam untuk satu pendaftaran. **Buat ulang** membatalkan link sebelumnya. **Batalkan** mencabut undangan yang masih aktif.
 4. Buka **Layanan**, daftarkan layanan, lalu buat kunci webhook di **Tim & Project**. Simpan kunci di server aplikasi. Kirim laporan ke `POST /api/incidents/report` dengan header `x-webhook-key` dan slug yang sesuai. Rotasi mengganti kunci project. Kunci global lama hanya berlaku di project bawaan.
 5. Bagikan alamat dari **Lihat status publik**. Halaman ini dapat diakses tanpa login dan menampilkan nama project, informasi layanan, dan pembaruan yang dipublikasikan.
 
-Satu email hanya dapat terdaftar di satu project. Akun lama mempertahankan role dan project asal. Project baru memakai konfigurasi AI server dan bisa menerbitkan pembaruan status setelah persetujuan. GitHub, Agen Eksternal, email, serta Recovery Check sandbox tetap khusus project bawaan. Batasi akses pendaftaran sesuai anggaran AI selama belum ada kuota per project.
+Satu email hanya dapat terdaftar di satu project. Akun lama mempertahankan role dan project asal. Project baru memakai konfigurasi AI server dan bisa menerbitkan pembaruan status setelah persetujuan. GitHub, Agen Eksternal, email pelanggan, serta Recovery Check sandbox tetap khusus project bawaan. Pemulihan akun tersedia untuk semua project dengan konfigurasi email yang valid.
+
+### Hubungkan website atau aplikasi
+
+1. Masuk sebagai Tech Lead. Pilih **Tim & Project → Hubungkan aplikasi**. Tambahkan layanan atau pilih yang sudah ada. Nama, jalur dan deskripsi muncul di status publik. Gunakan jalur tanpa parameter rahasia.
+2. Buat kunci project dan salin ke penyimpanan rahasia server. Kunci yang sama berlaku untuk seluruh layanan dalam project. Ganti atau cabut jika bocor. Setelah rotasi, ganti di semua pengirim dan periksa ulang setiap layanan. Jika masih menggunakan kunci global lama, rotasi terpisah dari pengaturan backend.
+3. Jika aplikasi bisa mengirim webhook kustom, gunakan **Webhook bawaan**. Pilih pemicu error, POST, header `Content-Type: application/json`, header rahasia `x-webhook-key`, dan salin JSON uji. Jika belum ada pengirim, gunakan contoh **Node.js / Bun** atau **Python** di penanganan error server. Jangan menyimpan kunci dalam bundle web atau mengirim data pelanggan dan token. Untuk **Lereng Kopi**, reporter sudah tersedia. Pilih `checkout-api` dan simpan dua variabel server yang dicontohkan di dashboard.
+4. **Cek pengiriman → Uji webhook** menguji kunci dan slug dari dashboard. Perintah PowerShell atau cURL di server pengirim menguji jalur dari luar dashboard. Keduanya memakai `testOnly: true` dan tidak membuat insiden. Pilih **Periksa lagi** untuk membaca hasil terbaru dari kunci aktif.
+5. Untuk laporan sebenarnya, hapus `testOnly`, gunakan `serviceSlug` terdaftar, `title` 3–200 karakter dan `description` 5–4.000 karakter. Opsional `stackTrace` maksimal 12.000 karakter dan `affectedRequests` bilangan bulat nonnegatif. Saat HTTP 201, lihat `item.code` atau buka tautan insiden di dashboard. Jika ada mekanisme retry, gunakan satu `eventId` unik per kejadian (1–128 karakter huruf, angka, titik, garis bawah, tanda hubung atau titik dua). Pengiriman ulang berisi data sama mendapat HTTP 200 dan kode lama selama catatan audit masih ada. Konflik isi mendapat 409.
+
+**Perubahan kompatibilitas** — Pengirim lama dengan slug kosong atau tidak terdaftar kini menerima 422. Daftarkan semua slug sebelum deploy. Panggilan server ke server hanya memerlukan kunci webhook. Header Authorization tambahan diperlakukan sebagai sesi Tech Lead dari project yang sama. Laporan pelanggan melalui halaman status tetap memakai jalur terpisah.
+
+Default per project adalah 120 uji dan laporan baru per menit serta 50 investigasi AI otomatis per 24 jam berjalan. Sesuaikan `WEBHOOK_MAX_PER_MIN` dan `AI_INVESTIGATIONS_PER_DAY` di backend. Nilai 0 untuk kuota AI menghentikan investigasi otomatis. Investigasi yang sudah dimulai tetap dihitung jika provider gagal. Batas login dan permintaan pemulihan per IP memakai `RATE_LIMIT_MAX_PER_MIN` per proses. Gunakan pembatasan di gateway untuk batas lintas instance.
+
+### Pemantauan integrasi
+
+Tech Lead dapat membuka **Riwayat Aktivitas → Kegagalan integrasi** untuk melihat jumlah kegagalan webhook, email, dan AI selama 24 jam terakhir. Buka rincian untuk melihat delapan kejadian terbaru dan tautan insiden terkait. Panel diperbarui setiap menit saat tab aktif. Investigasi yang belum diperbarui selama 10 menit ditampilkan terpisah. Periksa detailnya sebelum mengambil tindakan. Tugas yang menunggu impor dari agen eksternal dikecualikan.
+
+Jika email pemulihan belum siap, cek pengaturan SMTP dan alamat frontend. Panel memeriksa kelengkapan konfigurasi. Pastikan pengiriman lewat kotak masuk uji. Untuk laporan tanpa kunci valid atau gagal sebelum project dikenali, cari `integration_failure` pada log backend. Cari `monitor_write_failed` bila ada gangguan penulisan audit. Pemantauan ini belum mengirim notifikasi otomatis ke luar aplikasi.
+
+### Pemulihan akun
+
+Untuk menguji email di laptop, jalankan Mailpit dengan kedua port terikat ke loopback.
+
+```powershell
+docker run -d --name triase-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.27
+```
+
+Jika container sudah dibuat, gunakan `docker start triase-mailpit`. Isi konfigurasi backend untuk pengembangan.
+
+```dotenv
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_SECURITY=none
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM_EMAIL=no-reply@triase.test
+```
+
+Jalankan ulang backend. Ajukan reset memakai email akun TRIASE yang terdaftar, lalu buka [kotak masuk Mailpit](http://localhost:8025). Mailpit menangkap pesan lokal tanpa meneruskannya ke alamat penerima.
+
+Untuk pengiriman sungguhan, isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, dan `SMTP_FROM_EMAIL` dari penyedia SMTP. Gunakan `starttls` untuk port 587 atau `tls` untuk port 465 sesuai penyedia. `none` hanya tersedia untuk loopback tanpa autentikasi di pengembangan. Di Vercel, isi konfigurasi SMTP pada backend dan atur origin pertama `FRONTEND_URL` ke alamat HTTPS frontend yang tepercaya. Batasi link pemulihan ke domain tersebut dan nonaktifkan pelacakan klik jika penyedia menawarkannya.
+- Pilih **Lupa kata sandi?** di `/login`. Tautan berlaku 15 menit dan hanya dapat digunakan sekali. Permintaan baru yang diterima setelah jeda 2 menit menggantikan tautan sebelumnya. Tanpa konfigurasi pengiriman, API mengembalikan 503. Respons permintaan umum tidak menjamin email diterima. Periksa kotak masuk Mailpit saat pengembangan atau log penyedia SMTP saat pengiriman sungguhan.
+- Untuk mengganti kata sandi saat sudah masuk, pilih **Tim & Project → Ubah kata sandi saya**. Kedua alur membatalkan seluruh sesi dan tautan pemulihan akun itu. Login kembali dengan kata sandi baru. Akun demo bawaan tidak dapat diubah.
 
 ### Pembaruan database lama
 
-Cadangkan database dan hentikan sementara penulisan saat pembaruan. Untuk database dengan tabel TRIASE versi sebelumnya, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIASE, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
+Cadangkan database dan hentikan sementara penulisan saat pembaruan. Hanya untuk database lama yang **belum memiliki tabel projects**, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIASE, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
+
+Untuk database yang sudah memiliki project, terapkan [recovery-migration.sql](backend/src/db/recovery-migration.sql) sebelum merilis backend ini. Skrip menambah tabel pemulihan dan indeks audit tanpa menghapus data. Uji di Preview dengan database terpisah, periksa konfigurasi email, lalu verifikasi dua role, penerimaan webhook dan login ulang. Jika rilis dibatalkan, tabel tambahan dapat tetap ada.
 
 Uji regresi dengan database lokal kosong khusus pengujian berakhiran `_test`. Arahkan `DATABASE_URL` dan `PROJECT_TEST_DATABASE_URL` ke database uji yang sama, nonaktifkan mode demo, lalu jalankan `bun run --cwd backend db:push` dan `bun backend/project.integration.mjs`. Pengujian menambahkan akun dan data sintetis ke database tersebut.
+
+Untuk tes integrasi tambahan, gunakan database lokal sekali pakai tanpa kredensial layanan eksternal. Jalankan server backend uji dengan `WEBHOOK_MAX_PER_MIN=3` dan `AI_INVESTIGATIONS_PER_DAY=0`. Di terminal tes, arahkan `DATABASE_URL` ke database uji dan `TRIASE_TEST_API_URL` ke server uji lokal (contohnya `http://localhost:4439`). Set `TRIASE_TEST_RECOVERY=true`, `TRIASE_TEST_LIMITS=true`, dan `TRIASE_TEST_MONITORING=true` lalu jalankan `bun --no-env-file test backend --timeout 30000`. Jangan gunakan database yang berisi akun asli.
 
 ## Menghubungkan toko
 

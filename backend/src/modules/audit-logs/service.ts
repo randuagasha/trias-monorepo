@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { auditLogs, incidents, users } from "../../db/schema";
 
@@ -23,7 +23,7 @@ export async function listAuditLogs(projectId: string, incidentId?: string) {
     .leftJoin(incidents, eq(auditLogs.incidentId, incidents.id));
 
   return baseQuery.where(and(
-    eq(auditLogs.projectId, projectId),
+    eq(auditLogs.projectId, projectId), ne(auditLogs.action, "INTEGRATION_FAILED"),
     incidentId ? eq(auditLogs.incidentId, incidentId) : undefined,
   )).orderBy(desc(auditLogs.createdAt));
 }

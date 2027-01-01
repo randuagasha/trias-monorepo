@@ -5,11 +5,10 @@ import { ScrollRevealMain } from "@/components/ui/scroll-reveal-main";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ForgotPassword, ResetPassword } from "./password-recovery";
 import {
   AlertCircle,
   ArrowRight,
-  AtSign,
   Check,
   Eye,
   EyeOff,
@@ -57,7 +56,7 @@ const NOTICE_BG: Record<StatusNotice["tone"], string> = {
 
 export function LoginView() {
   const router = useRouter();
-  const prefersReducedMotion = useReducedMotion();
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -70,9 +69,17 @@ export function LoginView() {
     password?: string;
   }>({});
 
-  const [forgotOpen, setForgotOpen] = useState(true);
-  const [resetEmail, setResetEmail] = useState("");
-  const [resetFeedback, setResetFeedback] = useState<StatusNotice | null>(null);
+  useEffect(() => {
+    const readToken = () => {
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      if (!fragment.has("reset")) return;
+      setResetToken(fragment.get("reset"));
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    };
+    readToken();
+    window.addEventListener("hashchange", readToken);
+    return () => window.removeEventListener("hashchange", readToken);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -205,23 +212,9 @@ export function LoginView() {
     }
   };
 
-  const handleResetSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = resetEmail.trim();
-
-    if (!trimmed || !EMAIL_PATTERN.test(trimmed)) {
-      setResetFeedback({
-        tone: "error",
-        message: "Masukkan alamat email yang valid.",
-      });
-      return;
-    }
-
-    setResetFeedback({
-      tone: "info",
-      message: "Fitur atur ulang kata sandi belum tersedia.",
-    });
-  };
+  if (resetToken !== null) {
+    return <ResetPassword token={resetToken} />;
+  }
 
   return (
     <div
@@ -588,6 +581,8 @@ export function LoginView() {
             )}
           </form>
 
+          <ForgotPassword />
+
           {demoMode && (
             <>
               <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
@@ -642,130 +637,6 @@ export function LoginView() {
                 </div>
               </div>
 
-              <div className="mt-7 flex flex-col items-stretch gap-[10px]">
-                <AnimatePresence initial={false}>
-                  {forgotOpen && (
-                    <motion.div
-                      id="forgot-password-panel"
-                      className="relative rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4 shadow-[4px_4px_0_var(--color-charcoal)]"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
-                      transition={{ duration: 0.16, ease: "easeOut" }}
-                    >
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--color-muted-on-light)]">
-                          PEMULIHAN AKUN
-                        </span>
-                      </div>
-                      <p className="mt-0 mb-3 font-sans text-[11px] font-medium leading-[1.5] text-[var(--color-charcoal)]">
-                        Fitur atur ulang kata sandi belum tersedia.
-                      </p>
-                      <form
-                        className="flex items-stretch gap-2 max-[520px]:flex-col"
-                        onSubmit={handleResetSubmit}
-                        noValidate
-                      >
-                        <div
-                          className={
-                            "flex min-w-0 flex-1 items-center rounded-none border " +
-                            "border-[var(--color-charcoal)] bg-[var(--color-paper)] " +
-                            "focus-within:bg-[var(--color-white)] focus-within:outline-2 " +
-                            "focus-within:outline-offset-1 " +
-                            "focus-within:outline-[var(--color-powder-blue)]"
-                          }
-                        >
-                          <span
-                            className="pointer-events-none grid h-[38px] flex-[0_0_36px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
-                            aria-hidden="true"
-                          >
-                            <AtSign size={14} strokeWidth={2} />
-                          </span>
-                          <input
-                            type="email"
-                            name="resetEmail"
-                            aria-label="Email pemulihan"
-                            placeholder="nama@contoh.com"
-                            className={
-                              "h-[38px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-[10px] " +
-                              "font-sans text-[12px] font-medium leading-none " +
-                              "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                              "placeholder:text-[10px] placeholder:font-normal placeholder:uppercase " +
-                              "placeholder:text-[var(--color-muted)]"
-                            }
-                            value={resetEmail}
-                            onChange={(event) => {
-                              setResetEmail(event.target.value);
-                              if (resetFeedback) setResetFeedback(null);
-                            }}
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          className={
-                            "group h-10 min-w-[82px] shrink-0 cursor-pointer rounded-none border " +
-                            "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[14px] " +
-                            "shadow-[2px_2px_0_var(--color-powder-blue)] " +
-                            "transition-[transform,box-shadow,background-color] duration-120 " +
-                            "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                            "hover:bg-[var(--color-powder-blue)] " +
-                            "hover:shadow-[3px_3px_0_var(--color-charcoal)] active:translate-x-px " +
-                            "active:translate-y-px active:shadow-[1px_1px_0_var(--color-charcoal)] " +
-                            "max-[520px]:w-full motion-reduce:transition-none"
-                          }
-                        >
-                          <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-paper)] group-hover:text-[var(--color-charcoal)]">
-                            Atur ulang
-                          </span>
-                        </button>
-                      </form>
-                      {resetFeedback && (
-                        <p
-                          className={`mt-[10px] mb-0 inline-flex items-center gap-[6px] rounded-none border border-[var(--color-charcoal)] px-[9px] py-[6px] font-mono text-[10px] font-semibold leading-[1.4] tracking-[0.04em] text-[var(--color-charcoal)] ${
-                            resetFeedback.tone === "error"
-                              ? "bg-[var(--color-dusty-rose)]"
-                              : "bg-[var(--color-sage)]"
-                          }`}
-                          role={resetFeedback.tone === "error" ? "alert" : "status"}
-                        >
-                          {resetFeedback.tone === "error" ? (
-                            <AlertCircle size={12} aria-hidden="true" />
-                          ) : (
-                            <Info size={12} aria-hidden="true" />
-                          )}
-                          <span>{resetFeedback.message}</span>
-                        </p>
-                      )}
-                      <div
-                        aria-hidden="true"
-                        className={
-                          "pointer-events-none absolute -bottom-[6px] left-6 h-[10px] w-[10px] " +
-                          "rotate-45 border-r border-b border-[var(--color-charcoal)] " +
-                          "bg-[var(--color-white)]"
-                        }
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <button
-                  type="button"
-                  className={
-                    "inline-flex cursor-pointer items-center gap-[6px] self-start " +
-                    "rounded-none border-0 border-b border-[var(--color-charcoal)] " +
-                    "bg-transparent px-0 py-1 text-[var(--color-charcoal)] " +
-                    "transition-[background-color] duration-120 ease-out " +
-                    "hover:bg-[var(--color-soft-gray)]"
-                  }
-                  aria-expanded={forgotOpen}
-                  aria-controls="forgot-password-panel"
-                  onClick={() => setForgotOpen((prev) => !prev)}
-                >
-                  <span className="font-mono text-[10px] font-semibold uppercase leading-[1.2] tracking-[0.09em] text-[var(--color-charcoal)]">
-                    Lupa kata sandi?
-                  </span>
-                </button>
-              </div>
             </>
           )}
         </div>

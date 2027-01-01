@@ -17,6 +17,7 @@ import {
   eventSeverity,
   type AuditEvent,
 } from "./audit-event";
+import { IntegrationMonitor } from "./integration-monitor";
 import { EventInspector } from "./event-inspector";
 
 type LoadResult = { key: string } & ({ events: AuditEvent[] } | { error: string });
@@ -26,7 +27,7 @@ const LINKED = "linked";
 const UNLINKED = "unlinked";
 
 function AuditLedgerContent() {
-  const { demoResetVersion } = useWorkspaceAuth();
+  const { user, demoResetVersion } = useWorkspaceAuth();
   const [association, setAssociation] = useState("");
   const [incidentOptions, setIncidentOptions] = useState<IncidentOption[]>([]);
   const [result, setResult] = useState<LoadResult>();
@@ -168,6 +169,7 @@ function AuditLedgerContent() {
           <RefreshCw size={15} aria-hidden="true" /> Muat ulang
         </button>
       </header>
+      {user.role === "TECH_LEAD" && <IntegrationMonitor key={user.projectId + ":" + demoResetVersion + ":" + revision} />}
       <dl className="ledger-overview" data-scroll-stagger aria-label="Ringkasan hasil yang dimuat">
         <div data-scroll-reveal="rise">
           <dt>Aktivitas dimuat</dt>

@@ -290,7 +290,7 @@ function IncidentsInboxContent() {
               </>
             ) : (
               <p>Insiden akan muncul setelah aplikasi mengirim laporan. {user.role === "TECH_LEAD" && (
-                <Link href="/team" className="font-semibold underline">Hubungkan aplikasi</Link>
+                <Link href="/team#webhook" className="font-semibold underline">Hubungkan aplikasi</Link>
               )}</p>
             )}
           </EmptyState>

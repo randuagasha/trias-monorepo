@@ -18,6 +18,7 @@ import type {
   ApprovalPrDraft,
   UserRole,
 } from "../../types/incident";
+import { recordFailure } from "../audit-logs/monitoring";
 import { createAuditLog } from "../audit-logs/service";
 
 export interface ApprovalActor {
@@ -372,6 +373,8 @@ export async function approveAndExecuteRequest(
       externalRefs.clientEmailId = sent.emailId;
       succeededCount += 1;
     } catch (err) {
+      await recordFailure({ channel: "email", reason: "client",
+        projectId: actor.projectId, incidentId: existingRow.incident.id });
       actionErrors.push({
         action: "send_client_email",
         error: err instanceof Error ? err.message : "Gagal mengirim email notifikasi klien.",

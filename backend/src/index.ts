@@ -36,7 +36,7 @@ const app = new Elysia({ prefix: "/api" })
         const origin = normalizeOrigin(request.headers.get("origin") ?? undefined);
         return origin !== null && allowedOrigins.has(origin);
       },
-      allowedHeaders: ["Authorization", "Content-Type", "x-demo-reset-secret"],
+      allowedHeaders: ["Authorization", "Content-Type", "x-demo-reset-secret", "x-webhook-key"],
       exposeHeaders: ["Retry-After"],
       credentials: false,
     }),

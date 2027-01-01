@@ -1,5 +1,20 @@
 import type { InvestigationSelection, ReasoningEffort } from "./model-options";
 
+type Reason = "configuration" | "timeout" | "provider" | "connection" | "output";
+export class AiRequestError extends Error {
+  constructor(readonly reason: Reason, readonly httpStatus?: number) {
+    super("AI request failed (" + reason + ")");
+  }
+}
+
+export function classifyAiError(error: unknown): AiRequestError {
+  if (error instanceof AiRequestError) return error;
+  if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) {
+    return new AiRequestError("timeout");
+  }
+  return new AiRequestError(error instanceof SyntaxError ? "output" : "connection");
+}
+
 const AI_REQUEST_TIMEOUT_MS = 45_000;
 const DEFAULT_MAX_JSON_RETRIES = 2;
 
@@ -60,9 +75,7 @@ function getAiClientConfig(selection?: InvestigationSelection): AiClientConfig {
   const fallbackModel = selection ? undefined : process.env.AI_FALLBACK_MODEL?.trim() || undefined;
 
   if (!baseUrl || !apiKey || !model) {
-    throw new Error(
-      "Konfigurasi LLM belum lengkap. Pastikan AI_BASE_URL, AI_API_KEY, dan AI_MODEL sudah diatur.",
-    );
+    throw new AiRequestError("configuration");
   }
 
   return { baseUrl, apiKey, model, fallbackModel };
@@ -108,17 +121,15 @@ async function callChatCompletion(
   });
 
   if (!response.ok) {
-    const errorBody = await response.text().catch(() => "");
-    throw new Error(
-      `Permintaan LLM (${model}) gagal dengan status HTTP ${response.status}: ${errorBody.slice(0, 240)}`,
-    );
+    await response.body?.cancel().catch(() => undefined);
+    throw new AiRequestError("provider", response.status);
   }
 
   const payload = (await response.json()) as OpenAiChatCompletionResponse;
   const content = payload.choices?.[0]?.message?.content;
 
   if (!content || typeof content !== "string") {
-    throw new Error(`Respons LLM (${model}) tidak menyertakan konten teks.`);
+    throw new AiRequestError("output");
   }
 
   const reportedModel = typeof payload.model === "string" ? payload.model.trim() : "";
@@ -134,18 +145,13 @@ async function requestCompletionWithFallback(
     return await callChatCompletion(config, config.model, messages, options);
   } catch (primaryError) {
     if (!config.fallbackModel || config.fallbackModel === config.model) {
-      throw primaryError;
+      throw classifyAiError(primaryError);
     }
 
     try {
       return await callChatCompletion(config, config.fallbackModel, messages, options);
     } catch (fallbackError) {
-      const primaryMsg = primaryError instanceof Error ? primaryError.message : String(primaryError);
-      const fallbackMsg =
-        fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-      throw new Error(
-        `Model utama dan fallback gagal. Utama (${config.model}): ${primaryMsg} | Fallback (${config.fallbackModel}): ${fallbackMsg}`,
-      );
+      throw classifyAiError(fallbackError);
     }
   }
 }
@@ -182,9 +188,8 @@ export async function requestStructuredJson<T>(options: {
     let parsed: unknown;
     try {
       parsed = JSON.parse(extractJsonText(content));
-    } catch (parseErr) {
-      const detail = parseErr instanceof Error ? parseErr.message : "Format JSON rusak.";
-      lastError = `Gagal mengurai JSON: ${detail}`;
+    } catch {
+      lastError = "Format JSON rusak.";
       messages.push({ role: "assistant", content });
       messages.push({
         role: "user",
@@ -210,7 +215,5 @@ export async function requestStructuredJson<T>(options: {
     });
   }
 
-  throw new Error(
-    `LLM gagal menghasilkan JSON sesuai skema setelah ${maxRetries + 1} percobaan: ${lastError}`,
-  );
+  throw new AiRequestError("output");
 }

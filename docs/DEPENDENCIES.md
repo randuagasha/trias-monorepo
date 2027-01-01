@@ -25,5 +25,5 @@
 | `drizzle-kit` | 0.31.11 | backend | Skema dan migrasi | MIT |
 | `dotenv` | 18.0.10 | backend | Memuat konfigurasi Drizzle CLI | BSD-2-Clause |
 | `@octokit/rest` | 22.0.1 | backend | Klien GitHub REST API untuk diff commit dan pembuatan issue | MIT |
-| `resend` | 6.49.0 | backend | Pengiriman email notifikasi insiden ke klien | MIT |
+| `nodemailer` | 11.4.1 | backend | Pengiriman email pemulihan akun, notifikasi klien, dan eskalasi melalui SMTP | MIT-0 |
 | `typescript` | 5.9.3 | frontend, backend | Type checking | Apache-2.0 |

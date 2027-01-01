@@ -298,6 +298,7 @@ function ServicesRegistryContent() {
           </p>
         </div>
         <div className="atlas-actions">
+          <Link href="/team#webhook" className="atlas-button">Hubungkan aplikasi</Link>
           <Link href="/topology" className="atlas-button">
             <Network size={15} aria-hidden="true" /> Buka peta layanan
           </Link>

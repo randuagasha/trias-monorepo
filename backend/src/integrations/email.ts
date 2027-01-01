@@ -1,13 +1,13 @@
 import { demoMode } from "../lib/mode";
-import { Resend } from "resend";
+import { createTransport } from "nodemailer";
 import type { EscalationSource, IncidentSeverity } from "../types/incident";
 
-const EMAIL_TIMEOUT_MS = 10_000;
-const DEFAULT_FROM_EMAIL = "TRIASE Alerts <onboarding@resend.dev>";
-
-export interface EmailConfig {
-  apiKey: string;
-  fromEmail: string;
+interface SmtpConfig {
+  host: string;
+  port: number;
+  security: "tls" | "starttls" | "none";
+  from: string;
+  auth?: { user: string; pass: string };
 }
 
 export interface SentEmailResult {
@@ -15,16 +15,29 @@ export interface SentEmailResult {
   recipient: string;
 }
 
-function getEmailConfig(): EmailConfig {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error(
-      "RESEND_API_KEY belum diatur. Konfigurasikan kredensial Resend untuk mengirim email klien.",
-    );
+function readSmtpConfig(): SmtpConfig | null {
+  const host = process.env.SMTP_HOST?.trim();
+  const from = process.env.SMTP_FROM_EMAIL?.trim();
+  const port = Number(process.env.SMTP_PORT?.trim() || "587");
+  if (!host || !from || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+
+  const security = process.env.SMTP_SECURITY?.trim() || (port === 465 ? "tls" : "starttls");
+  if (security !== "tls" && security !== "starttls" && security !== "none") return null;
+
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  if (Boolean(user) !== Boolean(pass)) return null;
+
+  if (security === "none") {
+    const loopback = ["localhost", "127.0.0.1", "::1"].includes(host);
+    if (!loopback || user || process.env.VERCEL === "1" || process.env.NODE_ENV === "production") return null;
   }
 
-  const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
-  return { apiKey, fromEmail };
+  return { host, port, security, from, auth: user && pass ? { user, pass } : undefined };
+}
+
+export function isEmailConfigured(): boolean {
+  return readSmtpConfig() !== null;
 }
 
 export function getDefaultClientEmail(): string {
@@ -35,54 +48,42 @@ export function getTechLeadAlertEmail(): string {
   return process.env.TECH_LEAD_ALERT_EMAIL?.trim() || (demoMode ? getDefaultClientEmail() : "");
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), timeoutMs);
-  });
-
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
-  }
-}
-
 export async function sendClientNotificationEmail(input: {
   to: string;
   subject: string;
   body: string;
 }): Promise<SentEmailResult> {
   const recipient = input.to.trim();
-  if (!recipient) {
-    throw new Error("Alamat email penerima klien tidak boleh kosong.");
-  }
+  if (!recipient) throw new Error("Alamat email penerima tidak boleh kosong.");
 
-  const config = getEmailConfig();
-  const resend = new Resend(config.apiKey);
+  const config = readSmtpConfig();
+  if (!config) throw new Error("Pengiriman SMTP belum dikonfigurasi.");
 
-  const response = await withTimeout(
-    resend.emails.send({
-      from: config.fromEmail,
-      to: [recipient],
+  const transporter = createTransport({
+    host: config.host,
+    port: config.port,
+    auth: config.auth,
+    secure: config.security === "tls",
+    requireTLS: config.security === "starttls",
+    ignoreTLS: config.security === "none",
+    tls: { minVersion: "TLSv1.2" },
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 10000,
+  });
+
+  try {
+    const result = await transporter.sendMail({
+      from: config.from,
+      to: recipient,
       subject: input.subject.trim(),
       text: input.body.trim(),
-    }),
-    EMAIL_TIMEOUT_MS,
-    `Pengiriman email via Resend melebihi batas waktu (${EMAIL_TIMEOUT_MS}ms).`,
-  );
-
-  if (response.error || !response.data?.id) {
-    const detail = response.error?.message ?? "Respons Resend tidak menyertakan ID email.";
-    throw new Error(`Gagal mengirim email notifikasi klien via Resend: ${detail}`);
+    });
+    if (result.accepted.length === 0) throw new Error("Penerima ditolak.");
+    return { emailId: result.messageId, recipient };
+  } catch {
+    throw new Error("Pengiriman email melalui SMTP gagal. Periksa koneksi dan konfigurasi pengirim.");
   }
-
-  return {
-    emailId: response.data.id,
-    recipient,
-  };
 }
 
 export async function sendEscalationAlertEmail(input: {

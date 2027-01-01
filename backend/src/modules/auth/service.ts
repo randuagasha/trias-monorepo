@@ -51,7 +51,7 @@ function isUniqueEmailViolation(error: unknown): boolean {
   return false;
 }
 
-function validatePasswordPolicy(password: string): string | null {
+export function validatePasswordPolicy(password: string): string | null {
   if (password.length < 8) {
     return "Kata sandi minimal harus 8 karakter.";
   }
@@ -118,7 +118,12 @@ export async function loginWithPassword(
     return null;
   }
 
-  return createSessionForUser(userRow);
+  // A reset must not leave a session issued with the previous password.
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(users).where(eq(users.id, userRow.id)).for("share");
+    if (!current || current.passwordHash !== userRow.passwordHash) return null;
+    return createSessionForUser(current, tx);
+  });
 }
 
 export async function registerWithPassword(input: {

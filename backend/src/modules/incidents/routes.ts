@@ -11,7 +11,9 @@ import {
 import { checkRateLimit } from "../../lib/rate-limit";
 import { isValidUuid } from "../../lib/validation";
 import { createAuditLog } from "../audit-logs/service";
-import { webhookProject, requireSession, requireTechLead } from "../auth/guard";
+import { recordFailure } from "../audit-logs/monitoring";
+import { identifyWebhook, receiveWebhook } from "./webhook";
+import { webhookCredential, requireSession, requireTechLead } from "../auth/guard";
 import {
   createReportedIncident,
   createSimulatedIncident,
@@ -49,7 +51,25 @@ const taskParams = t.Object({
   taskId: t.String({ format: "uuid" }),
 });
 
+async function trackInvalidReport(request: Request, malformed: boolean) {
+  if (!request.headers.has("x-webhook-key")) return;
+  const credential = webhookCredential(request);
+  const projectId = credential && malformed && !request.headers.has("authorization")
+    ? await identifyWebhook(credential).catch(() => undefined) : undefined;
+  await recordFailure({ channel: "webhook", reason: malformed ? "format" : "server",
+    httpStatus: malformed ? 422 : 500, projectId });
+}
+
 export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/incidents" })
+  .onError(async ({ request, code, status }) => {
+    if (!new URL(request.url).pathname.endsWith("/report")) return;
+    const invalid = code === "VALIDATION" || code === "PARSE";
+    await trackInvalidReport(request, invalid);
+    if (invalid) {
+      return status(422, { error: "Format laporan tidak valid. Periksa JSON, judul, deskripsi dan jumlah permintaan." });
+    }
+    return status(500, { error: "Laporan gagal diproses. Coba lagi nanti." });
+  })
   .get(
     "/",
     async ({ query, request, status }) => {
@@ -119,25 +139,41 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   )
   .post(
     "/report",
-    async ({ body, request, status }) => {
-      const webhookId = await webhookProject(request);
-      let projectId: string;
-      let actorId: string | null = null;
-      let actorRole = "WEBHOOK";
-
-      if (webhookId) {
-        projectId = webhookId;
-      } else {
-        const auth = await requireSession(request);
-        if (!auth.ok) {
-          return status(auth.statusCode, { error: auth.error });
+    async ({ body, request, status, set }) => {
+      set.headers["Cache-Control"] = "no-store";
+      if (body.title.trim().length < 3 || body.description.trim().length < 5) {
+        await trackInvalidReport(request, true);
+        return status(422, { error: "Isi judul minimal 3 karakter dan deskripsi minimal 5 karakter." });
+      }
+      if (request.headers.has("x-webhook-key") || body.testOnly || body.source === "WEBHOOK") {
+        const credential = webhookCredential(request);
+        if (!credential) {
+          await recordFailure({ channel: "webhook", reason: "key", httpStatus: 401 });
+          return status(401, { error: "Sertakan kunci di header x-webhook-key." });
         }
-        projectId = auth.user.projectId;
-        actorId = auth.user.id;
-        actorRole = auth.user.role;
+        let expectedProject: string | undefined;
+        if (request.headers.has("authorization")) {
+          const lead = await requireTechLead(request);
+          if (!lead.ok) return status(lead.statusCode, { error: lead.error });
+          expectedProject = lead.user.projectId;
+        }
+        const result = await receiveWebhook(credential, body, expectedProject);
+        if (!result.ok) {
+          const reasons = { 401: "key", 409: "conflict", 422: "slug", 429: "limit" } as const;
+          await recordFailure({ channel: "webhook", reason: reasons[result.status],
+            httpStatus: result.status, projectId: result.projectId ?? expectedProject });
+          if (result.status === 429) set.headers["Retry-After"] = "60";
+          return status(result.status, { error: result.error });
+        }
+        if (result.kind === "test") return { testOnly: true as const, serviceSlug: result.serviceSlug };
+        if (result.kind === "duplicate") return { duplicate: true as const, item: result.item };
+        return status(201, { item: result.item });
       }
 
-      const source = webhookId ? "WEBHOOK" : "CLIENT_REPORT";
+      const auth = await requireSession(request);
+      if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+      const { projectId, id: actorId, role: actorRole } = auth.user;
+      const source = "CLIENT_REPORT";
       const created = await createReportedIncident({
         projectId,
         source,
@@ -170,7 +206,9 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         title: t.String({ minLength: 3, maxLength: 200 }),
         description: t.String({ minLength: 5, maxLength: 4000 }),
         stackTrace: t.Optional(t.String({ maxLength: 12000 })),
-        affectedRequests: t.Optional(t.Number({ minimum: 0 })),
+        affectedRequests: t.Optional(t.Integer({ minimum: 0, maximum: 2147483647 })),
+        testOnly: t.Optional(t.Boolean()),
+        eventId: t.Optional(t.String({ pattern: "^[a-zA-Z0-9._:-]{1,128}$" })),
       }),
     },
   )
@@ -206,6 +244,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
     try {
       return investigationOptions(await loadInvestigationModels());
     } catch {
+      await recordFailure({ channel: "ai", reason: "configuration", projectId: auth.user.projectId, httpStatus: 503 });
       return status(503, { error: "Daftar model belum bisa dimuat. Coba lagi." });
     }
   })
@@ -239,7 +278,11 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       const models = mode === "automatic" && query.model
         ? await Promise.resolve(loadInvestigationModels()).catch(() => null)
         : [];
-      if (!models) return status(503, { error: "Daftar model belum bisa dimuat. Coba lagi." });
+      if (!models) {
+        await recordFailure({ channel: "ai", reason: "configuration", projectId: auth.user.projectId,
+          incidentId: existing.id, httpStatus: 503 });
+        return status(503, { error: "Daftar model belum bisa dimuat. Coba lagi." });
+      }
       const selection = resolveInvestigationSelection(mode, query.model, query.effort, models);
       if (!selection.ok) return status(400, { error: selection.error });
 
@@ -288,12 +331,10 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
               external: mode === "external",
               selection: selection.selection,
             });
-          } catch (err) {
-            const message =
-              err instanceof Error
-                ? err.message
-                : "Terjadi kesalahan tidak terduga saat investigasi.";
-            send({ type: "error", incidentId: existing.id, message });
+          } catch {
+            await recordFailure({ channel: "ai", reason: "unexpected",
+              projectId: auth.user.projectId, incidentId: existing.id });
+            send({ type: "error", incidentId: existing.id, message: "Investigasi terhenti. Periksa status insiden." });
           } finally {
             stopKeepAlive();
             if (!isClosed) {

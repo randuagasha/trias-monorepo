@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, Copy, Link2, Users, Webhook } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Link2, Users } from "lucide-react";
+import { PasswordForm } from "@/components/auth/password-recovery";
+import { ConnectionGuide } from "./connection-guide";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders, roleLabel } from "@/lib/auth";
@@ -46,7 +48,6 @@ function TeamContent() {
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState<{ id: string; email: string; url: string } | null>(null);
-  const [key, setKey] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -94,16 +95,6 @@ function TeamContent() {
     });
   }
 
-  function generateKey() {
-    if (team?.project.hasWebhook && !window.confirm("Kunci lama akan langsung berhenti berfungsi. Ganti kunci webhook?")) return;
-    return update(async () => {
-      const { data, error } = await api.api.team.webhook.post(undefined, { headers: getAuthHeaders() });
-      if (!data) throw new Error(extractApiError(error, "Kunci webhook gagal dibuat."));
-      setKey(data.key);
-    });
-  }
-
-  const reportUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "") + "/api/incidents/report";
   return (
     <div className="mx-auto max-w-6xl space-y-6 wrap-anywhere">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--color-rule)] pb-5">
@@ -117,8 +108,10 @@ function TeamContent() {
         {error} <button className="cursor-pointer underline" onClick={() => { setError(""); setRevision((n) => n + 1); }}>Muat ulang</button>
       </div>}
       {!team && !error && <p role="status">Memuat anggota tim…</p>}
+      {team && <ConnectionGuide lead={lead} managed={user.hasManagedIntegrations} hasWebhook={team.project.hasWebhook}
+        onChange={() => setRevision((n) => n + 1)} />}
       {team && <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        <div className="grid min-w-0 gap-6">
+        <div className="contents">
           {lead && <section className={panel + " border-t-4 border-t-[var(--color-primary)]!"}>
             <h2 className="text-xl font-semibold">Undang Developer</h2>
             <p className={"mt-2 " + muted}>Gunakan email yang belum terdaftar. Kirim sendiri ke penerima agar mereka bisa mengatur kata sandi. Link berlaku 48 jam dan hanya bisa dipakai sekali.</p>
@@ -149,7 +142,7 @@ function TeamContent() {
               ))}
             </div>}
           </section>}
-          <section className={panel}>
+          <section className={panel + (lead ? "" : " lg:col-span-2")}>
             <h2 className="flex items-center gap-2 text-xl font-semibold"><Users size={20} /> Anggota tim ({team.members.length})</h2>
             <ul className="mt-3 divide-y divide-[var(--color-rule)]">
               {team.members.map((member) => (
@@ -161,21 +154,11 @@ function TeamContent() {
             </ul>
           </section>
         </div>
-        <aside className={panel}>
-          <h2 className="flex items-center gap-2 text-xl font-semibold"><Webhook size={20} /> Hubungkan aplikasi</h2>
-          {lead ? <>
-            <p className={"mt-3 " + muted}>Tambahkan layanan, lalu gunakan slug layanan sebagai <code>serviceSlug</code> saat mengirim laporan dari server aplikasi.</p>
-            <Link href="/services" className={link}>Kelola layanan <ArrowUpRight size={16} /></Link>
-            <div className="my-4 rounded-md bg-[var(--color-paper)] p-3 font-mono text-sm">POST {reportUrl}</div>
-            <p className={muted}>Kirim kunci lewat header <code>x-webhook-key</code>. Simpan di server aplikasi. Kunci hanya tampil sekali.</p>
-            {key && <CopyField key={key} value={key} label="Kunci webhook" />}
-            <button onClick={generateKey} className={link + " mt-2 cursor-pointer"} disabled={busy}>
-              {team.project.hasWebhook ? "Ganti kunci webhook" : "Buat kunci webhook"}
-            </button>
-            {!user.hasManagedIntegrations && <p className={"mt-4 border-t border-[var(--color-rule)] pt-4 text-sm " + muted}>GitHub, email pelanggan, dan verifikasi pemulihan otomatis belum tersedia untuk project baru.</p>}
-          </> : <p className={"mt-2 " + muted}>Hubungi Tech Lead untuk menambahkan layanan atau meminta akses webhook.</p>}
-        </aside>
       </div>}
+      {!user.email.endsWith("@triase.demo") && <details className={panel}>
+        <summary className="cursor-pointer font-semibold">Ubah kata sandi saya</summary>
+        <div className="mt-4 max-w-lg"><PasswordForm /></div>
+      </details>}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import { LEGACY_PROJECT_ID } from "../lib/project";
 import { getExternalModel, type InvestigationSelection } from "./model-options";
 import { EXTERNAL_TOOL, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDatabase } from "../db";
-import { agentSteps, approvalRequests, auditLogs, incidents } from "../db/schema";
+import { agentSteps, approvalRequests, auditLogs, incidents, projects } from "../db/schema";
 import { sendEscalationAlertEmail } from "../integrations/email";
 import type { RepoFileSnapshot } from "../integrations/github";
 import { getRegressionTestPath, isApprovalPrDraft } from "../lib/pr-draft";
@@ -19,7 +19,8 @@ import {
   type IncidentStatus,
   type UserRole,
 } from "../types/incident";
-import { requestStructuredJson, type JsonValidationResult } from "./ai-client";
+import { recordFailure, failureMessage } from "../modules/audit-logs/monitoring";
+import { AiRequestError, classifyAiError, requestStructuredJson, type JsonValidationResult } from "./ai-client";
 import { buildInvestigationPrompt, buildPrDraftPrompt } from "./prompts";
 import {
   fetchGithubDiffTool,
@@ -356,6 +357,18 @@ export async function runIncidentInvestigation(options: {
 
   // Kunci atomik OPEN/REJECTED -> INVESTIGATING sebelum menghapus agent_steps lama agar klik ganda tidak memicu 2 investigasi paralel.
   const locked = await db.transaction(async (tx) => {
+    if (!options.external) {
+      const projectId = options.actor.projectId;
+      await tx.select({ id: projects.id }).from(projects).where(eq(projects.id, projectId)).for("update");
+      const configured = Number(process.env.AI_INVESTIGATIONS_PER_DAY);
+      const limit = Number.isSafeInteger(configured) && configured >= 0 && process.env.AI_INVESTIGATIONS_PER_DAY?.trim()
+        ? configured : 50;
+      const [usage] = await tx.select({ total: count() }).from(auditLogs).where(and(
+        eq(auditLogs.projectId, projectId), eq(auditLogs.action, "AI_INVESTIGATION_STARTED"),
+        gt(auditLogs.createdAt, sql`now() - interval '24 hours'`),
+      ));
+      if (usage.total >= limit) return "limited" as const;
+    }
     const now = new Date();
     const [updated] = await tx
       .update(incidents)
@@ -388,6 +401,12 @@ export async function runIncidentInvestigation(options: {
       return false;
     }
 
+    if (!options.external) {
+      await tx.insert(auditLogs).values({
+        projectId: options.actor.projectId, actorId: options.actor.id, actorRole: options.actor.role,
+        incidentId: incident.id, action: "AI_INVESTIGATION_STARTED", metadata: {},
+      });
+    }
     await tx.delete(agentSteps).where(eq(agentSteps.incidentId, incident.id));
     await tx
       .update(approvalRequests)
@@ -407,6 +426,12 @@ export async function runIncidentInvestigation(options: {
     return true;
   });
 
+  if (locked === "limited") {
+    await recordFailure({ channel: "ai", reason: "quota", projectId: incident.projectId, incidentId: incident.id });
+    emit({ type: "error", incidentId: incident.id,
+      message: "Kuota investigasi AI project untuk 24 jam terakhir sudah habis. Coba lagi nanti." });
+    return;
+  }
   if (!locked) {
     emit({
       type: "error",
@@ -517,10 +542,9 @@ export async function runIncidentInvestigation(options: {
           outputSummary: summary,
         });
         return { snapshot, error: null };
-      } catch (err) {
+      } catch {
         const durationMs = Date.now() - started;
-        const errorMessage =
-          err instanceof Error ? err.message : "Gagal membaca Service Impact Registry.";
+        const errorMessage = "Gagal membaca Service Impact Registry.";
 
         await persistAgentStep({
           incidentId: incident.id,
@@ -584,10 +608,9 @@ export async function runIncidentInvestigation(options: {
           outputSummary: summary,
         });
         return { matches, error: null };
-      } catch (err) {
+      } catch {
         const durationMs = Date.now() - started;
-        const errorMessage =
-          err instanceof Error ? err.message : "Gagal mencari basis pengetahuan runbook.";
+        const errorMessage = "Gagal mencari basis pengetahuan runbook.";
 
         await persistAgentStep({
           incidentId: incident.id,
@@ -658,10 +681,9 @@ export async function runIncidentInvestigation(options: {
           outputSummary: summary,
         });
         return { diff, targetFileSnapshot, error: null as string | null };
-      } catch (err) {
+      } catch {
         const durationMs = Date.now() - started;
-        const errorMessage =
-          err instanceof Error ? err.message : "Gagal mengambil diff commit GitHub.";
+        const errorMessage = "Gagal mengambil diff commit GitHub.";
 
         await persistAgentStep({
           incidentId: incident.id,
@@ -783,13 +805,15 @@ export async function runIncidentInvestigation(options: {
           maxRetries: 1,
         }).then(
           (result) => ({ draft: result.data, model: result.modelUsed, warning: null }),
-          (error: unknown) => ({
-            draft: null,
-            model: null,
-            warning: error instanceof Error && /timed?\s*out|timeout/i.test(error.message)
+          async (error: unknown) => {
+            const failure = classifyAiError(error);
+            await recordFailure({ channel: "ai", reason: "draft", httpStatus: failure.httpStatus,
+              projectId: incident.projectId, incidentId: incident.id });
+            const warning = failure.reason === "timeout"
               ? "Penyusunan Draft PR melewati batas waktu."
-              : "Penyusunan Draft PR gagal atau tidak memenuhi validasi.",
-          }),
+              : "Penyusunan Draft PR gagal atau tidak memenuhi validasi.";
+            return { draft: null, model: null, warning };
+          },
         )
       : Promise.resolve({ draft: null, model: null, warning: "Snapshot file sumber tidak tersedia." });
 
@@ -805,15 +829,11 @@ export async function runIncidentInvestigation(options: {
     });
   } catch (err) {
     const step5Duration = Date.now() - step5Start;
-    const errorMessage = err instanceof Error && err.message.startsWith("Failed query:")
-      ? "Gagal menyimpan hasil investigasi ke database."
-      : err instanceof Error ? err.message : "Gagal menyusun diagnosis insiden via LLM.";
-
-    if (err instanceof Error && err.message.startsWith("Failed query:")) {
-      const cause = err.cause;
-      const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
-      console.error("Investigation persistence failed.", { code });
-    }
+    const failure = err instanceof AiRequestError ? err : null;
+    const reason = failure?.reason ?? "persistence";
+    const errorMessage = failureMessage("ai", reason, failure?.httpStatus);
+    await recordFailure({ channel: "ai", reason, httpStatus: failure?.httpStatus,
+      projectId: incident.projectId, incidentId: incident.id });
 
     await persistAgentStep({
       incidentId: incident.id,
@@ -837,7 +857,7 @@ export async function runIncidentInvestigation(options: {
         status: "OPEN",
         updatedAt: new Date(),
       })
-      .where(eq(incidents.id, incident.id));
+      .where(and(eq(incidents.id, incident.id), eq(incidents.status, "INVESTIGATING")));
 
     emit({
       type: "step_failed",
@@ -1030,6 +1050,8 @@ async function completeInvestigation({
         alertEmailSent = true;
         alertEmailId = sent.emailId;
       } catch (emailErr) {
+        await recordFailure({ channel: "email", reason: "escalation",
+          projectId: incident.projectId, incidentId: incident.id });
         alertEmailSent = false;
         alertEmailError =
           emailErr instanceof Error ? emailErr.message : "Gagal mengirim email peringatan eskalasi.";

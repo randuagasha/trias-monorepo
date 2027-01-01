@@ -1,3 +1,4 @@
+import { recordFailure } from "../audit-logs/monitoring";
 import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
@@ -313,17 +314,25 @@ export async function createReportedIncident(input: CreateIncidentReportInput) {
     ? await db.select().from(services).where(and(eq(services.slug, normalizedSlug), eq(services.projectId, input.projectId))).limit(1)
     : [];
 
+  return insertReport(db, input, serviceRow);
+}
+
+type ReportDb = Pick<ReturnType<typeof getDatabase>["db"], "insert">;
+
+export async function insertReport(
+  db: ReportDb, input: CreateIncidentReportInput,
+  serviceRow: typeof services.$inferSelect | undefined,
+) {
+  const normalizedSlug = serviceRow?.slug;
   const prefix = normalizedSlug
     ? normalizedSlug.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "INC"
     : "INC";
-  const randomDigits = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
-  const code = await generateUniqueIncidentCode(`TR-${randomDigits}-${prefix}`);
-  const now = new Date();
-
-  const [created] = await db
-    .insert(incidents)
-    .values({
-      code,
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const digits = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
+    const suffix = attempt ? "-" + randomBytes(4).toString("hex").toUpperCase() : "";
+    const now = new Date();
+    const [created] = await db.insert(incidents).values({
+      code: `TR-${digits}-${prefix}${suffix}`,
       projectId: input.projectId,
       source: input.source,
       title: input.title.trim(),
@@ -335,10 +344,10 @@ export async function createReportedIncident(input: CreateIncidentReportInput) {
       affectedRequests: Math.max(0, Math.round(input.affectedRequests ?? 0)),
       createdAt: now,
       updatedAt: now,
-    })
-    .returning();
-
-  return attachSla(created, now);
+    }).onConflictDoNothing({ target: incidents.code }).returning();
+    if (created) return attachSla(created, now);
+  }
+  throw new Error("Gagal membuat kode insiden unik.");
 }
 
 export async function escalateIncident(input: EscalateIncidentInput) {
@@ -425,6 +434,8 @@ export async function escalateIncident(input: EscalateIncidentInput) {
       });
       alertEmail = { sent: true, emailId: sent.emailId };
     } catch (err) {
+      await recordFailure({ channel: "email", reason: "escalation",
+        projectId: input.actor.projectId, incidentId: updated.id });
       alertEmail = {
         sent: false,
         error: err instanceof Error ? err.message : "Gagal mengirim email peringatan eskalasi.",

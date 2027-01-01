@@ -10,6 +10,13 @@ const actions: Record<string, string> = {
   EXTERNAL_TASK_CANCELLED: "Tugas agen eksternal dibatalkan",
   EXTERNAL_RESULT_IMPORTED: "Hasil agen eksternal diimpor",
   INCIDENT_SIMULATED: "Insiden disimulasikan",
+  AI_INVESTIGATION_STARTED: "Investigasi AI dimulai",
+  PASSWORD_RESET: "Kata sandi dipulihkan",
+  PASSWORD_CHANGED: "Kata sandi diubah",
+  WEBHOOK_EXTERNAL_TESTED: "Uji webhook dari luar dashboard diterima",
+  WEBHOOK_TESTED: "Uji webhook dari dashboard berhasil",
+  WEBHOOK_KEY_ISSUED: "Kunci webhook dibuat",
+  WEBHOOK_KEY_REVOKED: "Kunci webhook dicabut",
   INCIDENT_REPORTED: "Insiden dilaporkan",
   INCIDENT_ESCALATED: "Insiden diteruskan ke Tech Lead",
   INCIDENT_RESOLVED: "Insiden selesai",
@@ -41,6 +48,7 @@ export function eventIcon(action: string) {
 }
 
 export function actorLabel(event: AuditEvent) {
+  if (event.actorRole === "WEBHOOK") return "Webhook";
   return event.actorName ?? event.actorEmail ?? event.actorId ?? "Pengguna tidak diketahui";
 }
 

@@ -1,6 +1,7 @@
 import { LEGACY_PROJECT_ID } from "../lib/project";
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -71,6 +72,13 @@ export const users = pgTable("users", {
   role: userRoleEnum("role").notNull(),
   passwordHash: text("password_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const passwordResets = pgTable("password_resets", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
 export const sessions = pgTable("sessions", {
@@ -195,4 +203,7 @@ export const auditLogs = pgTable("audit_logs", {
   action: text("action").notNull(),
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  index("audit_project_action_time").on(table.projectId, table.action, table.createdAt),
+  index("audit_project_actor_time").on(table.projectId, table.actorRole, table.createdAt),
+]);

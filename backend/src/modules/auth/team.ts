@@ -1,7 +1,8 @@
-import { and, asc, eq, gt, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 import { getDatabase } from "../../db";
-import { invitations, projects, users } from "../../db/schema";
+import { connectionStatus } from "../incidents/webhook";
+import { auditLogs, invitations, projects, users } from "../../db/schema";
 import { generateSessionToken, hashSessionToken } from "../../lib/crypto";
 import { checkRateLimit } from "../../lib/rate-limit";
 import { requireSession, requireTechLead } from "./guard";
@@ -15,7 +16,7 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     const { projectId, role } = auth.user;
     const { db } = getDatabase();
     const [project] = await db.select({
-      name: projects.name, hasWebhook: isNotNull(projects.webhookHash),
+      name: projects.name, hasWebhook: sql<boolean>`${projects.webhookHash} is not null`,
     }).from(projects).where(eq(projects.id, projectId));
     const members = await db.select({
       id: users.id, name: users.name, email: users.email, role: users.role,
@@ -65,11 +66,36 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     if (!removed) return status(404, { error: "Undangan sudah tidak berlaku." });
     return { ok: true };
   }, { params: t.Object({ id: t.String({ format: "uuid" }) }) })
-  .post("/webhook", async ({ request, status }) => {
+  .get("/webhook/:serviceId", async ({ params, request, status, set }) => {
+    const auth = await requireSession(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    set.headers["Cache-Control"] = "private, no-store";
+    const result = await connectionStatus(auth.user.projectId, params.serviceId);
+    if (!result) return status(404, { error: "Layanan tidak ditemukan." });
+    return result;
+  }, { params: t.Object({ serviceId: t.String({ format: "uuid" }) }) })
+  .delete("/webhook", async ({ request, status }) => {
+    const auth = await requireTechLead(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    await changeWebhookKey(auth.user, null);
+    return { revoked: true };
+  })
+  .post("/webhook", async ({ request, status, set }) => {
     const auth = await requireTechLead(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
     const key = generateSessionToken();
-    await getDatabase().db.update(projects).set({ webhookHash: hashSessionToken(key) })
-      .where(eq(projects.id, auth.user.projectId));
+    set.headers["Cache-Control"] = "private, no-store";
+    await changeWebhookKey(auth.user, hashSessionToken(key));
     return { key };
   });
+
+async function changeWebhookKey(actor: { id: string; projectId: string; role: string }, webhookHash: string | null) {
+  await getDatabase().db.transaction(async (tx) => {
+    await tx.update(projects).set({ webhookHash }).where(eq(projects.id, actor.projectId));
+    await tx.insert(auditLogs).values({
+      projectId: actor.projectId, actorId: actor.id, actorRole: actor.role,
+      metadata: {},
+      action: webhookHash ? "WEBHOOK_KEY_ISSUED" : "WEBHOOK_KEY_REVOKED",
+    });
+  });
+}

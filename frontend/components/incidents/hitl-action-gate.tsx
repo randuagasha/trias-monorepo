@@ -847,7 +847,7 @@ function HitlWorkspaceInner({
                     )}
                     {effectiveExternalRefs.clientEmailId && (
                       <li className="flex items-center justify-between gap-2">
-                        <span className="font-bold">ID email Resend</span>
+                        <span className="font-bold">ID email</span>
                         <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
                           {effectiveExternalRefs.clientEmailId}
                         </code>

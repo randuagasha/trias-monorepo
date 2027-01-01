@@ -90,6 +90,8 @@ export function extractApiError(error: unknown, fallback: string): string {
 
   const record = error as { value?: unknown; message?: unknown };
   if (record.value && typeof record.value === "object") {
+    // Eden represents HTML responses as an async stream and coerces it into Error.message.
+    if (Symbol.asyncIterator in record.value) return fallback;
     const valueRecord = record.value as { error?: unknown; message?: unknown };
     if (typeof valueRecord.error === "string" && valueRecord.error.trim()) {
       return systemMessage(valueRecord.error);
@@ -98,11 +100,11 @@ export function extractApiError(error: unknown, fallback: string): string {
       return systemMessage(valueRecord.message);
     }
   } else if (typeof record.value === "string" && record.value.trim()) {
-    return systemMessage(record.value);
+    return record.value.trimStart().startsWith("<") ? fallback : systemMessage(record.value);
   }
 
   if (typeof record.message === "string" && record.message.trim()) {
-    return systemMessage(record.message);
+    return record.message.trimStart().startsWith("<") ? fallback : systemMessage(record.message);
   }
 
   return fallback;
