@@ -43,11 +43,11 @@ export function Navbar() {
           </a>
         ))}
         <Link className="nav-mobile-cta" href="/login">
-          Masuk <span>↗</span>
+          Masuk <span aria-hidden="true">↗</span>
         </Link>
       </nav>
       <Link className="nav-cta" href="/login">
-        Masuk <span>↗</span>
+        Masuk <span aria-hidden="true">↗</span>
       </Link>
       <button
         className="menu-toggle"

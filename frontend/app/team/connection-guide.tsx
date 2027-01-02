@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Eye, EyeOff, RefreshCw, Webhook } from "lucide-react";
+import { type ComponentProps, useEffect, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, RefreshCw, Webhook } from "lucide-react";
 import { api, API_BASE_URL } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formats, integrationSamples, type Format } from "./integration-samples";
@@ -15,6 +15,15 @@ const textButton = "inline-flex min-h-10 cursor-pointer items-center gap-2 font-
 const input = "mt-1 block min-h-11 w-full min-w-0 rounded-md border bg-white px-3 font-normal";
 const hint = "text-[var(--color-muted-on-light)]";
 const steps = ["Pilih layanan", "Siapkan kunci", "Pasang webhook", "Cek pengiriman"];
+
+function GuideSelect(props: ComponentProps<"select">) {
+  return (
+    <span className="relative mt-1 block min-w-0">
+      <select {...props} className="block min-h-11 w-full min-w-0 appearance-none truncate rounded-md border bg-white pr-10 pl-3 font-normal forced-colors:appearance-auto" />
+      <ChevronDown aria-hidden="true" size={18} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 forced-colors:hidden" />
+    </span>
+  );
+}
 
 function CopyBlock({ label, value, secret = false }: { label: string; value: string; secret?: boolean }) {
   const [message, setMessage] = useState("");
@@ -48,9 +57,9 @@ function SetupInstructions({ slug }: { slug: string }) {
   const sample = integrationSamples(API_BASE_URL, slug);
   return <>
     <label className="block font-semibold">Apa yang dipakai aplikasi Anda?
-      <select className={input} value={format} onChange={(e) => setFormat(e.target.value as Format)}>
-        {formats.map((item) => <option key={item}>{item}</option>)}
-      </select>
+      <GuideSelect value={format} onChange={(e) => setFormat(e.target.value as Format)}>
+        {formats.map((item) => <option key={item} value={item}>{item === "Lereng Kopi" ? "Lereng Kopi (contoh)" : item}</option>)}
+      </GuideSelect>
     </label>
     {format === "Webhook bawaan" ? <>
       <p>Di pengaturan aplikasi, pilih pemicu saat terjadi error. Gunakan metode <strong>POST</strong> ke alamat ini.</p>
@@ -88,9 +97,9 @@ function Delivery({ status, slug, refresh, busy }: {
     </div>
     <p>Uji dari server aplikasi dengan dua variabel yang sudah diatur. Pengujian hanya tercatat di log audit. Laporan tanpa <code>testOnly</code> akan muncul di daftar insiden.</p>
     <label className="block font-semibold">Terminal
-      <select className={input} value={shell} onChange={(e) => setShell(e.target.value)}>
+      <GuideSelect value={shell} onChange={(e) => setShell(e.target.value)}>
         <option>PowerShell</option><option>Bash / zsh</option>
-      </select>
+      </GuideSelect>
     </label>
     <CopyBlock key={shell} label="Perintah uji" value={shell === "PowerShell" ? samples.powershell : samples.command}/>
     <details>
@@ -136,7 +145,15 @@ function AddService({ onCreated, disabled }: { onCreated: (service: Service) => 
       <label className="min-w-0 font-semibold">Nama layanan<input className={input} required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Checkout API"/></label>
       <label className="min-w-0 font-semibold">Slug layanan<input className={input} required minLength={2} maxLength={64} pattern="[a-z0-9][a-z0-9\-]*" title="Gunakan huruf kecil, angka, atau tanda hubung" value={slug} onChange={(e) => setCustomSlug(e.target.value.toLowerCase())} placeholder="checkout-api"/></label>
       <label className="min-w-0 font-semibold">Jalur layanan<input name="path" className={input} maxLength={160} placeholder="/api/checkout" pattern="/[^?# ]*" title="Awali dengan / tanpa parameter"/></label>
-      <label className="min-w-0 font-semibold">Prioritas<select name="priority" className={input} defaultValue="P2"><option value="P0">P0 · Kritis</option><option value="P1">P1 · Tinggi</option><option value="P2">P2 · Sedang</option><option value="P3">P3 · Rendah</option></select></label>
+      <label className="min-w-0 font-semibold">
+        Prioritas
+        <GuideSelect name="priority" defaultValue="P2">
+          <option value="P0">P0 · Kritis</option>
+          <option value="P1">P1 · Tinggi</option>
+          <option value="P2">P2 · Sedang</option>
+          <option value="P3">P3 · Rendah</option>
+        </GuideSelect>
+      </label>
     </div>
     {error && <p role="alert">{error}</p>}
     <button className={primary} disabled={disabled || saving || name.trim().length < 2}>Simpan layanan <ArrowRight size={17}/></button>
@@ -288,9 +305,9 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         {items && current === 0 && <>
           {selected && <>
             <label className="block font-semibold">Layanan yang akan mengirim laporan
-              <select className={input} value={selected.id} onChange={e => select(e.target.value)}>
+              <GuideSelect value={selected.id} onChange={e => select(e.target.value)}>
                 {items.map(item => <option key={item.id} value={item.id}>{item.name} · {item.slug}</option>)}
-              </select>
+              </GuideSelect>
             </label>
             <div className="flex flex-wrap gap-4">
               <button className={primary} onClick={() => setStep(lead ? 1 : 2)}>Lanjut <ArrowRight size={16}/></button>

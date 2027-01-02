@@ -144,8 +144,14 @@
   opacity: 1;
 }
 
-.account-page main form .border:focus-within {
-  outline-color: var(--color-primary);
+.account-page main form .border:has(> input:focus) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.account-page main form .border > input:focus-visible,
+.account-page main form .border:has(> input):has(> button:focus) {
+  outline: none;
 }
 
 .workspace-shell {

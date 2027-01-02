@@ -14,9 +14,6 @@ import {
 
 export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
   .onError(({ code, error, request, status }) => {
-    if (code === "VALIDATION" || code === "PARSE") {
-      return status(422, { error: "Periksa kembali format email dan panjang kata sandi." });
-    }
     if (code !== "UNKNOWN" && code !== "INTERNAL_SERVER_ERROR") return;
     if (new URL(request.url).pathname.endsWith("/forgot-password")) {
       void recordFailure({ channel: "email", reason: "recovery", httpStatus: 500 });

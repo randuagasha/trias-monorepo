@@ -64,10 +64,10 @@ const INPUT_SHELL_MATCH =
 
 const STRENGTH_BAR_BG: Record<0 | 25 | 50 | 75 | 100, string> = {
   0: "bg-transparent",
-  25: "bg-[var(--color-dusty-rose)]",
-  50: "bg-[var(--color-powder-blue)]",
-  75: "bg-[var(--color-powder-blue)]",
-  100: "bg-[var(--color-sage)]",
+  25: "bg-[var(--color-error-text)]",
+  50: "bg-[var(--color-warning-text)]",
+  75: "bg-[var(--color-info-text)]",
+  100: "bg-[var(--color-primary)]",
 };
 
 const NOTICE_BG: Record<StatusNotice["tone"], string> = {

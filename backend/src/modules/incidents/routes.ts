@@ -8,7 +8,7 @@ import {
   type InvestigationSseEvent,
 } from "../../agent/orchestrator";
 import { enforceRateLimit } from "../../lib/rate-limit";
-import { isValidUuid } from "../../lib/validation";
+import { isValidUuid, validationHint } from "../../lib/validation";
 import { createAuditLog } from "../audit-logs/service";
 import { recordFailure } from "../audit-logs/monitoring";
 import { identifyWebhook, receiveWebhook } from "./webhook";
@@ -69,12 +69,16 @@ async function trackInvalidReport(request: Request, malformed: boolean) {
 }
 
 export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/incidents" })
-  .onError(async ({ request, code, status }) => {
-    if (!new URL(request.url).pathname.endsWith("/report")) return;
+  .onError(async ({ request, code, error, status }) => {
+    const path = new URL(request.url).pathname.replace(/\/$/, "");
+    if (!path.endsWith("/report")) return;
     const invalid = code === "VALIDATION" || code === "PARSE";
     await trackInvalidReport(request, invalid);
     if (invalid) {
-      return status(422, { error: "Format laporan tidak valid. Periksa JSON, judul, deskripsi dan jumlah permintaan." });
+      const message = code === "VALIDATION"
+        ? validationHint(path, error.valueError?.path)
+        : "Format JSON laporan tidak valid. Periksa tanda kutip dan koma.";
+      return status(422, { error: message });
     }
     return status(500, { error: "Laporan gagal diproses. Coba lagi nanti." });
   })

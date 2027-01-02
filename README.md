@@ -32,7 +32,7 @@ Kedua workspace memakai satu lockfile Bun. Kontrak API, lifecycle insiden, dan a
 ## Prasyarat
 
 - Git, Bun 1.4.5, dan Node.js yang kompatibel (backend Vercel dikunci ke 22.x).
-- PostgreSQL khusus pengembangan atau demo. Backend memakai koneksi tanpa TLS untuk host loopback dan mewajibkan TLS untuk host remote. Isi CA Aiven untuk mengaktifkan verifikasi sertifikat.
+- PostgreSQL khusus pengembangan atau demo. Backend memakai koneksi tanpa TLS untuk host loopback dan mewajibkan TLS untuk host remote. Isi CA penyedia database untuk mengaktifkan verifikasi sertifikat.
 - Untuk demo integrasi, siapkan penyedia API yang kompatibel dengan OpenAI, fine-grained PAT khusus repo sandbox dengan Contents dan Pull requests Read and write serta Issues Read and write, serta konfigurasi SMTP dan alamat pengirim yang telah dikonfigurasi.
 
 ## Variabel lingkungan
@@ -71,7 +71,7 @@ WEBHOOK_API_KEY=replace-with-shared-webhook-key
 WEBHOOK_MAX_PER_MIN=120
 AI_INVESTIGATIONS_PER_DAY=50
 DEMO_RESET_SECRET=
-RATE_LIMIT_MAX_PER_MIN=10
+RATE_LIMIT_MAX_PER_MIN=15
 ```
 
 **`frontend/.env.local`**
@@ -94,7 +94,7 @@ Sandbox memakai `TRIASE_API_URL` (base URL backend tanpa suffix /api) dan menamb
 
 Untuk produksi, set `SANDBOX_BASE_URL` ke URL HTTPS sandbox yang dapat dijangkau backend; `FRONTEND_URL` dapat berupa beberapa origin yang dipisahkan koma, misalnya `https://triase.example.test, https://preview.example.test`.
 
-Untuk PostgreSQL remote, unduh CA proyek Aiven lalu isi `DATABASE_CA_CERT` dengan PEM (newline asli atau escaped) atau base64 PEM. Driver runtime mengaktifkan verifikasi sertifikat. Fallback `ssl: "require"` tanpa CA hanya mengenkripsi koneksi tanpa memverifikasi identitas server. `DATABASE_CA_CERT` adalah konfigurasi runtime backend. Drizzle CLI membaca `DATABASE_URL` secara terpisah; gunakan koneksi CLI dengan TLS (minimal `sslmode=require`) dan verifikasi CA untuk migrasi production sesuai konfigurasi driver CLI.
+Untuk PostgreSQL remote, gunakan CA dari penyedia database lalu isi `DATABASE_CA_CERT` dengan PEM (newline asli atau escaped) atau base64 PEM. Driver runtime mengaktifkan verifikasi sertifikat. Fallback `ssl: "require"` tanpa CA hanya mengenkripsi koneksi tanpa memverifikasi identitas server. `DATABASE_CA_CERT` adalah konfigurasi runtime backend. Drizzle CLI membaca `DATABASE_URL` secara terpisah; gunakan koneksi CLI dengan TLS (minimal `sslmode=require`) dan verifikasi CA untuk migrasi production sesuai konfigurasi driver CLI.
 
 ## Menjalankan secara lokal
 
@@ -138,7 +138,7 @@ Satu email hanya dapat terdaftar di satu project. Akun lama mempertahankan role 
 
 **Perubahan kompatibilitas** — Pengirim lama dengan slug kosong atau tidak terdaftar kini menerima 422. Daftarkan semua slug sebelum deploy. Panggilan server ke server hanya memerlukan kunci webhook. Header Authorization tambahan diperlakukan sebagai sesi Tech Lead dari project yang sama. Laporan pelanggan melalui halaman status tetap memakai jalur terpisah.
 
-Default per project adalah 120 uji dan laporan baru per menit serta 50 investigasi AI otomatis per 24 jam berjalan. Sesuaikan `WEBHOOK_MAX_PER_MIN` dan `AI_INVESTIGATIONS_PER_DAY` di backend. Nilai 0 untuk kuota AI menghentikan investigasi otomatis. Investigasi yang sudah dimulai tetap dihitung jika provider gagal. Batas login dan permintaan pemulihan per IP memakai `RATE_LIMIT_MAX_PER_MIN` per proses. Gunakan pembatasan di gateway untuk batas lintas instance.
+Default per project adalah 120 uji dan laporan baru per menit serta 50 investigasi AI otomatis per 24 jam berjalan. Sesuaikan `WEBHOOK_MAX_PER_MIN` dan `AI_INVESTIGATIONS_PER_DAY` di backend. Nilai 0 untuk kuota AI menghentikan investigasi otomatis. Investigasi yang sudah dimulai tetap dihitung jika provider gagal. Login dan pemulihan kata sandi masing-masing dibatasi hingga 15 permintaan per menit secara default (`RATE_LIMIT_MAX_PER_MIN`). Semua instance memakai penghitung PostgreSQL yang sama. Di Vercel, penghitung dipisahkan berdasarkan IP dari `x-vercel-forwarded-for`. Di luar Vercel, semua pengguna berbagi batas per operasi.
 
 ### Pemantauan integrasi
 
@@ -176,6 +176,8 @@ Untuk pengiriman sungguhan, isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP
 Cadangkan database dan hentikan sementara penulisan saat pembaruan. Hanya untuk database lama yang **belum memiliki tabel projects**, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIASE, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
 
 Untuk database yang sudah memiliki project, terapkan [recovery-migration.sql](backend/src/db/recovery-migration.sql) sebelum merilis backend ini. Skrip menambah tabel pemulihan dan indeks audit tanpa menghapus data. Uji di Preview dengan database terpisah, periksa konfigurasi email, lalu verifikasi dua role, penerimaan webhook dan login ulang. Jika rilis dibatalkan, tabel tambahan dapat tetap ada.
+
+Sebelum rilis perbaikan QA, jalankan [qa-migration.sql](backend/src/db/qa-migration.sql) setelah migrasi di atas. Skrip menambahkan `services.archived_at`, tabel `rate_limit_hits`, dan dua indeks. Tanpa tabel ini, operasi yang membutuhkan pembatasan permintaan akan mengembalikan 503.
 
 Uji regresi dengan database lokal kosong khusus pengujian berakhiran `_test`. Arahkan `DATABASE_URL` dan `PROJECT_TEST_DATABASE_URL` ke database uji yang sama, nonaktifkan mode demo, lalu jalankan `bun run --cwd backend db:push` dan `bun backend/project.integration.mjs`. Pengujian menambahkan akun dan data sintetis ke database tersebut.
 

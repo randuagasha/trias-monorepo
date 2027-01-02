@@ -52,7 +52,7 @@ export function IncidentFilters({
       </label>
 
       <label>
-        <span className="case-label">Status</span>
+        <span className="case-label">Status insiden</span>
         <select
           value={statusFilter}
           data-filtered={Boolean(statusFilter)}

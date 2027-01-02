@@ -1,3 +1,4 @@
+import { localizeDraft } from "./draft-copy";
 import { LEGACY_PROJECT_ID } from "../lib/project";
 import { getExternalModel, type InvestigationSelection } from "./model-options";
 import { EXTERNAL_TOOL, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
@@ -1033,10 +1034,10 @@ async function completeInvestigation({
           sendClientEmail: !taskId && incident.projectId === LEGACY_PROJECT_ID,
           createDraftPr: Boolean(prResult.draft),
         },
-        githubIssueTitle: llmResult.data.githubIssueTitle,
-        githubIssueBody: llmResult.data.githubIssueBody,
-        statusPageDraft: llmResult.data.statusPageDraft,
-        clientEmailDraft: llmResult.data.clientEmailDraft,
+        githubIssueTitle: localizeDraft(llmResult.data.githubIssueTitle),
+        githubIssueBody: localizeDraft(llmResult.data.githubIssueBody),
+        statusPageDraft: localizeDraft(llmResult.data.statusPageDraft),
+        clientEmailDraft: localizeDraft(llmResult.data.clientEmailDraft),
         prDraft: prResult.draft,
         updatedAt: now,
       })

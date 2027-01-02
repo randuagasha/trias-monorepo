@@ -1,3 +1,4 @@
+import { validationHint } from "./lib/validation";
 import { LEGACY_PROJECT_ID } from "./lib/project";
 import { teamRoutes } from "./modules/auth/team";
 import { demoMode } from "./lib/mode";
@@ -52,6 +53,15 @@ const app = new Elysia({ prefix: "/api" })
       credentials: false,
     }),
   )
+  .onError(({ code, error, request, status }) => {
+    if (code !== "PARSE" && code !== "VALIDATION") return;
+    const path = new URL(request.url).pathname.replace(/\/$/, "");
+    if (path.endsWith("/incidents/report")) return;
+    if (code === "PARSE") return status(422, { error: "Format JSON tidak valid. Periksa tanda kutip dan koma." });
+    if (error.type !== "response") {
+      return status(422, { error: validationHint(path, error.valueError?.path) });
+    }
+  })
   .get("/health", async ({ status }) => {
     try {
       await getDatabase().db.execute(sql`select 1`);
