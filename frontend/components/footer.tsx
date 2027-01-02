@@ -1,12 +1,14 @@
 import { demoMode } from "@/lib/mode";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { ArrowUpRight } from "lucide-react";
 
 export function Footer() {
   return (
     <footer className="site-footer">
       <Link className="footer-wordmark" href="/" aria-label="Beranda TRIASE">
-        TRIASE<span>®</span>
+        <BrandMark size={24} className="footer-brand-mark" />
+        <span className="footer-brand-name">TRIASE<sup>®</sup></span>
       </Link>
       <p>Tim Anda memegang kendali atas setiap tindakan.</p>
       <nav aria-label="Navigasi bawah">

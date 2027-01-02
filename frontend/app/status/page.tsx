@@ -8,6 +8,7 @@ import { StatusTimeline } from "@/components/status/status-timeline";
 import { HEALTH_STYLE } from "@/components/status/health-style";
 import type { PublicStatusData } from "@/components/status/types";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { useEffect, useState } from "react";
 import { Activity, ArrowRight, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api-client";
@@ -97,12 +98,7 @@ export default function PublicStatusPage() {
             href="/"
             className="inline-flex items-center gap-2.5 text-[var(--color-charcoal)] no-underline"
           >
-            <span
-              className="grid h-7 w-7 place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-sm font-extrabold"
-              aria-hidden="true"
-            >
-              T
-            </span>
+            <BrandMark />
             <span className="font-sans text-sm font-extrabold uppercase tracking-[0.14em]">
               TRIASE
               <span className="ml-1 font-mono text-[13px] font-semibold text-[var(--color-muted-on-light)]">

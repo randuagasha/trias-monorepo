@@ -1,5 +1,6 @@
 import { demoMode } from "@/lib/mode";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { MoveUpRight } from "lucide-react";
 
 export function FinalCtaSection() {
@@ -29,9 +30,7 @@ export function FinalCtaSection() {
           <MoveUpRight size={19} />
         </Link>
       </div>
-      <div className="final-wordmark" aria-hidden="true">
-        TRIASE<span>®</span>
-      </div>
+      <BrandMark size={256} className="final-brand-mark" />
       {demoMode && <span className="final-cta-coord">
         13°45&apos;N / 100°31&apos;E <i>·</i> TR-0814-CHK <i>·</i> SIAP MEMANTAU
       </span>}

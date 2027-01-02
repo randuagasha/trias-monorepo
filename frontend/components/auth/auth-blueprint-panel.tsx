@@ -1,3 +1,5 @@
+import { BrandMark } from "@/components/brand-mark";
+
 interface AuthBlueprintPanelProps {
   variant: "login" | "register";
 }
@@ -87,7 +89,6 @@ const TRACE_NODES = [
 export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
   const isLogin = variant === "login";
 
-  const watermarkTop = isLogin ? "TRIASE" : "AKSES";
   const watermarkBottom = isLogin ? "AKSES·01" : "AKUN·02";
   const hubTitle = isLogin ? "AKSES TIM" : "AKUN BARU";
 
@@ -112,18 +113,21 @@ export function AuthBlueprintPanel({ variant }: AuthBlueprintPanelProps) {
       <div className="absolute inset-x-0 top-1/2 h-px bg-[rgba(52,58,54,0.18)]" />
       <div className="absolute inset-y-0 left-1/2 w-px bg-[rgba(52,58,54,0.18)]" />
 
-      {/* Typography watermark */}
-      <div
-        className={
-          "absolute top-[38px] -left-[18px] z-0 whitespace-nowrap font-sans " +
-          "text-[clamp(96px,11vw,172px)] font-black leading-[0.82] " +
-          "tracking-[-0.07em] text-transparent " +
-          "[-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:top-[10px] " +
-          "max-[960px]:-left-2 max-[960px]:text-[72px]"
-        }
-      >
-        {watermarkTop}
-      </div>
+      {isLogin ? (
+        <BrandMark size={160} className="absolute top-8 left-6 opacity-20 max-[960px]:top-4 max-[960px]:left-4 max-[960px]:size-10" />
+      ) : (
+        <div
+          className={
+            "absolute top-[38px] -left-[18px] z-0 whitespace-nowrap font-sans " +
+            "text-[clamp(96px,11vw,172px)] font-black leading-[0.82] " +
+            "tracking-[-0.07em] text-transparent " +
+            "[-webkit-text-stroke:1px_rgba(52,58,54,0.2)] max-[960px]:top-[10px] " +
+            "max-[960px]:-left-2 max-[960px]:text-[72px]"
+          }
+        >
+          AKSES
+        </div>
+      )}
 
       <div
         className={

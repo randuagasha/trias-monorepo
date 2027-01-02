@@ -128,21 +128,6 @@ html:has(> body > .landing-page) {
   letter-spacing: .11em;
 }
 
-:where(.landing-page) .wordmark-symbol {
-  width: 23px;
-  height: 23px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--orange);
-  color: var(--orange);
-  font: 700 var(--landing-body) var(--mono);
-  transform: rotate(-45deg);
-}
-
-:where(.landing-page) .wordmark-symbol::first-letter {
-  transform: rotate(45deg);
-}
-
 :where(.landing-page) .wordmark-period {
   margin-left: 2px;
   color: var(--orange);
@@ -2350,27 +2335,15 @@ html:has(> body > .landing-page) {
   color: var(--orange);
 }
 
-:where(.landing-page) .final-wordmark {
+:where(.landing-page) .final-brand-mark {
   position: absolute;
-  right: 7vw;
+  right: 8vw;
   top: 55%;
   transform: translateY(-50%);
-  white-space: nowrap;
-  color: rgba(16,17,15,.09);
-  font-size: min(13vw, 220px);
-  line-height: .78;
-  font-weight: 700;
-  letter-spacing: -.08em;
+  width: clamp(140px, 21vw, 256px);
+  height: auto;
+  opacity: .24;
   pointer-events: none;
-  font-family: var(--display);
-}
-
-:where(.landing-page) .final-wordmark span {
-  position: relative;
-  top: -7em;
-  margin-left: .4em;
-  font: 700 .06em var(--mono);
-  letter-spacing: 0;
 }
 
 :where(.landing-page) .final-cta-coord {
@@ -2399,13 +2372,21 @@ html:has(> body > .landing-page) {
 }
 
 :where(.landing-page) .footer-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ivory);
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -.04em;
 }
 
-:where(.landing-page) .footer-wordmark span {
+:where(.landing-page) .footer-brand-mark {
+  background: var(--color-sage);
+  border-radius: 4px;
+}
+
+:where(.landing-page) .footer-brand-name sup {
   margin-left: 3px;
   color: var(--orange);
   font: var(--landing-label) var(--mono);
@@ -2527,9 +2508,9 @@ html:has(> body > .landing-page) {
     font-size: var(--landing-small);
   }
 
-  :where(.landing-page) .wordmark-symbol {
-    width: 21px;
-    height: 21px;
+  :where(.landing-page) .wordmark-mark {
+    width: 24px;
+    height: 24px;
   }
 
   :where(.landing-page) .nav-cta {
@@ -2867,12 +2848,12 @@ html:has(> body > .landing-page) {
     padding: 54px 24px 35px;
   }
 
-  :where(.landing-page) .final-wordmark {
+  :where(.landing-page) .final-brand-mark {
     position: static;
     transform: none;
+    width: 96px;
     margin-top: 28px;
-    text-align: right;
-    font-size: 25vw;
+    margin-inline-start: auto;
   }
 
   :where(.landing-page) .final-cta > .eyebrow {
@@ -3442,7 +3423,6 @@ html:has(> body > .landing-page) {
   color: var(--color-ivory);
 }
 
-:where(.landing-page) .site-header.is-scrolled .wordmark-symbol,
 :where(.landing-page) .site-header.is-scrolled .wordmark-period,
 :where(.landing-page) .site-header.is-scrolled .nav-cta span {
   color: var(--color-acid);
@@ -4239,15 +4219,11 @@ html:has(> body > .landing-page) {
   color: var(--color-acid);
 }
 
-:where(.landing-page) .final-wordmark {
-  color: rgba(32,33,29,.12);
-}
-
 :where(.landing-page) .site-footer {
   background: var(--color-ink);
 }
 
-:where(.landing-page) .site-footer .footer-wordmark span,
+:where(.landing-page) .site-footer .footer-brand-name sup,
 :where(.landing-page) .site-footer nav svg,
 :where(.landing-page) .site-footer nav a:hover {
   color: var(--color-acid);
@@ -5043,7 +5019,7 @@ html:has(> body > .landing-page) {
 }
 
 /* Keep technical accents readable against their local surfaces. */
-:where(.landing-page) :is(.site-header:not(.is-scrolled), .site-header.is-scrolled) :is(.wordmark-symbol, .wordmark-period, .nav-cta span) {
+:where(.landing-page) :is(.site-header:not(.is-scrolled), .site-header.is-scrolled) :is(.wordmark-period, .nav-cta span) {
   color: var(--info-ink);
   border-color: currentColor;
 }

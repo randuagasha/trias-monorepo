@@ -3,6 +3,7 @@
 import { demoMode } from "@/lib/mode";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import {
   Activity, AlertTriangle, BookOpen, ChevronDown, ClipboardCheck, FileClock, Layers,
   LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, RotateCcw, Server, Users, X,
@@ -162,7 +163,7 @@ export function WorkspaceNavigation({
       <div className="workspace-rail-head">
         <div className="workspace-rail-brand-row">
           <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden" onClick={closeDrawer}>
-            <span className="workspace-rail-mark" aria-hidden="true">T</span>
+            <BrandMark size={34} />
             <span className="workspace-rail-wordmark workspace-rail-label">TRIASE <small>OPS</small></span>
             <span className="workspace-rail-tooltip" aria-hidden="true">TRIASE OPS</span>
           </Link>
@@ -300,7 +301,7 @@ export function WorkspaceNavigation({
       <div className="workspace-frame-content">
         <header className="workspace-mobile-bar">
           <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden">
-            <span className="workspace-rail-mark" aria-hidden="true">T</span>
+            <BrandMark size={34} />
             <span className="workspace-rail-wordmark">TRIASE <small>OPS</small></span>
           </Link>
           <button

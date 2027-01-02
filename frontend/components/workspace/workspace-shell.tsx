@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import { demoMode } from "@/lib/mode";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -62,9 +63,7 @@ function WorkspaceLoadingScreen() {
     >
       <div className="flex w-full max-w-sm flex-col gap-3 rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-6">
         <div className="flex items-center gap-3">
-          <span className="grid h-7 w-7 place-items-center rounded-none border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-sm font-extrabold">
-            T
-          </span>
+          <BrandMark />
           <span className="font-mono text-sm font-bold uppercase tracking-[0.14em]">
             TRIASE // SESI
           </span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { ChevronRight } from "lucide-react";
 
 interface AuthTopBarProps {
@@ -20,12 +21,7 @@ export function AuthTopBar({ actionLabel, actionHref }: AuthTopBarProps) {
         href="/"
         aria-label="Beranda TRIASE"
       >
-        <span
-          className="grid h-6 w-6 place-items-center border border-[var(--color-charcoal)] bg-[var(--color-sage)] font-mono text-[13px] font-extrabold leading-none text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] transition-[transform,box-shadow] duration-[140ms] ease-out group-hover:-translate-x-px group-hover:-translate-y-px group-hover:shadow-[3px_3px_0_var(--color-charcoal)] motion-reduce:transition-none"
-          aria-hidden="true"
-        >
-          T
-        </span>
+        <BrandMark />
         <span className="font-sans text-[13px] font-extrabold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
           TRIASE
           <span className="ml-[2px] align-super font-mono text-[9px] font-semibold leading-none text-[var(--color-muted-on-light)]">

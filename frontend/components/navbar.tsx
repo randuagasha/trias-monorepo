@@ -2,6 +2,7 @@
 
 import { demoMode } from "@/lib/mode";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -29,9 +30,7 @@ export function Navbar() {
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
       <Link className="wordmark" href="/" aria-label="Beranda TRIASE">
-        <span className="wordmark-symbol" aria-hidden="true">
-          T
-        </span>
+        <BrandMark className="wordmark-mark" />
         <span>
           TRIASE<span className="wordmark-period">®</span>
         </span>
