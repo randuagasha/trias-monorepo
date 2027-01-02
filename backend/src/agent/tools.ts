@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { suggestPublicationHealth } from "../modules/services/service";
 import { findDraftFrame } from "../lib/pr-draft";
 import { getDatabase } from "../db";
 import { runbooks, services, statusUpdates } from "../db/schema";
@@ -11,7 +12,7 @@ import {
   type CommitDiffResult,
   type CreatedGithubIssue,
 } from "../integrations/github";
-import type { IncidentMatchedRunbook, IncidentSeverity, ServiceHealthStatus, StatusUpdateState } from "../types/incident";
+import type { IncidentMatchedRunbook, IncidentSeverity, PublicationHealth, ServiceHealthStatus, StatusUpdateState } from "../types/incident";
 
 export type AgentToolAccess = "read" | "write";
 
@@ -41,13 +42,30 @@ export interface ServiceRegistrySnapshot {
 
 export type MatchedRunbook = IncidentMatchedRunbook;
 
-const KNOWN_SERVICE_PATTERNS: Array<{ slug: string; pattern: RegExp }> = [
-  { slug: "checkout-api", pattern: /checkout|\/api\/checkout|order/i },
-  { slug: "payments-worker", pattern: /payment|worker|concurrency|settlement/i },
-  { slug: "db-primary", pattern: /postgres|pool\.acquire|too many clients|pg:\/\/|db-primary|database/i },
-  { slug: "notification-service", pattern: /notification|notify|smtp|relay|email|mailer/i },
-  { slug: "edge-gateway", pattern: /gateway|ingress|edge|tls|502|504/i },
-];
+type ServiceHint = Pick<ServiceRegistryItem, "id" | "slug" | "name" | "endpointPath">;
+
+function detectService(text: string, registry: ServiceHint[], serviceId?: string | null) {
+  if (serviceId) {
+    const assigned = registry.find((service) => service.id === serviceId);
+    return assigned ? [assigned.slug] : [];
+  }
+  const words = new Set(text.toLowerCase().match(/[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*/gu) ?? []);
+  const paths = new Set(text.match(/\/[\w./-]+/g)?.map((path) => path.replace(/[./]+$/, "")) ?? []);
+  const normalized = " " + text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
+  const matches = [
+    (service: ServiceHint) => words.has(service.slug.toLowerCase()),
+    (service: ServiceHint) => service.endpointPath !== "/" && paths.has(service.endpointPath.replace(/\/+$/, "")),
+    (service: ServiceHint) => {
+      const name = service.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      return name.length >= 3 && normalized.includes(" " + name + " ");
+    },
+  ];
+  for (const matchesSignal of matches) {
+    const candidates = registry.filter(matchesSignal);
+    if (candidates.length) return candidates.length === 1 ? [candidates[0].slug] : [];
+  }
+  return [];
+}
 
 const DIAGNOSTIC_KEYWORDS = [
   "pool",
@@ -70,6 +88,8 @@ export function parseStackTraceTool(input: {
   stackTrace?: string | null;
   title: string;
   description: string;
+  registry?: ServiceHint[];
+  serviceId?: string | null;
 }): ParsedStackTrace {
   const combined = [input.title, input.description, input.stackTrace ?? ""].join("\n");
   const lines = (input.stackTrace ?? "")
@@ -83,9 +103,7 @@ export function parseStackTraceTool(input: {
   const errorMessage = errorMatch?.[2]?.trim() ?? firstLine.slice(0, 200);
 
   const frame = findDraftFrame(input.stackTrace);
-  const serviceHints = KNOWN_SERVICE_PATTERNS.filter(({ pattern }) => pattern.test(combined)).map(
-    ({ slug }) => slug,
-  );
+  const serviceHints = detectService(combined, input.registry ?? [], input.serviceId);
 
   const lowerCombined = combined.toLowerCase();
   const keywords = DIAGNOSTIC_KEYWORDS.filter((kw) => lowerCombined.includes(kw));
@@ -100,45 +118,19 @@ export function parseStackTraceTool(input: {
   };
 }
 
-export async function queryServiceRegistryTool(input: {
-  projectId: string;
+export function queryServiceRegistryTool(input: {
+  registry: ServiceRegistryItem[];
   serviceId?: string | null;
   serviceHints: string[];
-}): Promise<ServiceRegistrySnapshot> {
-  const { db } = getDatabase();
-  const allServices = await db
-    .select({
-      id: services.id,
-      slug: services.slug,
-      name: services.name,
-      endpointPath: services.endpointPath,
-      criticality: services.criticality,
-      healthStatus: services.healthStatus,
-      description: services.description,
-    })
-    .from(services)
-    .where(eq(services.projectId, input.projectId))
-    .orderBy(asc(services.criticality), asc(services.name));
-
-  let matchedService: ServiceRegistryItem | null = null;
-
-  if (input.serviceId) {
-    matchedService = allServices.find((svc) => svc.id === input.serviceId) ?? null;
-  }
-
-  if (!matchedService && input.serviceHints.length > 0) {
-    for (const hint of input.serviceHints) {
-      const found = allServices.find((svc) => svc.slug === hint);
-      if (found) {
-        matchedService = found;
-        break;
-      }
-    }
-  }
-
+}): ServiceRegistrySnapshot {
+  const matchedService = input.registry.find((service) =>
+    input.serviceId ? service.id === input.serviceId : service.slug === input.serviceHints[0],
+  );
+  if (!matchedService) return { matchedService: null, services: input.registry };
+  const { id, slug, name, endpointPath, criticality, healthStatus, description } = matchedService;
   return {
-    matchedService,
-    services: allServices,
+    matchedService: { id, slug, name, endpointPath, criticality, healthStatus, description },
+    services: input.registry,
   };
 }
 
@@ -221,13 +213,21 @@ export async function publishStatusUpdateTool(input: {
   title: string;
   message: string;
   state?: StatusUpdateState;
-}): Promise<{ statusUpdateId: string; serviceHealthUpdated: ServiceHealthStatus | null }> {
+  targetHealth?: PublicationHealth;
+}) {
   const { db } = getDatabase();
-  const targetHealth: ServiceHealthStatus = input.severity === "P0" ? "OUTAGE" : "DEGRADED";
+  return db.transaction(async (tx) => {
+    let serviceHealthUpdated: PublicationHealth | null = null;
+    if (input.serviceId) {
+      const scope = and(eq(services.id, input.serviceId), eq(services.projectId, input.projectId));
+      const [service] = await tx.select({ health: services.healthStatus, archivedAt: services.archivedAt })
+        .from(services).where(scope).for("update");
+      if (!service || service.archivedAt) throw new Error("Layanan tidak aktif.");
+      serviceHealthUpdated = input.targetHealth ?? suggestPublicationHealth(input.severity, service.health);
+      await tx.update(services).set({ healthStatus: serviceHealthUpdated, updatedAt: new Date() }).where(scope);
+    }
 
-  const [createdUpdate] = await db
-    .insert(statusUpdates)
-    .values({
+    const [update] = await tx.insert(statusUpdates).values({
       projectId: input.projectId,
       incidentId: input.incidentId,
       serviceId: input.serviceId,
@@ -236,23 +236,9 @@ export async function publishStatusUpdateTool(input: {
       state: input.state ?? "IDENTIFIED",
       isPublic: true,
       publishedAt: new Date(),
-    })
-    .returning({ id: statusUpdates.id });
-
-  if (input.serviceId) {
-    await db
-      .update(services)
-      .set({
-        healthStatus: targetHealth,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(services.id, input.serviceId), eq(services.projectId, input.projectId)));
-  }
-
-  return {
-    statusUpdateId: createdUpdate.id,
-    serviceHealthUpdated: input.serviceId ? targetHealth : null,
-  };
+    }).returning({ id: statusUpdates.id });
+    return { statusUpdateId: update.id, serviceHealthUpdated };
+  });
 }
 
 export async function sendClientEmailTool(input: {

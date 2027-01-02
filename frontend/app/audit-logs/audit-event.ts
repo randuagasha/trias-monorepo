@@ -30,6 +30,8 @@ const actions: Record<string, string> = {
   APPROVAL_EXECUTED: "Tindakan yang disetujui sudah dijalankan",
   APPROVAL_REJECTED: "Persetujuan ditolak",
   SERVICE_CREATED: "Layanan ditambahkan",
+  SERVICE_ARCHIVED: "Layanan diarsipkan",
+  SERVICE_RESTORED: "Layanan dipulihkan",
   SERVICE_UPDATED: "Layanan diperbarui",
   PUBLIC_CLIENT_REPORT_SUBMITTED: "Laporan publik diterima",
 };

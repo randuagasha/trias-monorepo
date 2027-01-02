@@ -3,11 +3,12 @@ import { getExternalModel, type InvestigationSelection } from "./model-options";
 import { EXTERNAL_TOOL, loadExternalTask, currentSnapshot, validateExternalResult } from "./external-task";
 import { and, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDatabase } from "../db";
-import { agentSteps, approvalRequests, auditLogs, incidents, projects } from "../db/schema";
+import { agentSteps, approvalRequests, auditLogs, incidents, projects, services } from "../db/schema";
 import { sendEscalationAlertEmail } from "../integrations/email";
 import type { RepoFileSnapshot } from "../integrations/github";
 import { getRegressionTestPath, isApprovalPrDraft } from "../lib/pr-draft";
 import { computeIncidentSla } from "../lib/sla";
+import { listServices } from "../modules/services/service";
 import { createAuditLog } from "../modules/audit-logs/service";
 import {
   INCIDENT_SEVERITIES,
@@ -321,6 +322,15 @@ async function persistAgentStep(input: {
   });
 }
 
+type ServiceReader = Pick<ReturnType<typeof getDatabase>["db"], "select">;
+
+async function lockActiveService(tx: ServiceReader, projectId: string, id: string) {
+  const [service] = await tx.select({ archivedAt: services.archivedAt }).from(services)
+    .where(and(eq(services.id, id), eq(services.projectId, projectId))).for("share");
+  if (!service || service.archivedAt) return null;
+  return id;
+}
+
 export async function runIncidentInvestigation(options: {
   incidentId: string;
   actor: InvestigationActor;
@@ -368,6 +378,9 @@ export async function runIncidentInvestigation(options: {
         gt(auditLogs.createdAt, sql`now() - interval '24 hours'`),
       ));
       if (usage.total >= limit) return "limited" as const;
+    }
+    if (incident.serviceId && !await lockActiveService(tx, incident.projectId, incident.serviceId)) {
+      return "archived" as const;
     }
     const now = new Date();
     const [updated] = await tx
@@ -426,6 +439,10 @@ export async function runIncidentInvestigation(options: {
     return true;
   });
 
+  if (locked === "archived") {
+    emit({ type: "error", incidentId: incident.id, message: "Pulihkan layanan sebelum mengulang investigasi." });
+    return;
+  }
   if (locked === "limited") {
     await recordFailure({ channel: "ai", reason: "quota", projectId: incident.projectId, incidentId: incident.id });
     emit({ type: "error", incidentId: incident.id,
@@ -449,7 +466,10 @@ export async function runIncidentInvestigation(options: {
     message: "Mengurai stack trace dan sinyal awal insiden...",
   });
   const step1Start = Date.now();
+  const registry = await listServices(incident.projectId).catch(() => null);
   const parsedTrace = parseStackTraceTool({
+    registry: registry ?? [],
+    serviceId: incident.serviceId,
     stackTrace: incident.stackTrace,
     title: incident.title,
     description: incident.description,
@@ -511,8 +531,9 @@ export async function runIncidentInvestigation(options: {
     }> => {
       const started = Date.now();
       try {
-        const snapshot = await queryServiceRegistryTool({
-          projectId: incident.projectId,
+        if (!registry) throw new Error("Registri layanan tidak tersedia.");
+        const snapshot = queryServiceRegistryTool({
+          registry,
           serviceId: incident.serviceId,
           serviceHints: parsedTrace.serviceHints,
         });
@@ -723,10 +744,13 @@ export async function runIncidentInvestigation(options: {
   if (options.external) {
     try {
       const taskId = await db.transaction(async (tx) => {
+        const matchedId = serviceRegistry.matchedService?.id;
+        const inferred = !incident.serviceId && matchedId
+          ? await lockActiveService(tx, incident.projectId, matchedId) : null;
         await tx.update(incidents).set({
           githubEvidence: githubStepOutcome.diff,
           matchedRunbooks,
-          serviceId: incident.serviceId ?? serviceRegistry.matchedService?.id ?? null,
+          serviceId: incident.serviceId ?? inferred,
           updatedAt: new Date(),
         }).where(eq(incidents.id, incident.id));
         const [step] = await tx.insert(agentSteps).values({
@@ -936,10 +960,11 @@ async function completeInvestigation({
   const reasoningNote = requestedEffort ? `, reasoning diminta ${requestedEffort}` : "";
   const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed}${reasoningNote})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
 
-  const resolvedServiceId = incident.serviceId ?? serviceId ?? null;
   const resolvedCommitSha = diff?.shortSha ?? incident.commitSha ?? null;
 
   const approvalRequestId = await db.transaction(async (tx) => {
+    const inferred = !incident.serviceId && serviceId
+      ? await lockActiveService(tx, incident.projectId, serviceId) : null;
     const step: typeof agentSteps.$inferInsert = {
       incidentId: incident.id,
       stepOrder: 5,
@@ -978,7 +1003,7 @@ async function completeInvestigation({
     const [updated] = await tx
       .update(incidents)
       .set({
-        serviceId: resolvedServiceId,
+        serviceId: incident.serviceId ?? inferred,
         status: "WAITING_APPROVAL",
         severity: finalSeverity,
         commitSha: resolvedCommitSha,

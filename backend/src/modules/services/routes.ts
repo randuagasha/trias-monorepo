@@ -2,7 +2,7 @@ import { Elysia, t } from "elysia";
 import { isValidUuid } from "../../lib/validation";
 import { createAuditLog } from "../audit-logs/service";
 import { requireSession, requireTechLead } from "../auth/guard";
-import { createService, findServiceBySlug, listServices, updateService } from "./service";
+import { createService, findServiceBySlug, listServices, setServiceArchive, updateService } from "./service";
 
 const criticalitySchema = t.Union([
   t.Literal("P0"),
@@ -27,6 +27,19 @@ export const servicesRoutes = new Elysia({ name: "services", prefix: "/services"
     const items = await listServices(auth.user.projectId);
     return { items };
   })
+  .get("/archived", async ({ request, status }) => {
+    const auth = await requireTechLead(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    return { items: await listServices(auth.user.projectId, true) };
+  })
+  .patch("/:id/archive", async ({ params, request, body, status }) => {
+    const auth = await requireTechLead(request);
+    if (!auth.ok) return status(auth.statusCode, { error: auth.error });
+    if (!isValidUuid(params.id)) return status(400, { error: "ID layanan tidak valid." });
+    const result = await setServiceArchive(auth.user, params.id, body.archived);
+    if (!result.ok) return status(result.status, { error: result.error });
+    return { item: result.item };
+  }, { body: t.Object({ archived: t.Boolean() }) })
   .post(
     "/",
     async ({ body, request, status }) => {
@@ -39,7 +52,9 @@ export const servicesRoutes = new Elysia({ name: "services", prefix: "/services"
       const existing = await findServiceBySlug(auth.user.projectId, normalizedSlug);
       if (existing) {
         return status(409, {
-          error: `Layanan dengan slug "${normalizedSlug}" sudah terdaftar.`,
+          error: existing.archivedAt
+            ? "Slug ini ada di arsip. Pulihkan layanan untuk menggunakannya lagi."
+            : `Layanan dengan slug "${normalizedSlug}" sudah terdaftar.`,
         });
       }
 

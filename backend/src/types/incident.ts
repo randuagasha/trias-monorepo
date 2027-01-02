@@ -80,7 +80,10 @@ export interface PricingCheck {
   checkedAt: string;
 }
 
+export type PublicationHealth = Exclude<ServiceHealthStatus, "OPERATIONAL">;
+
 export interface ApprovalExternalRefs {
+  publishedHealth?: PublicationHealth;
   pricingCheck?: PricingCheck;
   githubIssueUrl?: string;
   githubIssueNumber?: number;

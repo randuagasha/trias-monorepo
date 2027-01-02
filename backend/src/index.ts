@@ -24,12 +24,23 @@ function normalizeOrigin(origin: string | undefined): string | null {
 }
 
 const allowedOrigins = new Set(
-  ["http://localhost:3000", ...(process.env.FRONTEND_URL ?? "").split(",")]
+  (process.env.FRONTEND_URL ?? "").split(",")
     .map(normalizeOrigin)
     .filter((origin): origin is string => origin !== null),
 );
 
+if (process.env.VERCEL_ENV !== "production") allowedOrigins.add("http://localhost:3000");
+
 const app = new Elysia({ prefix: "/api" })
+  .onRequest(({ request, set }) => {
+    set.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+    set.headers["X-Frame-Options"] = "DENY";
+    set.headers["X-Content-Type-Options"] = "nosniff";
+    set.headers["Referrer-Policy"] = "no-referrer";
+    const path = new URL(request.url).pathname;
+    const isPublic = request.method === "GET" && /^\/api\/(health|status)\/?$/.test(path);
+    if (!isPublic) set.headers["Cache-Control"] = "private, no-store";
+  })
   .use(
     cors({
       origin: (request) => {

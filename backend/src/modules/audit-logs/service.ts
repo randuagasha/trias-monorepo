@@ -28,6 +28,25 @@ export async function listAuditLogs(projectId: string, incidentId?: string) {
   )).orderBy(desc(auditLogs.createdAt));
 }
 
+type ArchiveEvent = Pick<typeof auditLogs.$inferSelect, "action" | "metadata" | "incidentId" | "id">;
+
+export function countArchivedRunbooks(events: ArchiveEvent[]) {
+  const archived = new Set<string>();
+  const linkedIncidents = new Set<string>();
+  for (const event of events) {
+    if (event.action !== "INCIDENT_RESOLVED" && event.action !== "RUNBOOK_ARCHIVED") continue;
+    const id = event.metadata.runbookId;
+    if (typeof id !== "string" || !id.trim()) continue;
+    archived.add(id);
+    if (event.incidentId) linkedIncidents.add(event.incidentId);
+  }
+  for (const event of events) {
+    if (event.action !== "RUNBOOK_ARCHIVED" || event.metadata.runbookId) continue;
+    if (!event.incidentId || !linkedIncidents.has(event.incidentId)) archived.add(event.incidentId ?? event.id);
+  }
+  return archived.size;
+}
+
 export async function createAuditLog(input: {
   projectId: string;
   actorId: string | null;

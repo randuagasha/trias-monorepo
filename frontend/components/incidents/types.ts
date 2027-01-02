@@ -77,6 +77,7 @@ export interface IncidentSlaInfo {
 
 export interface IncidentDetail {
   hasManagedIntegrations: boolean;
+  suggestedHealth: "OUTAGE" | "DEGRADED" | null;
   id: string;
   code: string;
   source: "WEBHOOK" | "CLIENT_REPORT" | "SIMULATION";

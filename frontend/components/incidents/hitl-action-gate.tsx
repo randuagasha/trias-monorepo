@@ -22,6 +22,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { SERVICE_HEALTH_LABEL } from "@/components/services/types";
 import { api } from "@/lib/api-client";
 import { roleLabel, extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
@@ -109,6 +110,7 @@ function HitlWorkspaceInner({
   );
   const [githubIssueTitle, setGithubIssueTitle] = useState(approval.githubIssueTitle);
   const [githubIssueBody, setGithubIssueBody] = useState(approval.githubIssueBody);
+  const [healthChoice, setHealthChoice] = useState<IncidentDetail["suggestedHealth"]>(null);
   const [statusPageDraft, setStatusPageDraft] = useState(approval.statusPageDraft);
   const [clientEmailDraft, setClientEmailDraft] = useState(approval.clientEmailDraft);
   const [prDraft, setPrDraft] = useState<ApprovalPrDraft | null>(approval.prDraft ?? null);
@@ -206,6 +208,9 @@ function HitlWorkspaceInner({
       const response = await api.api.approvals({ id: approval.id }).approve.post(
         {
           actionsConfig: selected,
+          targetHealth: selected.updateStatusPage && incident.service
+            ? healthChoice ?? incident.suggestedHealth ?? undefined
+            : undefined,
           ...(createDraftPr && prDraft ? { prDraft } : {}),
           githubIssueTitle: githubIssueTitle.trim() || undefined,
           githubIssueBody: githubIssueBody.trim() || undefined,
@@ -660,6 +665,25 @@ function HitlWorkspaceInner({
               ))}
             </div>
 
+            {isPending && selected.updateStatusPage && incident.service && incident.suggestedHealth && (
+              <label className="flex flex-col gap-2 text-sm">
+                <strong>Status layanan setelah publikasi</strong>
+                <span>
+                  {incident.service.name} saat ini {SERVICE_HEALTH_LABEL[incident.service.healthStatus].toLowerCase()}.
+                  {" "}Saran untuk {incident.severity} — {SERVICE_HEALTH_LABEL[incident.suggestedHealth]}.
+                </span>
+                <select
+                  className="min-h-11 rounded-md border border-[var(--color-charcoal)] bg-white px-3"
+                  value={healthChoice ?? incident.suggestedHealth}
+                  onChange={(event) => setHealthChoice(event.target.value === "OUTAGE" ? "OUTAGE" : "DEGRADED")}
+                  disabled={!canEdit || isBusy}
+                >
+                  <option value="DEGRADED">Terganggu (DEGRADED)</option>
+                  <option value="OUTAGE">Terhenti (OUTAGE)</option>
+                </select>
+              </label>
+            )}
+
             {!isTechLead && isPending && (
               <div className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-paper)] p-3 font-mono text-[11px] leading-relaxed">
                 <div className="mb-1 flex items-center gap-1.5 font-bold uppercase">
@@ -836,6 +860,9 @@ function HitlWorkspaceInner({
                           </code>
                         )}
                       </li>
+                    )}
+                    {effectiveExternalRefs.publishedHealth && (
+                      <li>Status saat publikasi — {SERVICE_HEALTH_LABEL[effectiveExternalRefs.publishedHealth]}</li>
                     )}
                     {effectiveExternalRefs.statusUpdateId && (
                       <li className="flex items-center justify-between gap-2 border-b border-[rgba(52,58,54,0.25)] pb-1.5">

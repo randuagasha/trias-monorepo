@@ -20,7 +20,7 @@ import {
 import { IntegrationMonitor } from "./integration-monitor";
 import { EventInspector } from "./event-inspector";
 
-type LoadResult = { key: string } & ({ events: AuditEvent[] } | { error: string });
+type LoadResult = { key: string } & ({ events: AuditEvent[]; archivedRunbooks: number } | { error: string });
 type IncidentOption = { id: string; code: string | null; title?: string };
 const EMPTY_EVENTS: AuditEvent[] = [];
 const LINKED = "linked";
@@ -75,7 +75,7 @@ function AuditLedgerContent() {
                 key,
                 error: extractApiError(response.error, "Riwayat aktivitas gagal dimuat."),
               }
-            : { key, events: response.data.items },
+            : { key, events: response.data.items, archivedRunbooks: response.data.archivedRunbooks },
         );
       } catch {
         if (active) setResult({ key, error: "Server TRIASE tidak dapat dihubungi." });
@@ -184,9 +184,7 @@ function AuditLedgerContent() {
         <div data-scroll-reveal="rise">
           <dt>Runbook diarsipkan</dt>
           <dd>
-            {loading || error
-              ? "—"
-              : loaded.filter(({ action }) => action === "RUNBOOK_ARCHIVED").length}
+            {current && "events" in current ? current.archivedRunbooks : "—"}
           </dd>
         </div>
         <div data-scroll-reveal="rise">

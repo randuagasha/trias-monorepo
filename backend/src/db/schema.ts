@@ -48,6 +48,15 @@ export const healthChecks = pgTable("health_checks", {
   checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const rateLimitHits = pgTable("rate_limit_hits", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  bucket: text("bucket").notNull(),
+  hitAt: timestamp("hit_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("rate_hits_bucket_time").on(table.bucket, table.hitAt),
+  index("rate_hits_time").on(table.hitAt),
+]);
+
 export const projects = pgTable("projects", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
@@ -98,6 +107,7 @@ export const services = pgTable("services", {
   name: text("name").notNull(),
   endpointPath: text("endpoint_path").notNull(),
   criticality: serviceCriticalityEnum("criticality").notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   healthStatus: serviceHealthStatusEnum("health_status").default("OPERATIONAL").notNull(),
   description: text("description").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

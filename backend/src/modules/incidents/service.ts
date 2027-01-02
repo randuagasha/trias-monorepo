@@ -29,6 +29,7 @@ import type {
   IncidentStatus,
   UserRole,
 } from "../../types/incident";
+import { suggestPublicationHealth } from "../services/service";
 import { createAuditLog } from "../audit-logs/service";
 
 export type SimulationScenario = "checkout_pool" | "notification_retry";
@@ -250,6 +251,9 @@ export async function getIncidentDetail(id: string, projectId: string) {
     ...incidentRow.incident,
     hasManagedIntegrations: projectId === LEGACY_PROJECT_ID,
     service: incidentRow.service ?? null,
+    suggestedHealth: incidentRow.service
+      ? suggestPublicationHealth(incidentRow.incident.severity, incidentRow.service.healthStatus)
+      : null,
     agentSteps: steps,
     approvalRequests: approvals,
   });
@@ -276,45 +280,51 @@ export async function createSimulatedIncident(scenario: SimulationScenario) {
   const { db } = getDatabase();
   const preset = SIMULATION_SCENARIOS[scenario];
 
-  const [serviceRow] = await db
-    .select()
-    .from(services)
-    .where(and(eq(services.slug, preset.serviceSlug), eq(services.projectId, LEGACY_PROJECT_ID)))
-    .limit(1);
-
   const code = await generateUniqueIncidentCode(preset.baseCode);
-  const now = new Date();
+  return db.transaction(async (tx) => {
+    const [serviceRow] = await tx
+      .select()
+      .from(services)
+      .where(and(eq(services.slug, preset.serviceSlug), eq(services.projectId, LEGACY_PROJECT_ID)))
+      .for("share");
+    if (serviceRow?.archivedAt) return null;
 
-  const [created] = await db
-    .insert(incidents)
-    .values({
-      code,
-      source: "SIMULATION",
-      title: preset.title,
-      description: preset.description,
-      serviceId: serviceRow?.id ?? null,
-      status: "OPEN",
-      severity: serviceRow?.criticality ?? preset.severity,
-      stackTrace: preset.stackTrace,
-      commitSha: preset.commitSha,
-      affectedRequests: preset.affectedRequests,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
+    const now = new Date();
 
-  return attachSla(created, now);
+    const [created] = await tx
+      .insert(incidents)
+      .values({
+        code,
+        source: "SIMULATION",
+        title: preset.title,
+        description: preset.description,
+        serviceId: serviceRow?.id ?? null,
+        status: "OPEN",
+        severity: serviceRow?.criticality ?? preset.severity,
+        stackTrace: preset.stackTrace,
+        commitSha: preset.commitSha,
+        affectedRequests: preset.affectedRequests,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    return attachSla(created, now);
+  });
 }
 
 export async function createReportedIncident(input: CreateIncidentReportInput) {
   const { db } = getDatabase();
   const normalizedSlug = input.serviceSlug?.trim().toLowerCase();
 
-  const [serviceRow] = normalizedSlug
-    ? await db.select().from(services).where(and(eq(services.slug, normalizedSlug), eq(services.projectId, input.projectId))).limit(1)
-    : [];
-
-  return insertReport(db, input, serviceRow);
+  if (input.serviceSlug === undefined) return insertReport(db, input, undefined);
+  if (!normalizedSlug) return null;
+  return db.transaction(async (tx) => {
+    const [serviceRow] = await tx.select().from(services).where(and(
+      eq(services.slug, normalizedSlug), eq(services.projectId, input.projectId), isNull(services.archivedAt),
+    )).for("share");
+    return serviceRow ? insertReport(tx, input, serviceRow) : null;
+  });
 }
 
 type ReportDb = Pick<ReturnType<typeof getDatabase>["db"], "insert">;
@@ -696,9 +706,16 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
         .from(services).where(eq(services.id, incident.serviceId)).for("update").limit(1);
       serviceName = service?.name ?? null;
 
-      const remaining = await tx.select({ severity: incidents.severity })
-        .from(incidents)
+      const remaining = await tx.select({
+        severity: incidents.severity,
+        refs: approvalRequests.externalRefs,
+      }).from(incidents)
+        .leftJoin(approvalRequests, and(
+          eq(approvalRequests.incidentId, incidents.id),
+          eq(approvalRequests.status, "EXECUTED"),
+        ))
         .where(and(
+          eq(incidents.projectId, incident.projectId),
           eq(incidents.serviceId, incident.serviceId),
           ne(incidents.id, incident.id),
           inArray(incidents.status, ["OPEN", "INVESTIGATING", "WAITING_APPROVAL", "EXECUTING", "MITIGATED"]),
@@ -706,9 +723,11 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
 
       remainingActiveIncidents = remaining.length;
       serviceRestoredToOperational = remaining.length === 0;
-      serviceHealthStatus = remaining.length === 0
-        ? "OPERATIONAL"
-        : remaining.some((row) => row.severity === "P0") ? "OUTAGE" : "DEGRADED";
+      const hasOutage = remaining.some(({ severity, refs }) =>
+        (refs?.publishedHealth ?? suggestPublicationHealth(severity, "OPERATIONAL")) === "OUTAGE",
+      );
+      serviceHealthStatus = hasOutage ? "OUTAGE" : "DEGRADED";
+      if (serviceRestoredToOperational) serviceHealthStatus = "OPERATIONAL";
       await tx.update(services)
         .set({ healthStatus: serviceHealthStatus, updatedAt: now })
         .where(eq(services.id, incident.serviceId));

@@ -1,92 +1,52 @@
-const WINDOW_MS = 60_000;
-const DEFAULT_MAX_PER_MIN = 15;
-const MAX_TRACKED_KEYS = 2_000;
+import { status, type Context } from "elysia";
+import { isIP } from "node:net";
+import { getDatabase } from "../db";
+import { hashSessionToken } from "./crypto";
 
-const requestTimestamps = new Map<string, number[]>();
-
-export type RateLimitResult =
-  | {
-      allowed: true;
-      limit: number;
-      remaining: number;
-    }
-  | {
-      allowed: false;
-      limit: number;
-      retryAfterSeconds: number;
-      error: string;
-    };
-
-function getRateLimitMax(): number {
-  const parsed = Number.parseInt(process.env.RATE_LIMIT_MAX_PER_MIN ?? "", 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_MAX_PER_MIN;
-  }
-  return parsed;
+export function extractClientKey(request: Request) {
+  if (process.env.VERCEL !== "1") return "local";
+  const ip = request.headers.get("x-vercel-forwarded-for")?.trim();
+  return ip && isIP(ip) ? ip : "unknown";
 }
 
-export function extractClientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) {
-      return firstIp;
+async function consumeRequest(scope: string, request: Request) {
+  const configured = Number(process.env.RATE_LIMIT_MAX_PER_MIN);
+  const limit = Number.isSafeInteger(configured) && configured > 0 ? configured : 15;
+  const bucket = hashSessionToken(scope + ":" + extractClientKey(request));
+  const { client } = getDatabase();
+
+  return client.begin(async (tx) => {
+    // Serialize the sliding window across instances, including the first hit.
+    await tx`SELECT pg_advisory_xact_lock(hashtextextended(${bucket}, 0))`;
+    const [usage] = await tx<{ hits: number; retry: number }[]>`
+      SELECT count(*)::int AS hits,
+        ceil(extract(epoch FROM min(hit_at) + interval '1 minute' - statement_timestamp()))::int AS retry
+      FROM rate_limit_hits
+      WHERE bucket = ${bucket} AND hit_at > statement_timestamp() - interval '1 minute'`;
+    if (usage.hits >= limit) {
+      return Math.max(1, usage.retry);
     }
-  }
 
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) {
-    return realIp;
-  }
-
-  return "local";
+    await tx`
+      WITH expired AS (
+        SELECT id FROM rate_limit_hits
+        WHERE hit_at <= statement_timestamp() - interval '1 minute'
+        ORDER BY hit_at LIMIT 64 FOR UPDATE SKIP LOCKED
+      ), cleaned AS (
+        DELETE FROM rate_limit_hits WHERE id IN (SELECT id FROM expired)
+      )
+      INSERT INTO rate_limit_hits (bucket, hit_at) VALUES (${bucket}, statement_timestamp())`;
+    return 0;
+  });
 }
 
-function pruneStaleKeys(now: number): void {
-  if (requestTimestamps.size <= MAX_TRACKED_KEYS) {
-    return;
+export async function enforceRateLimit(scope: string, request: Request, set: Context["set"]) {
+  try {
+    const retry = await consumeRequest(scope, request);
+    if (!retry) return null;
+    set.headers["Retry-After"] = String(retry);
+    return status(429, { error: `Terlalu banyak permintaan. Coba lagi dalam ${retry} detik.` });
+  } catch {
+    return status(503, { error: "Batas permintaan belum bisa diperiksa. Coba lagi nanti." });
   }
-
-  for (const [key, timestamps] of requestTimestamps.entries()) {
-    const active = timestamps.filter((ts) => now - ts < WINDOW_MS);
-    if (active.length === 0) {
-      requestTimestamps.delete(key);
-    } else {
-      requestTimestamps.set(key, active);
-    }
-  }
-}
-
-export function checkRateLimit(scope: string, request: Request): RateLimitResult {
-  const now = Date.now();
-  const limit = getRateLimitMax();
-  const bucketKey = `${scope}:${extractClientKey(request)}`;
-
-  pruneStaleKeys(now);
-
-  const existing = requestTimestamps.get(bucketKey) ?? [];
-  const active = existing.filter((ts) => now - ts < WINDOW_MS);
-
-  if (active.length >= limit) {
-    const oldestActive = active[0] ?? now;
-    const retryAfterMs = Math.max(1_000, WINDOW_MS - (now - oldestActive));
-    const retryAfterSeconds = Math.ceil(retryAfterMs / 1_000);
-    requestTimestamps.set(bucketKey, active);
-
-    return {
-      allowed: false,
-      limit,
-      retryAfterSeconds,
-      error: `Terlalu banyak permintaan. Coba lagi dalam ${retryAfterSeconds} detik.`,
-    };
-  }
-
-  active.push(now);
-  requestTimestamps.set(bucketKey, active);
-
-  return {
-    allowed: true,
-    limit,
-    remaining: Math.max(0, limit - active.length),
-  };
 }

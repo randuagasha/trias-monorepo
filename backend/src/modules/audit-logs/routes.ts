@@ -4,7 +4,7 @@ import { isEmailConfigured } from "../../integrations/email";
 import { recoveryOrigin } from "../auth/recovery";
 import { integrationSummary } from "./monitoring";
 import { requireSession, requireTechLead } from "../auth/guard";
-import { listAuditLogs } from "./service";
+import { countArchivedRunbooks, listAuditLogs } from "./service";
 
 export const auditLogsRoutes = new Elysia({ name: "audit-logs", prefix: "/audit-logs" }).get(
   "/",
@@ -19,15 +19,14 @@ export const auditLogsRoutes = new Elysia({ name: "audit-logs", prefix: "/audit-
     }
 
     const items = await listAuditLogs(auth.user.projectId, query.incidentId);
-    return { items };
+    return { items, archivedRunbooks: countArchivedRunbooks(items) };
   },
   {
     query: t.Object({
       incidentId: t.Optional(t.String()),
     }),
   },
-).get("/integrations", async ({ request, status, set }) => {
-  set.headers["Cache-Control"] = "private, no-store";
+).get("/integrations", async ({ request, status }) => {
   const auth = await requireTechLead(request);
   if (!auth.ok) return status(auth.statusCode, { error: auth.error });
   return {

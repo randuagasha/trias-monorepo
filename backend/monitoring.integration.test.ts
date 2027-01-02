@@ -58,7 +58,11 @@ test("monitoring is scoped, redacted, time bounded and restricted to leads", {
   await request("incidents/report", 422, undefined, { title: "x" }, key);
   const { item } = await (await request("incidents/report", 201, undefined, report, key)).json();
   const sse = await request("incidents/" + item.id + "/investigate", 200, dev.token, {});
+  assert.match(sse.headers.get("cache-control") ?? "", /private, no-store, no-cache, no-transform/);
+  assert.match(sse.headers.get("content-type") ?? "", /text\/event-stream/);
   const stream = await sse.text();
+  assert.match(stream, /Indikasi layanan: shop/);
+  assert.doesNotMatch(stream, /checkout-api/);
   assert.match(stream, /event: error/);
   assert.doesNotMatch(stream, /AI_API_KEY|Failed query/);
 
@@ -96,4 +100,15 @@ test("monitoring is scoped, redacted, time bounded and restricted to leads", {
   await db.insert(agentSteps).values({ incidentId: item.id, toolName: "external_coding_agent", access: "read",
     stepOrder: 5, inputArgs: {}, outputSummary: "QA", status: "RUNNING", durationMs: 0 });
   assert.equal((await summary(a.token)).pending.length, 0);
+
+  await request("services", 201, b.token, {
+    slug: "foreign-mail", name: "Email", endpointPath: "/mail", criticality: "P1", description: "Kotak surat",
+  });
+  const missingService = await (await request("incidents/report", 201, a.token, {
+    title: "Email gagal", description: "foreign-mail tidak tersedia",
+  })).json();
+  const isolated = await request("incidents/" + missingService.item.id + "/investigate", 200, dev.token, {});
+  const trace = await isolated.text();
+  assert.match(trace, /Indikasi layanan: belum teridentifikasi/);
+  assert.doesNotMatch(trace, /notification-service|foreign-mail/);
 });

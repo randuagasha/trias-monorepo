@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { auditLogs, incidents, projects, services } from "../../db/schema";
 import { hashSessionToken } from "../../lib/crypto";
@@ -42,8 +42,9 @@ export async function receiveWebhook(credential: Credential, body: Report, expec
     const slug = body.serviceSlug?.trim().toLowerCase();
     if (!slug) return fail(422, "Isi serviceSlug sesuai layanan di Tim & Project.", projectId);
     const [service] = await tx.select().from(services)
-      .where(and(eq(services.projectId, projectId), eq(services.slug, slug)));
+      .where(and(eq(services.projectId, projectId), eq(services.slug, slug))).for("share");
     if (!service) return fail(422, "serviceSlug belum terdaftar di project ini. Periksa slug dan kunci webhook.", projectId);
+    if (service.archivedAt) return fail(422, "Layanan sudah diarsipkan. Hubungi Tech Lead.", projectId);
     const tag = credential.legacy ? "legacy" : keyTag(credential.hash);
     const metadata = { serviceSlug: slug, keyVersion: tag };
     const audit = { projectId, actorRole: "WEBHOOK", createdAt: sql`clock_timestamp()` };
@@ -92,7 +93,7 @@ export async function connectionStatus(projectId: string, serviceId: string) {
   const { db } = getDatabase();
   const [service] = await db.select({ slug: services.slug, hash: projects.webhookHash })
     .from(services).innerJoin(projects, eq(projects.id, services.projectId))
-    .where(and(eq(services.projectId, projectId), eq(services.id, serviceId)));
+    .where(and(eq(services.projectId, projectId), eq(services.id, serviceId), isNull(services.archivedAt)));
   if (!service) return null;
   if (!service.hash) return { hasKey: false, testedAt: null, externalTestedAt: null, report: null };
   const scope = and(eq(auditLogs.projectId, projectId), eq(auditLogs.actorRole, "WEBHOOK"),

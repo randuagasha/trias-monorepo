@@ -1,4 +1,3 @@
-import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { Elysia, t } from "elysia";
 import {
   MAX_DRAFT_BODY_LENGTH,
@@ -7,15 +6,16 @@ import {
   MAX_TEST_FILE_BYTES,
   MAX_UPDATED_FILE_BYTES,
 } from "../../lib/pr-draft";
-import { checkRateLimit } from "../../lib/rate-limit";
+import { enforceRateLimit } from "../../lib/rate-limit";
 import { isValidUuid } from "../../lib/validation";
-import { requireSession, requireTechLead } from "../auth/guard";
+import { requireManagedSession, requireSession, requireTechLead } from "../auth/guard";
 import {
   approveAndExecuteRequest,
   listApprovals,
   readDraftBase,
   readPricingCheck,
   rejectApprovalRequest,
+  requiresManagedIntegration,
 } from "./service";
 
 const actionsConfigSchema = t.Object({
@@ -45,16 +45,11 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
     return { items };
   })
   .get("/:id/draft-base", async ({ params, request, status, set }) => {
-    set.headers["Cache-Control"] = "private, no-store";
-    const auth = await requireSession(request);
+    const auth = await requireManagedSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     if (!isValidUuid(params.id)) return status(400, { error: "ID persetujuan tidak valid." });
-    const limit = checkRateLimit("approvals:draft-base", request);
-    if (!limit.allowed) {
-      set.headers["Retry-After"] = String(limit.retryAfterSeconds);
-      return status(429, { error: "Terlalu banyak permintaan. Coba lagi nanti." });
-    }
+    const limited = await enforceRateLimit("approvals:draft-base", request, set);
+    if (limited) return limited;
     try {
       const base = await readDraftBase(params.id);
       if (!base) return status(404, { error: "Versi asli file saat investigasi tidak tersedia." });
@@ -64,17 +59,12 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
     }
   }, { params: t.Object({ id: t.String() }) })
   .get("/:id/pricing-check", async ({ params, request, status, set }) => {
-    const auth = await requireSession(request);
+    const auth = await requireManagedSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
-    if (!isValidUuid(params.id)) return status(400, { error: "Invalid approval ID." });
+    if (!isValidUuid(params.id)) return status(400, { error: "ID persetujuan tidak valid." });
 
-    set.headers["Cache-Control"] = "private, no-store";
-    const limit = checkRateLimit("approvals:pricing-check", request);
-    if (!limit.allowed) {
-      set.headers["Retry-After"] = String(limit.retryAfterSeconds);
-      return status(429, { error: "Too many requests. Please try again later." });
-    }
+    const limited = await enforceRateLimit("approvals:pricing-check", request, set);
+    if (limited) return limited;
 
     try {
       const check = await readPricingCheck(params.id);
@@ -96,6 +86,9 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
         return status(auth.statusCode, { error: auth.error });
       }
 
+      if (!auth.user.hasManagedIntegrations && requiresManagedIntegration(body?.actionsConfig)) {
+        return status(403, { error: "GitHub dan email belum terhubung ke project ini." });
+      }
       if (!isValidUuid(params.id)) {
         return status(400, { error: "ID permintaan persetujuan tidak valid." });
       }
@@ -133,6 +126,7 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
           prDraft: t.Optional(prDraftSchema),
           githubIssueTitle: t.Optional(t.String({ minLength: 3, maxLength: 240 })),
           githubIssueBody: t.Optional(t.String({ minLength: 5, maxLength: 10000 })),
+          targetHealth: t.Optional(t.Union([t.Literal("OUTAGE"), t.Literal("DEGRADED")])),
           statusPageDraft: t.Optional(t.String({ minLength: 5, maxLength: 2000 })),
           clientEmailDraft: t.Optional(t.String({ minLength: 5, maxLength: 5000 })),
           clientEmailRecipient: t.Optional(t.String({ format: "email" })),

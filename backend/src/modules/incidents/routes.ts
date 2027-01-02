@@ -1,4 +1,3 @@
-import { LEGACY_PROJECT_ID } from "../../lib/project";
 import { investigationOptions, loadInvestigationModels, resolveInvestigationSelection } from "../../agent/model-options";
 import { demoMode } from "../../lib/mode";
 import { buildTaskMarkdown, cancelExternalTask, currentSnapshot, loadExternalTask } from "../../agent/external-task";
@@ -8,12 +7,12 @@ import {
   runIncidentInvestigation,
   type InvestigationSseEvent,
 } from "../../agent/orchestrator";
-import { checkRateLimit } from "../../lib/rate-limit";
+import { enforceRateLimit } from "../../lib/rate-limit";
 import { isValidUuid } from "../../lib/validation";
 import { createAuditLog } from "../audit-logs/service";
 import { recordFailure } from "../audit-logs/monitoring";
 import { identifyWebhook, receiveWebhook } from "./webhook";
-import { webhookCredential, requireSession, requireTechLead } from "../auth/guard";
+import { webhookCredential, requireManagedSession, requireSession, requireTechLead } from "../auth/guard";
 import {
   createReportedIncident,
   createSimulatedIncident,
@@ -47,9 +46,18 @@ function formatSseFrame(event: InvestigationSseEvent): string {
 }
 
 const taskParams = t.Object({
-  id: t.String({ format: "uuid" }),
-  taskId: t.String({ format: "uuid" }),
+  id: t.String(),
+  taskId: t.String(),
 });
+
+async function requireTaskSession(request: Request, params: typeof taskParams.static) {
+  const auth = await requireManagedSession(request);
+  if (!auth.ok) return auth;
+  if (!isValidUuid(params.id) || !isValidUuid(params.taskId)) {
+    return { ok: false, statusCode: 400, error: "ID insiden atau tugas tidak valid." } as const;
+  }
+  return auth;
+}
 
 async function trackInvalidReport(request: Request, malformed: boolean) {
   if (!request.headers.has("x-webhook-key")) return;
@@ -97,20 +105,17 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
     "/simulate",
     async ({ body, request, set, status }) => {
       if (!demoMode) return status(404, { error: "Tidak ditemukan." });
-      const auth = await requireSession(request);
+      const auth = await requireManagedSession(request);
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
       }
 
-      if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
-      const rateLimit = checkRateLimit("incidents:simulate", request);
-      if (!rateLimit.allowed) {
-        set.headers["Retry-After"] = String(rateLimit.retryAfterSeconds);
-        return status(429, { error: rateLimit.error });
-      }
+      const limited = await enforceRateLimit("incidents:simulate", request, set);
+      if (limited) return limited;
 
       const scenario = body?.scenario ?? "checkout_pool";
       const created = await createSimulatedIncident(scenario);
+      if (!created) return status(409, { error: "Pulihkan layanan sebelum menjalankan simulasi." });
 
       await createAuditLog({
         projectId: auth.user.projectId,
@@ -140,7 +145,6 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   .post(
     "/report",
     async ({ body, request, status, set }) => {
-      set.headers["Cache-Control"] = "no-store";
       if (body.title.trim().length < 3 || body.description.trim().length < 5) {
         await trackInvalidReport(request, true);
         return status(422, { error: "Isi judul minimal 3 karakter dan deskripsi minimal 5 karakter." });
@@ -183,6 +187,7 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         stackTrace: body.stackTrace,
         affectedRequests: body.affectedRequests,
       });
+      if (!created) return status(422, { error: "Pilih layanan yang masih aktif." });
 
       await createAuditLog({
         projectId,
@@ -237,10 +242,9 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       }),
     },
   )
-  .get("/investigation-options", async ({ request, status, set }) => {
+  .get("/investigation-options", async ({ request, status }) => {
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    set.headers["Cache-Control"] = "private, no-store";
     try {
       return investigationOptions(await loadInvestigationModels());
     } catch {
@@ -250,8 +254,9 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   })
   .post(
     "/:id/investigate",
-    async ({ params, query, request, status }) => {
-      const auth = await requireSession(request);
+    async ({ params, query, request, status, set }) => {
+      const mode = query.mode === "external" ? "external" : "automatic";
+      const auth = mode === "external" ? await requireManagedSession(request) : await requireSession(request);
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
       }
@@ -271,10 +276,6 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         });
       }
 
-      const mode = query.mode === "external" ? "external" : "automatic";
-      if (mode === "external" && auth.user.projectId !== LEGACY_PROJECT_ID) {
-        return status(403, { error: "Agen eksternal belum tersedia di project ini." });
-      }
       const models = mode === "automatic" && query.model
         ? await Promise.resolve(loadInvestigationModels()).catch(() => null)
         : [];
@@ -349,11 +350,11 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
         },
       });
 
+      set.headers["Cache-Control"] = "private, no-store, no-cache, no-transform";
       return new Response(stream, {
         status: 200,
         headers: {
           "Content-Type": "text/event-stream; charset=utf-8",
-          "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
         },
       });
@@ -369,21 +370,18 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
       }),
     },
   )
-  .get("/:id/external/:taskId", async ({ request, params, status, set }) => {
-    const auth = await requireSession(request);
+  .get("/:id/external/:taskId", async ({ request, params, status }) => {
+    const auth = await requireTaskSession(request, params);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     const task = await loadExternalTask(params.id, params.taskId);
     if (!task) return status(409, { error: "Tugas sudah tidak aktif. Muat ulang insiden." });
     const source = await currentSnapshot(task);
     if ("error" in source) return status(409, { error: source.error });
-    set.headers["Cache-Control"] = "private, no-store";
     return { markdown: buildTaskMarkdown(task, source.snapshot) };
   }, { params: taskParams })
   .post("/:id/external/:taskId/import", async ({ request, params, body, status }) => {
-    const auth = await requireSession(request);
+    const auth = await requireTaskSession(request, params);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     const result = await importExternalResult(params.id, params.taskId, body.result, auth.user);
     if (!result.ok) return status(result.status, { error: result.error });
     return { approvalRequestId: result.approvalRequestId };
@@ -392,9 +390,8 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
     body: t.Object({ result: t.String({ minLength: 1, maxLength: 256 * 1024 }) }),
   })
   .post("/:id/external/:taskId/cancel", async ({ request, params, status }) => {
-    const auth = await requireSession(request);
+    const auth = await requireTaskSession(request, params);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
     const cancelled = await cancelExternalTask(params.id, params.taskId, auth.user);
     if (!cancelled) return status(409, { error: "Tugas sudah tidak aktif. Muat ulang insiden." });
     return { cancelled };
@@ -438,15 +435,14 @@ export const incidentsRoutes = new Elysia({ name: "incidents", prefix: "/inciden
   .post(
     "/:id/verify-recovery",
     async ({ params, request, status }) => {
-      const auth = await requireSession(request);
+      const auth = await requireManagedSession(request);
       if (!auth.ok) {
         return status(auth.statusCode, { error: auth.error });
       }
       if (!isValidUuid(params.id)) {
-        return status(400, { error: "Invalid incident ID." });
+        return status(400, { error: "ID insiden tidak valid." });
       }
 
-      if (auth.user.projectId !== LEGACY_PROJECT_ID) return status(403, { error: "Integrasi ini belum tersedia di project Anda." });
       const result = await verifyIncidentRecovery({
         incidentId: params.id,
         actor: auth.user,

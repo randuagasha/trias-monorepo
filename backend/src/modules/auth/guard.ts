@@ -56,6 +56,12 @@ export async function requireSession(request: Request): Promise<AuthCheckResult>
   };
 }
 
+export async function requireManagedSession(request: Request): Promise<AuthCheckResult> {
+  const auth = await requireSession(request);
+  if (!auth.ok || auth.user.hasManagedIntegrations) return auth;
+  return { ok: false, statusCode: 403, error: "Integrasi ini belum tersedia di project Anda." };
+}
+
 export async function requireTechLead(request: Request): Promise<AuthCheckResult> {
   const sessionResult = await requireSession(request);
   if (!sessionResult.ok) {

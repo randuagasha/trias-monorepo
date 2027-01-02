@@ -1,7 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { getDatabase } from "../../db";
-import { services } from "../../db/schema";
-import type { IncidentSeverity, ServiceHealthStatus } from "../../types/incident";
+import { auditLogs, incidents, services } from "../../db/schema";
+import type { AuthenticatedUser } from "../auth/service";
+import type { IncidentSeverity, PublicationHealth, ServiceHealthStatus } from "../../types/incident";
+
+export function suggestPublicationHealth(severity: IncidentSeverity, current: ServiceHealthStatus): PublicationHealth {
+  return severity === "P0" || current === "OUTAGE" ? "OUTAGE" : "DEGRADED";
+}
 
 export interface CreateServiceInput {
   slug: string;
@@ -20,12 +25,15 @@ export interface UpdateServiceInput {
   description?: string;
 }
 
-export async function listServices(projectId: string) {
+export async function listServices(projectId: string, archived = false) {
   const { db } = getDatabase();
   return db
     .select()
     .from(services)
-    .where(eq(services.projectId, projectId))
+    .where(and(
+      eq(services.projectId, projectId),
+      archived ? isNotNull(services.archivedAt) : isNull(services.archivedAt),
+    ))
     .orderBy(asc(services.criticality), asc(services.name));
 }
 
@@ -70,8 +78,45 @@ export async function updateService(projectId: string, id: string, input: Update
   const [updated] = await db
     .update(services)
     .set(patch)
-    .where(and(eq(services.projectId, projectId), eq(services.id, id)))
+    .where(and(eq(services.projectId, projectId), eq(services.id, id), isNull(services.archivedAt)))
     .returning();
 
   return updated ?? null;
+}
+
+export async function setServiceArchive(
+  actor: AuthenticatedUser,
+  id: string,
+  archived: boolean,
+) {
+  if (actor.role !== "TECH_LEAD") return { ok: false, status: 403, error: "Khusus Tech Lead." } as const;
+  const { db } = getDatabase();
+  return db.transaction(async (tx) => {
+    const scope = and(eq(services.id, id), eq(services.projectId, actor.projectId));
+    const [service] = await tx.select().from(services).where(scope).for("update");
+    if (!service) return { ok: false, status: 404, error: "Layanan tidak ditemukan." } as const;
+    if (Boolean(service.archivedAt) === archived) return { ok: true, item: service } as const;
+
+    if (archived) {
+      const [active] = await tx.select({ code: incidents.code }).from(incidents).where(and(
+        eq(incidents.projectId, actor.projectId),
+        eq(incidents.serviceId, id),
+        notInArray(incidents.status, ["REJECTED", "RESOLVED"]),
+      )).limit(1);
+      if (active) {
+        return { ok: false, status: 409, error: `Selesaikan insiden aktif seperti ${active.code} sebelum mengarsipkan layanan.` } as const;
+      }
+    }
+
+    const now = new Date();
+    const [item] = await tx.update(services).set({
+      archivedAt: archived ? now : null, updatedAt: now,
+    }).where(scope).returning();
+    await tx.insert(auditLogs).values({
+      projectId: actor.projectId, actorId: actor.id, actorRole: actor.role,
+      action: archived ? "SERVICE_ARCHIVED" : "SERVICE_RESTORED",
+      metadata: { serviceId: id, slug: service.slug },
+    });
+    return { ok: true, item } as const;
+  });
 }

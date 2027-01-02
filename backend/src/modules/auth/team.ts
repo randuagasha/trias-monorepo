@@ -4,7 +4,7 @@ import { getDatabase } from "../../db";
 import { connectionStatus } from "../incidents/webhook";
 import { auditLogs, invitations, projects, users } from "../../db/schema";
 import { generateSessionToken, hashSessionToken } from "../../lib/crypto";
-import { checkRateLimit } from "../../lib/rate-limit";
+import { enforceRateLimit } from "../../lib/rate-limit";
 import { requireSession, requireTechLead } from "./guard";
 
 const invitationLifetime = 48 * 60 * 60 * 1000;
@@ -35,12 +35,12 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     if (!invite) return status(404, { error: "Undangan sudah tidak berlaku. Minta link baru ke Tech Lead." });
     return invite;
   }, { body: t.Object({ token: t.String({ pattern: "^[a-f0-9]{64}$" }) }) })
-  .post("/invitations", async ({ request, body, status }) => {
+  .post("/invitations", async ({ request, body, status, set }) => {
     const auth = await requireTechLead(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
     const { projectId } = auth.user;
-    const limit = checkRateLimit("invite:" + projectId, request);
-    if (!limit.allowed) return status(429, { error: limit.error });
+    const limited = await enforceRateLimit("invite:" + projectId, request, set);
+    if (limited) return limited;
     const { db } = getDatabase();
     const email = body.email.trim().toLowerCase();
     if (email.endsWith("@triase.demo")) return status(400, { error: "Gunakan alamat email kerja." });
@@ -66,10 +66,9 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     if (!removed) return status(404, { error: "Undangan sudah tidak berlaku." });
     return { ok: true };
   }, { params: t.Object({ id: t.String({ format: "uuid" }) }) })
-  .get("/webhook/:serviceId", async ({ params, request, status, set }) => {
+  .get("/webhook/:serviceId", async ({ params, request, status }) => {
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    set.headers["Cache-Control"] = "private, no-store";
     const result = await connectionStatus(auth.user.projectId, params.serviceId);
     if (!result) return status(404, { error: "Layanan tidak ditemukan." });
     return result;
@@ -80,11 +79,10 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     await changeWebhookKey(auth.user, null);
     return { revoked: true };
   })
-  .post("/webhook", async ({ request, status, set }) => {
+  .post("/webhook", async ({ request, status }) => {
     const auth = await requireTechLead(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
     const key = generateSessionToken();
-    set.headers["Cache-Control"] = "private, no-store";
     await changeWebhookKey(auth.user, hashSessionToken(key));
     return { key };
   });

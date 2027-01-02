@@ -1,7 +1,7 @@
 import { recordFailure } from "../audit-logs/monitoring";
 import { demoMode } from "../../lib/mode";
 import { Elysia, t } from "elysia";
-import { checkRateLimit } from "../../lib/rate-limit";
+import { enforceRateLimit } from "../../lib/rate-limit";
 import { isEmailConfigured } from "../../integrations/email";
 import { recoveryOrigin, replacePassword, requestPasswordReset } from "./recovery";
 import { requireSession } from "./guard";
@@ -32,11 +32,8 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
   .post(
     "/register",
     async ({ body, request, set, status }) => {
-      const rateLimit = checkRateLimit("auth:register", request);
-      if (!rateLimit.allowed) {
-        set.headers["Retry-After"] = String(rateLimit.retryAfterSeconds);
-        return status(429, { error: rateLimit.error });
-      }
+      const limited = await enforceRateLimit("auth:register", request, set);
+      if (limited) return limited;
 
       const result = await registerWithPassword(body);
       if (!result.ok) {
@@ -58,11 +55,8 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
   .post(
     "/login",
     async ({ body, request, set, status }) => {
-      const limit = checkRateLimit("auth:login", request);
-      if (!limit.allowed) {
-        set.headers["Retry-After"] = String(limit.retryAfterSeconds);
-        return status(429, { error: limit.error });
-      }
+      const limited = await enforceRateLimit("auth:login", request, set);
+      if (limited) return limited;
       const result = await loginWithPassword(body.email, body.password);
       if (!result) {
         return status(401, {
@@ -80,9 +74,8 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
     },
   )
   .post("/forgot-password", async ({ body, request, status, set }) => {
-    set.headers["Cache-Control"] = "no-store";
-    const limit = checkRateLimit("auth:forgot", request);
-    if (!limit.allowed) return status(429, { error: limit.error });
+    const limited = await enforceRateLimit("auth:forgot", request, set);
+    if (limited) return limited;
     const origin = recoveryOrigin();
     if (!origin || !isEmailConfigured()) {
       await recordFailure({ channel: "email", reason: "configuration", httpStatus: 503 });
@@ -95,9 +88,8 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
     return { message: "Jika email terdaftar, cek kotak masuk dan spam. Link berlaku 15 menit. Tunggu 2 menit sebelum meminta lagi." };
   }, { body: t.Object({ email: t.String({ format: "email", maxLength: 254 }) }) })
   .post("/reset-password", async ({ body, request, status, set }) => {
-    set.headers["Cache-Control"] = "no-store";
-    const limit = checkRateLimit("auth:reset", request);
-    if (!limit.allowed) return status(429, { error: limit.error });
+    const limited = await enforceRateLimit("auth:reset", request, set);
+    if (limited) return limited;
     const result = await replacePassword({ token: body.token }, body.password);
     if (!result.ok) return status(400, { error: result.error });
     return result;
@@ -105,11 +97,11 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
     token: t.String({ pattern: "^[a-f0-9]{64}$" }),
     password: t.String({ minLength: 8, maxLength: 128 }),
   }) })
-  .post("/change-password", async ({ body, request, status }) => {
+  .post("/change-password", async ({ body, request, status, set }) => {
     const auth = await requireSession(request);
     if (!auth.ok) return status(auth.statusCode, { error: auth.error });
-    const limit = checkRateLimit("auth:change:" + auth.user.id, request);
-    if (!limit.allowed) return status(429, { error: limit.error });
+    const limited = await enforceRateLimit("auth:change:" + auth.user.id, request, set);
+    if (limited) return limited;
     const result = await replacePassword({ userId: auth.user.id, currentPassword: body.currentPassword }, body.password);
     if (!result.ok) return status(400, { error: result.error });
     return result;

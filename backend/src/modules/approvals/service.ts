@@ -16,6 +16,7 @@ import type {
   ApprovalActionsConfig,
   ApprovalExternalRefs,
   ApprovalPrDraft,
+  PublicationHealth,
   UserRole,
 } from "../../types/incident";
 import { recordFailure } from "../audit-logs/monitoring";
@@ -32,6 +33,7 @@ export interface ApproveActionInput {
   prDraft?: ApprovalPrDraft;
   githubIssueTitle?: string;
   githubIssueBody?: string;
+  targetHealth?: PublicationHealth;
   statusPageDraft?: string;
   clientEmailDraft?: string;
   clientEmailRecipient?: string;
@@ -152,6 +154,10 @@ export async function listApprovals(projectId: string) {
   }));
 }
 
+export function requiresManagedIntegration(actions?: ApprovalActionsConfig) {
+  return Boolean(actions?.createGithubIssue || actions?.createDraftPr || actions?.sendClientEmail);
+}
+
 export async function approveAndExecuteRequest(
   approvalId: string,
   actor: ApprovalActor,
@@ -196,8 +202,11 @@ export async function approveAndExecuteRequest(
   const nextActionsConfig: ApprovalActionsConfig =
     input.actionsConfig ?? existingRow.approval.actionsConfig;
   if (actor.projectId !== LEGACY_PROJECT_ID &&
-      (nextActionsConfig.createGithubIssue || nextActionsConfig.createDraftPr || nextActionsConfig.sendClientEmail)) {
+      requiresManagedIntegration(nextActionsConfig)) {
     return { ok: false as const, statusCode: 403 as const, error: "GitHub dan email belum terhubung ke project ini." };
+  }
+  if (input.targetHealth && (!nextActionsConfig.updateStatusPage || !existingRow.incident.serviceId)) {
+    return { ok: false as const, statusCode: 400 as const, error: "Pilih publikasi status untuk layanan terkait." };
   }
   const savedPrDraft = existingRow.approval.prDraft;
   let nextPrDraft = savedPrDraft;
@@ -348,11 +357,13 @@ export async function approveAndExecuteRequest(
         incidentId: existingRow.incident.id,
         serviceId: existingRow.incident.serviceId,
         severity: existingRow.incident.severity,
+        targetHealth: input.targetHealth,
         title: `Penanganan Insiden ${existingRow.incident.code}`,
         message: nextStatusDraft,
         state: "IDENTIFIED",
       });
       externalRefs.statusUpdateId = published.statusUpdateId;
+      if (published.serviceHealthUpdated) externalRefs.publishedHealth = published.serviceHealthUpdated;
       succeededCount += 1;
     } catch (err) {
       actionErrors.push({

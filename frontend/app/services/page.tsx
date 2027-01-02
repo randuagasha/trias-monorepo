@@ -50,6 +50,9 @@ function ServicesRegistryContent() {
   const [createOpen, setCreateOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archivedItems, setArchivedItems] = useState<ServiceItem[] | null>();
+  const [archiveBusy, setArchiveBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
@@ -87,11 +90,50 @@ function ServicesRegistryContent() {
     };
   }, [demoResetVersion, reloadTick]);
 
+  useEffect(() => {
+    if (!isTechLead || !archiveOpen) return;
+    let active = true;
+    async function loadArchive() {
+      setArchivedItems(undefined);
+      try {
+        const response = await api.api.services.archived.get({ headers: getAuthHeaders() });
+        if (active) setArchivedItems(response.data?.items ?? null);
+      } catch {
+        if (active) setArchivedItems(null);
+      }
+    }
+    void loadArchive();
+    return () => { active = false; };
+  }, [archiveOpen, isTechLead, reloadTick, demoResetVersion]);
+
   const handleRefresh = () => {
     setIsLoading(true);
     setLoadError(null);
     setReloadTick((prev) => prev + 1);
   };
+
+  async function changeArchive(service: ServiceItem, archived: boolean) {
+    if (!isTechLead || archiveBusy) return;
+    if (archived && !window.confirm(`Arsipkan ${service.name}? Laporan baru akan ditolak sampai layanan dipulihkan. Riwayat tetap tersimpan.`)) return;
+
+    setArchiveBusy(true);
+    try {
+      const response = await api.api.services({ id: service.id }).archive.patch(
+        { archived }, { headers: getAuthHeaders() },
+      );
+      if (response.error) {
+        setNotice({ tone: "error", message: extractApiError(response.error, "Gagal memperbarui arsip.") });
+        return;
+      }
+      setSelectedId(null);
+      setNotice({ tone: "success", message: `${service.name} berhasil ${archived ? "diarsipkan" : "dipulihkan"}.` });
+      handleRefresh();
+    } catch {
+      setNotice({ tone: "error", message: "Server TRIASE tidak dapat dihubungi." });
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
 
   const handleCreateSubmit = async (fields: ServiceFields, trimmedSlug: string) => {
     if (!isTechLead || isCreating) return;
@@ -317,6 +359,16 @@ function ServicesRegistryContent() {
           </button>
           {isTechLead && (
             <button
+              type="button"
+              className="atlas-button"
+              aria-expanded={archiveOpen}
+              onClick={() => setArchiveOpen(!archiveOpen)}
+            >
+              {archiveOpen ? "Tutup arsip" : "Arsip layanan"}
+            </button>
+          )}
+          {isTechLead && (
+            <button
               ref={createTrigger}
               type="button"
               disabled={isCreating}
@@ -402,6 +454,28 @@ function ServicesRegistryContent() {
               setNotice(null);
             }}
           />
+        </section>
+      )}
+
+      {isTechLead && archiveOpen && (
+        <section className="atlas-editor atlas-create" aria-label="Arsip layanan">
+          <h2>Arsip layanan</h2>
+          {archivedItems === undefined && <p>Memuat arsip…</p>}
+          {archivedItems === null && <p>Arsip belum tersedia. Coba muat ulang.</p>}
+          {archivedItems?.length === 0 && <p>Belum ada layanan yang diarsipkan.</p>}
+          {archivedItems?.map((service) => (
+            <div key={service.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="wrap-anywhere">{service.name} ({service.slug})</span>
+              <button
+                type="button"
+                className="atlas-button"
+                disabled={archiveBusy}
+                onClick={() => changeArchive(service, false)}
+              >
+                Pulihkan
+              </button>
+            </div>
+          ))}
         </section>
       )}
 
@@ -562,6 +636,16 @@ function ServicesRegistryContent() {
                 onClose={() => selectService(null)}
                 onEdit={isTechLead ? () => startEditing(selectedService) : undefined}
               />
+            )}
+            {isTechLead && !isEditingSelected && (
+              <button
+                className="atlas-button"
+                type="button"
+                disabled={archiveBusy}
+                onClick={() => changeArchive(selectedService, true)}
+              >
+                Arsipkan layanan
+              </button>
             )}
           </aside>
         )}

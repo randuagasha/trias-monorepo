@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { projects, services, statusUpdates } from "../../db/schema";
 import type { ServiceHealthStatus } from "../../types/incident";
@@ -33,7 +33,7 @@ export async function getPublicStatusSummary(projectId: string) {
         updatedAt: services.updatedAt,
       })
       .from(services)
-      .where(eq(services.projectId, projectId))
+      .where(and(eq(services.projectId, projectId), isNull(services.archivedAt)))
       .orderBy(asc(services.criticality), asc(services.name)),
     db
       .select({
@@ -79,6 +79,8 @@ export async function submitPublicStatusReport(input: {
     title: input.title,
     description: `Dilaporkan oleh ${input.reporterName.trim()}: ${input.description.trim()}`,
   });
+
+  if (!created) return null;
 
   await createAuditLog({
     projectId: input.projectId,
