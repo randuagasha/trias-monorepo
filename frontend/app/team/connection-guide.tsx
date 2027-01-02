@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type ComponentProps, useEffect, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, RefreshCw, Webhook } from "lucide-react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Copy, Eye, EyeOff, RefreshCw, Webhook, X } from "lucide-react";
 import { api, API_BASE_URL } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
 import { formats, integrationSamples, type Format } from "./integration-samples";
@@ -82,17 +82,48 @@ function SetupInstructions({ slug }: { slug: string }) {
   </>;
 }
 
+type WebhookNotice = { title: string; message: string };
+
+function WebhookToast({ notice, onClose }: { notice: WebhookNotice | null; onClose: () => void }) {
+  return (
+    <div className={notice
+      ? "fixed right-4 bottom-4 left-4 z-[60] flex min-w-0 items-start gap-3 rounded-lg border border-[var(--color-primary)] bg-[var(--color-sage)] p-3 text-[var(--color-forest)] shadow-lg sm:left-auto sm:w-96"
+      : "sr-only"}>
+      <div role="status" aria-atomic="true" className="flex min-w-0 flex-1 items-start gap-2">
+        {notice && <>
+          <Check size={20} className="mt-0.5 shrink-0" aria-hidden="true"/>
+          <div className="min-w-0 wrap-anywhere">
+            <strong className="block">{notice.title}</strong>
+            <p className="mt-1 text-sm leading-relaxed">{notice.message}</p>
+          </div>
+        </>}
+      </div>
+      {notice && (
+        <button type="button" aria-label="Tutup notifikasi webhook"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-[var(--color-sage-active)]"
+          onClick={onClose}><X size={18} aria-hidden="true"/></button>
+      )}
+    </div>
+  );
+}
+
 function Delivery({ status, slug, refresh, busy }: {
   status: Status; slug: string; refresh: () => void; busy: boolean;
 }) {
   const [shell, setShell] = useState("PowerShell");
   const samples = integrationSamples(API_BASE_URL, slug);
+  const connected = Boolean(status.report || status.externalTestedAt);
+  const title = connected ? "Webhook tersambung" : status.testedAt ? "Uji dari dashboard berhasil" : "Menunggu uji webhook";
   return <>
-    <div className="space-y-2 rounded-md bg-[var(--color-sage)] p-4" role="status">
-      <strong>{status.report ? "Laporan webhook diterima" : "Menunggu laporan pertama"}</strong>
+    <div className="space-y-2 rounded-md bg-[var(--color-sage)] p-4">
+      <strong className="flex items-center gap-2">
+        {(connected || status.testedAt) && <Check size={18} aria-hidden="true"/>}
+        {title}
+      </strong>
       {status.report && <p><Link className="font-semibold underline" href={"/incidents/" + status.report.id}>Buka {status.report.code}</Link> · {new Date(status.report.at).toLocaleString("id-ID")}</p>}
       <p>{status.testedAt ? "Uji dari TRIASE berhasil pada " + new Date(status.testedAt).toLocaleString("id-ID") : "Koneksi belum diuji dari TRIASE."}</p>
       {status.externalTestedAt && <p>Uji dari aplikasi diterima pada {new Date(status.externalTestedAt).toLocaleString("id-ID")}</p>}
+      {!connected && status.testedAt && <p>Kirim uji dari server aplikasi untuk memastikan webhook tersambung.</p>}
       <button className={textButton} onClick={refresh} disabled={busy}><RefreshCw size={16}/>Perbarui riwayat pengiriman</button>
     </div>
     <p>Jalankan perintah ini di server setelah mengatur TRIASE_API_URL dan TRIASE_WEBHOOK_KEY. Pengujian hanya tercatat di log audit. Laporan tanpa <code>testOnly</code> akan muncul di daftar insiden.</p>
@@ -179,12 +210,16 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<Status | null>(null);
   const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState<WebhookNotice | null>(null);
+  const previousDelivery = useRef<{ id: string; status: Status } | null>(null);
   const selected = items?.find(item => item.id === serviceId) ?? items?.[0];
   const id = selected?.id;
+  const slug = selected?.slug;
   const active = state?.hasKey ?? hasWebhook;
   const nextSetupStep = active ? 2 : 1;
   const defaultStep = selected && lead ? nextSetupStep : 0;
   const current = step ?? (state?.report || state?.testedAt || state?.externalTestedAt ? 3 : defaultStep);
+  const watchingDelivery = current === 3 && active;
 
   useEffect(() => {
     let live = true;
@@ -197,25 +232,57 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
   }, [retry]);
 
   useEffect(() => {
-    if (!id) return;
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(null), 8_000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!id || !slug) return;
     let live = true;
-    async function refresh(serviceId: string) {
+    let latestRequest = 0;
+    async function refreshDelivery(serviceId: string, serviceSlug: string) {
+      const request = ++latestRequest;
       try {
         const response = await webhook({ serviceId }).get({ headers: getAuthHeaders() });
-        if (!live) return;
-        if (!response.data) setError(extractApiError(response.error, "Status belum bisa dimuat."));
-        else setState(response.data);
+        if (!live || request !== latestRequest) return;
+        if (!response.data) {
+          setError(extractApiError(response.error, "Status belum bisa dimuat."));
+          return;
+        }
+        const next = response.data;
+        const previous = previousDelivery.current;
+        previousDelivery.current = { id: serviceId, status: next };
+        setState(next);
+
+        if (next.hasKey && previous?.id === serviceId) {
+          if (next.report && next.report.id !== previous.status.report?.id) {
+            setNotice({ title: "Webhook tersambung", message: `Laporan ${next.report.code} diterima untuk ${serviceSlug}.` });
+          } else if (next.externalTestedAt &&
+            new Date(next.externalTestedAt).getTime() !== new Date(previous.status.externalTestedAt ?? 0).getTime()) {
+            setNotice({ title: "Webhook tersambung", message: `Uji dari server aplikasi diterima untuk ${serviceSlug}.` });
+          }
+        }
       } catch {
-        if (live) setError("Status belum bisa dimuat. Periksa koneksi.");
+        if (live && request === latestRequest) setError("Status belum bisa dimuat. Periksa koneksi.");
       }
     }
-    void refresh(id);
-    const focus = () => void refresh(id);
-    window.addEventListener("focus", focus);
-    return () => { live = false; window.removeEventListener("focus", focus); };
-  }, [id, revision, hasWebhook]);
+    const reload = () => void refreshDelivery(id, slug);
+    reload();
+    window.addEventListener("focus", reload);
+    const poll = watchingDelivery ? window.setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 6_000) : undefined;
+    return () => {
+      live = false;
+      window.clearInterval(poll);
+      window.removeEventListener("focus", reload);
+    };
+  }, [id, slug, revision, hasWebhook, watchingDelivery]);
 
   function select(id: string) {
+    previousDelivery.current = null;
+    setNotice(null);
     setError("");
     setServiceId(id);
     setState(null);
@@ -246,6 +313,8 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         if (!result.data) throw new Error(extractApiError(result.error, "Kunci gagal dibuat."));
         setKey(result.data.key);
       }
+      previousDelivery.current = null;
+      setNotice(null);
       setState({ hasKey: !revoke, testedAt: null, externalTestedAt: null, report: null });
       setExisting("");
       refresh();
@@ -259,6 +328,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
 
   async function testKey() {
     if (busy || !selected) return;
+    setNotice(null);
     setError("");
     setBusy(true);
     try {
@@ -269,6 +339,10 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         setError(extractApiError(result.error, "Uji gagal. Periksa kunci dan layanan."));
         return;
       }
+      setNotice({
+        title: "Uji webhook berhasil",
+        message: `Kunci dan slug ${selected.slug} valid. Kirim uji dari server aplikasi untuk memastikan koneksi.`,
+      });
       setExisting("");
       setStep(3);
       refresh();
@@ -279,7 +353,8 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
     }
   }
 
-  const done = [!!selected, active, !!state?.externalTestedAt || !!state?.report, !!state?.report];
+  const connected = Boolean(state?.externalTestedAt || state?.report);
+  const done = [!!selected, active, connected, connected];
   return <section id="webhook" className="min-w-0 scroll-mt-6 overflow-hidden rounded-lg border bg-[var(--color-white)]">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
       <h2 className="flex items-center gap-2 text-xl font-semibold"><Webhook size={22}/> Hubungkan aplikasi</h2>
@@ -340,7 +415,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
           {state && !active && <p>Belum ada kunci proyek. {lead ? <button className={textButton} onClick={() => setStep(1)}>Buat kunci webhook</button> : "Hubungi Tech Lead."}</p>}
           {state && active && <>
             {lead && <div className="space-y-3">
-              <p>Uji di sini untuk memeriksa kunci dan slug. Untuk memastikan website sudah mengirim data, tunggu laporan dari aplikasi.</p>
+              <p>Uji di sini untuk memeriksa kunci dan slug. Kirim uji dari server aplikasi untuk memastikan TRIASE menerima pengiriman.</p>
               {!key && <label className="block font-semibold">Kunci webhook proyek
                 <input type="password" autoComplete="off" className={input} maxLength={512} value={existing} onChange={e => setExisting(e.target.value)} placeholder="Tempel kunci yang tersimpan di server"/>
               </label>}
@@ -351,6 +426,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         </>}
       </div>
     </div>
+    <WebhookToast notice={notice} onClose={() => setNotice(null)}/>
     {!managed && <p className={"border-t px-5 py-3 text-sm " + hint}>Webhook mengirim insiden untuk diinvestigasi. Koneksi GitHub, email pelanggan, dan cek pemulihan otomatis belum tersedia di proyek ini.</p>}
   </section>;
 }
