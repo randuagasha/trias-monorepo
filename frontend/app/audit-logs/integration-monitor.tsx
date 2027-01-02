@@ -93,7 +93,7 @@ export function IntegrationMonitor() {
                 ))}
               </ul>
             </details>
-          ) : <p className="mt-3 text-sm text-[var(--ledger-muted)]">Belum ada kegagalan yang tercatat untuk project ini.</p>}
+          ) : <p className="mt-3 text-sm text-[var(--ledger-muted)]">Belum ada kegagalan yang tercatat untuk proyek ini.</p>}
         </>
       )}
     </section>

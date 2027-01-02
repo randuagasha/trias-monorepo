@@ -18,7 +18,7 @@ const stages = [
   {
     name: "DETEKSI",
     code: "SIG.01",
-    detail: "Gangguan melewati ambang batas dan masuk kategori P1.",
+    detail: "Waktu respons naik 312%. Tim menerima peringatan P1.",
     metric: "LATENSI +312%",
   },
   {
@@ -339,7 +339,7 @@ export function IncidentCore() {
               INSIDEN AKTIF
             </text>
             <text x="250" y="285" textAnchor="middle" className="center-meta">
-              P1 · CHECKOUT_FAILURE
+              P1 · Checkout gagal
             </text>
             <circle className="center-led" cx="250" cy="306" r="3" />
           </g>
@@ -383,8 +383,7 @@ export function IncidentCore() {
         aria-live="polite"
       >
         <span className="core-tooltip-index">
-          {stages[selectedStage].code}
-          <i> / TAHAP {String(selectedStage + 1).padStart(2, "0")}</i>
+          Tahap {selectedStage + 1} dari {stages.length}
         </span>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div

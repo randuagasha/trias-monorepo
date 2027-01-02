@@ -1,5 +1,6 @@
 "use client";
 
+import { recoveryEvidence } from "@/lib/ui-messages";
 import { useState, type Ref } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUpRight, Check, Copy } from "lucide-react";
@@ -46,7 +47,7 @@ export function RunbookInspector({
 
   async function copyResolution() {
     try {
-      await navigator.clipboard.writeText(runbook.resolutionSteps);
+      await navigator.clipboard.writeText(recoveryEvidence(runbook.resolutionSteps));
       setCopyStatus("copied");
     } catch {
       setCopyStatus("error");
@@ -84,7 +85,7 @@ export function RunbookInspector({
             </dd>
           </div>
           <div>
-            <dt>Asal insiden</dt>
+            <dt>Insiden asal</dt>
             <dd>
               {runbook.sourceIncidentId ? (
                 <Link href={`/incidents/${runbook.sourceIncidentId}`}>
@@ -97,7 +98,7 @@ export function RunbookInspector({
             </dd>
           </div>
           <div>
-            <dt>Diarsipkan</dt>
+            <dt>Disimpan pada</dt>
             <dd>
               <time dateTime={new Date(runbook.createdAt).toJSON() ?? undefined}>
                 {formatTimestamp(runbook.createdAt)}
@@ -157,7 +158,7 @@ export function RunbookInspector({
                 : ""}
           </p>
           {runbook.resolutionSteps.trim() ? (
-            <ResolutionText text={runbook.resolutionSteps} />
+            <ResolutionText text={recoveryEvidence(runbook.resolutionSteps)} />
           ) : (
             <p>Langkah penanganan belum tercatat.</p>
           )}

@@ -45,7 +45,7 @@ export const SLA_BADGE_CLASS: Record<SlaState, string> = {
 
 export const INCIDENT_STATUS_LABEL: Record<IncidentStatus, string> = {
   OPEN: "Baru",
-  INVESTIGATING: "Sedang diinvestigasi",
+  INVESTIGATING: "Sedang diselidiki",
   WAITING_APPROVAL: "Menunggu persetujuan",
   EXECUTING: "Menjalankan tindakan",
   MITIGATED: "Dampak terkendali",
@@ -90,7 +90,7 @@ export const STEP_LABEL: Record<AgentStepStatus, string> = {
   RUNNING: "Berjalan",
   COMPLETE: "Selesai",
   FAILED: "Gagal",
-  REVIEW: "Perlu ditinjau",
+  REVIEW: "Usulan siap",
 };
 
 export const SOURCE_LABEL = {
@@ -99,8 +99,19 @@ export const SOURCE_LABEL = {
   SIMULATION: "Simulasi",
 };
 
+export function escalationMessage(reason: string, historical = false) {
+  const match = reason.match(/^Eskalasi otomatis: tingkat keyakinan diagnosis AI \((\d+)%\) berada di bawah ambang batas aman \((\d+)%\)\./i);
+  if (!match) return reason;
+  const summary = `Keyakinan AI ${match[1]}%, di bawah batas ${match[2]}%.`;
+  return historical ? summary : summary + " Tech Lead perlu meninjau diagnosis ini.";
+}
+
+export function isEscalationActive(status: IncidentStatus) {
+  return status === "OPEN" || status === "INVESTIGATING" || status === "WAITING_APPROVAL";
+}
+
 export const UPDATE_LABEL = {
-  INVESTIGATING: "Sedang diinvestigasi",
+  INVESTIGATING: "Sedang diselidiki",
   IDENTIFIED: "Penyebab ditemukan",
   MONITORING: "Dalam pemantauan",
   RESOLVED: "Selesai",
@@ -121,7 +132,7 @@ export const SLA_STATE_LABEL: Record<SlaState, string> = {
 };
 
 export const ESCALATION_SOURCE_LABEL: Record<EscalationSource, string> = {
-  AI_LOW_CONFIDENCE: "AI belum yakin",
+  AI_LOW_CONFIDENCE: "Keyakinan AI rendah",
   TOOL_FAILURE: "Pemeriksaan gagal",
   SLA_BREACH: "SLA terlewat",
   MANUAL_ESCALATION: "Eskalasi manual",

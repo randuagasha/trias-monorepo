@@ -1,14 +1,15 @@
+import { recoveryEvidence, reportNarrative } from "@/lib/ui-messages";
 import { FileText } from "lucide-react";
 import { formatTimestamp } from "@/lib/incident-ui";
 import type { IncidentPostmortem } from "./types";
 
 export function PostmortemCard({ postmortem }: { postmortem: IncidentPostmortem }) {
   const fields = [
-    ["Ringkasan", postmortem.summary],
-    ["Akar masalah", postmortem.rootCause],
-    ["Dampak", postmortem.impact],
+    ["Ringkasan", reportNarrative(postmortem.summary)],
+    ["Akar masalah", reportNarrative(postmortem.rootCause)],
+    ["Dampak", reportNarrative(postmortem.impact)],
     ["Penanganan dan perbaikan", postmortem.mitigationAndFix],
-    ["Bukti pemulihan", postmortem.recoveryEvidence],
+    ["Bukti pemulihan", recoveryEvidence(postmortem.recoveryEvidence)],
     ["Catatan pencegahan", postmortem.preventionNotes],
   ];
 

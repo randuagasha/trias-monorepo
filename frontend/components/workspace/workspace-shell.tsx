@@ -294,7 +294,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
               }
             >
               <span>TRIASE // RUANG KERJA</span>
-              <span>TINDAKAN PERLU PERSETUJUAN TECH LEAD</span>
+              <span>Tech Lead meninjau usulan sebelum dijalankan.</span>
             </div>
           </footer>
         </WorkspaceNavigation>

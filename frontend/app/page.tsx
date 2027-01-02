@@ -68,7 +68,7 @@ export default function Home() {
                   {[
                     ["Webhook", "Toko mengirim error dan stack trace ke TRIASE."],
                     ["Investigasi", "Tim meninjau perhitungan harga dan perubahan kode terkait."],
-                    ["Persetujuan", "Tech Lead meninjau usulan perbaikan sebelum membuat Draft PR."],
+                    ["Persetujuan", "Jika GitHub tersedia, TRIASE bisa membuat Draft PR setelah Tech Lead menyetujui perbaikannya."],
                     ["Pemulihan", "Tim memeriksa hasil tes dan mencoba kembali perhitungan diskon sebelum menutup insiden."],
                   ].map(([title, description], index) => (
                     <article className="problem-signal" key={title}>

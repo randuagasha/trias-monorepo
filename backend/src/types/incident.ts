@@ -91,6 +91,7 @@ export interface ApprovalExternalRefs {
   githubPrNumber?: number;
   githubPrBranch?: string;
   statusUpdateId?: string;
+  statusPageState?: Exclude<StatusUpdateState, "RESOLVED">;
   clientEmailId?: string;
 }
 

@@ -9,7 +9,7 @@ export function ServiceDistribution({ services, pending, associated }: {
     <dl className="atlas-summary" aria-label="Ringkasan layanan">
       <div className="atlas-total"><dt>Layanan terdaftar</dt><dd>{pending ? "—" : services.length}</dd></div>
       <div className="atlas-summary-health">
-        <dt>Kesehatan layanan</dt>
+        <dt>Kondisi layanan</dt>
         <dd>
           {Object.entries(SERVICE_HEALTH_LABEL).map(([status, label]) => (
             <span key={status}>

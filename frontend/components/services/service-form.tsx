@@ -95,7 +95,7 @@ export function ServiceForm({
         <fieldset className="atlas-form-group atlas-form-classification">
           <legend>Pengaturan layanan</legend>
           <label>
-            Prioritas
+            Prioritas layanan
             <select
               name="criticality"
               defaultValue={service?.criticality ?? "P1"}

@@ -20,7 +20,7 @@ export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
     `- **Severity:** \`${incident.severity}\``,
     `- **Title:** ${incident.title}`,
     `- **Affected service:** ${serviceLine}`,
-    `- **Affected Requests:** ${incident.affectedRequests}`,
+    `- **Affected Requests:** ${incident.affectedRequests ?? "Unknown"}`,
     "",
     "## Forensic Evidence",
     `- **Correlated commit:** ${incident.commitSha ? `\`${incident.commitSha}\`` : "Not identified"}`,

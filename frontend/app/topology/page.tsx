@@ -166,7 +166,7 @@ function TopologyContent() {
       <header className="topology-header">
         <div data-scroll-reveal="rise">
           <h1>Peta Layanan</h1>
-          <p>Lihat layanan mana yang saling terhubung dan insiden yang berdampak pada masing-masing layanan.</p>
+          <p>Lihat insiden dan layanan yang terdampak.</p>
         </div>
         <button type="button" className="topology-action" onClick={refresh} disabled={isLoading}>
           <RefreshCw
@@ -188,7 +188,7 @@ function TopologyContent() {
           <dd>{services.state === "ready" ? groups.length : "—"}</dd>
         </div>
         <div className="topology-health-summary" data-scroll-reveal="rise">
-          <dt>Kesehatan layanan</dt>
+          <dt>Kondisi layanan</dt>
           <dd>
             {Object.entries(HEALTH_LABEL).map(([state, label]) => (
               <span key={state} data-health={state}>
@@ -246,7 +246,7 @@ function TopologyContent() {
               onChange={(value) => setFilter("criticality", value)}
             />
             <FilterSelect
-              label="Keparahan insiden"
+              label="Tingkat keparahan"
               value={appliedFilters.severity}
               options={priorities}
               disabled={incidents.state !== "ready"}

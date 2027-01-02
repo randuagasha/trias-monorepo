@@ -172,7 +172,7 @@ function AuditLedgerContent() {
       {user.role === "TECH_LEAD" && <IntegrationMonitor key={user.projectId + ":" + demoResetVersion + ":" + revision} />}
       <dl className="ledger-overview" data-scroll-stagger aria-label="Ringkasan hasil yang dimuat">
         <div data-scroll-reveal="rise">
-          <dt>Aktivitas dimuat</dt>
+          <dt>Aktivitas yang ditampilkan</dt>
           <dd>{loading || error ? "—" : loaded.length}</dd>
         </div>
         <div data-scroll-reveal="rise">
@@ -182,13 +182,13 @@ function AuditLedgerContent() {
           </dd>
         </div>
         <div data-scroll-reveal="rise">
-          <dt>Runbook diarsipkan</dt>
+          <dt>Runbook yang disimpan</dt>
           <dd>
             {current && "events" in current ? current.archivedRunbooks : "—"}
           </dd>
         </div>
         <div data-scroll-reveal="rise">
-          <dt>Pengguna</dt>
+          <dt>Pengguna yang melakukan tindakan</dt>
           <dd>{loading || error ? "—" : actorCount}</dd>
         </div>
       </dl>
@@ -330,10 +330,7 @@ function AuditLedgerContent() {
                       </span>
                       <span>
                         <strong>{eventLabel(event.action)}</strong>
-                        <code>
-                          {event.action}
-                          {severity ? " · " + severity : ""}
-                        </code>
+                        {severity && <span> · {severity}</span>}
                       </span>
                       <ChevronRight size={14} className="ledger-chevron" aria-hidden="true" />
                     </button>

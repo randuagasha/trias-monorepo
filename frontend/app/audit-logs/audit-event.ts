@@ -25,7 +25,7 @@ const actions: Record<string, string> = {
   AGENT_ESCALATED_LOW_CONFIDENCE: "Eskalasi otomatis karena AI belum yakin",
   AGENT_ESCALATED_SLA_BREACH: "Eskalasi otomatis karena SLA terlewat",
   AGENT_INVESTIGATION_COMPLETED: "Investigasi selesai",
-  RUNBOOK_ARCHIVED: "Runbook diarsipkan",
+  RUNBOOK_ARCHIVED: "Runbook disimpan",
   APPROVAL_EXECUTION_FAILED: "Tindakan yang disetujui gagal dijalankan",
   APPROVAL_EXECUTED: "Tindakan yang disetujui sudah dijalankan",
   APPROVAL_REJECTED: "Persetujuan ditolak",
@@ -37,7 +37,7 @@ const actions: Record<string, string> = {
 };
 
 export function eventLabel(action: string) {
-  return Object.hasOwn(actions, action) ? actions[action] : action;
+  return Object.hasOwn(actions, action) ? actions[action] : "Aktivitas lainnya";
 }
 
 export function eventIcon(action: string) {

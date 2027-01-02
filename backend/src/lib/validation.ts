@@ -22,6 +22,7 @@ const fieldHints = new Map([
   ["serviceSlug", "Periksa slug layanan yang terdaftar di project."],
   ["endpointPath", "Isi jalur layanan, maksimal 160 karakter."],
   ["criticality", "Pilih prioritas layanan dari P0 sampai P3."],
+  ["statusPageState", "Pilih tahap penanganan yang tersedia."],
   ["targetHealth", "Pilih kondisi layanan terganggu atau tidak tersedia."],
   ["severity", "Pilih tingkat keparahan dari P0 sampai P3."],
   ["status", "Pilih status insiden yang tersedia."],

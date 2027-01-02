@@ -21,6 +21,7 @@ export interface PublicStatusUpdate {
   title: string;
   message: string;
   state: UpdateState;
+  causeConfirmed?: boolean;
   publishedAt: string | Date;
 }
 

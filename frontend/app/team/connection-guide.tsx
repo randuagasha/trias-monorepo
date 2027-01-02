@@ -14,7 +14,7 @@ const primary = "inline-flex min-h-11 cursor-pointer items-center justify-center
 const textButton = "inline-flex min-h-10 cursor-pointer items-center gap-2 font-semibold text-[var(--color-primary)] hover:underline disabled:opacity-60";
 const input = "mt-1 block min-h-11 w-full min-w-0 rounded-md border bg-white px-3 font-normal";
 const hint = "text-[var(--color-muted-on-light)]";
-const steps = ["Pilih layanan", "Siapkan kunci", "Pasang webhook", "Cek pengiriman"];
+const steps = ["Pilih layanan", "Buat kunci webhook", "Pasang webhook", "Cek pengiriman"];
 
 function GuideSelect(props: ComponentProps<"select">) {
   return (
@@ -56,15 +56,15 @@ function SetupInstructions({ slug }: { slug: string }) {
   const [format, setFormat] = useState<Format>(formats[0]);
   const sample = integrationSamples(API_BASE_URL, slug);
   return <>
-    <label className="block font-semibold">Apa yang dipakai aplikasi Anda?
+    <label className="block font-semibold">Pilih cara mengirim laporan
       <GuideSelect value={format} onChange={(e) => setFormat(e.target.value as Format)}>
         {formats.map((item) => <option key={item} value={item}>{item === "Lereng Kopi" ? "Lereng Kopi (contoh)" : item}</option>)}
       </GuideSelect>
     </label>
-    {format === "Webhook bawaan" ? <>
+    {format === "Aplikasi sudah mendukung webhook" ? <>
       <p>Di pengaturan aplikasi, pilih pemicu saat terjadi error. Gunakan metode <strong>POST</strong> ke alamat ini.</p>
       <CopyBlock label="URL webhook" value={sample.endpoint}/>
-      <p>Tambahkan header <code>Content-Type: application/json</code> dan <code>x-webhook-key</code> berisi kunci project di kolom rahasia.</p>
+      <p>Tambahkan header <code>Content-Type: application/json</code> dan <code>x-webhook-key</code> berisi kunci proyek di kolom rahasia.</p>
       <CopyBlock label="JSON untuk uji koneksi" value={sample.test}/>
       <p>Setelah uji berhasil, <strong>hapus testOnly</strong>. Isi <code>title</code> dan <code>description</code> dari data error. Biarkan <code>serviceSlug</code> tetap sama.</p>
       <p className={hint}>Jika aplikasi tidak bisa mengatur header dan isi JSON, pilih contoh kode server di atas.</p>
@@ -91,11 +91,11 @@ function Delivery({ status, slug, refresh, busy }: {
     <div className="space-y-2 rounded-md bg-[var(--color-sage)] p-4" role="status">
       <strong>{status.report ? "Laporan webhook diterima" : "Menunggu laporan pertama"}</strong>
       {status.report && <p><Link className="font-semibold underline" href={"/incidents/" + status.report.id}>Buka {status.report.code}</Link> · {new Date(status.report.at).toLocaleString("id-ID")}</p>}
-      <p>{status.testedAt ? "Uji dashboard berhasil pada " + new Date(status.testedAt).toLocaleString("id-ID") : "Belum diuji di dashboard."}</p>
-      {status.externalTestedAt && <p>Uji dari luar dashboard diterima pada {new Date(status.externalTestedAt).toLocaleString("id-ID")}</p>}
-      <button className={textButton} onClick={refresh} disabled={busy}><RefreshCw size={16}/>Periksa lagi</button>
+      <p>{status.testedAt ? "Uji dari TRIASE berhasil pada " + new Date(status.testedAt).toLocaleString("id-ID") : "Koneksi belum diuji dari TRIASE."}</p>
+      {status.externalTestedAt && <p>Uji dari aplikasi diterima pada {new Date(status.externalTestedAt).toLocaleString("id-ID")}</p>}
+      <button className={textButton} onClick={refresh} disabled={busy}><RefreshCw size={16}/>Perbarui riwayat pengiriman</button>
     </div>
-    <p>Uji dari server aplikasi dengan dua variabel yang sudah diatur. Pengujian hanya tercatat di log audit. Laporan tanpa <code>testOnly</code> akan muncul di daftar insiden.</p>
+    <p>Jalankan perintah ini di server setelah mengatur TRIASE_API_URL dan TRIASE_WEBHOOK_KEY. Pengujian hanya tercatat di log audit. Laporan tanpa <code>testOnly</code> akan muncul di daftar insiden.</p>
     <label className="block font-semibold">Terminal
       <GuideSelect value={shell} onChange={(e) => setShell(e.target.value)}>
         <option>PowerShell</option><option>Bash / zsh</option>
@@ -105,7 +105,7 @@ function Delivery({ status, slug, refresh, busy }: {
     <details>
       <summary className="cursor-pointer font-semibold">Laporan belum masuk?</summary>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>401 — Periksa kunci project dan header x-webhook-key di server.</li>
+        <li>401 — Periksa kunci proyek dan header x-webhook-key di server.</li>
         <li>422 — Periksa slug, judul (3–200 karakter), dan deskripsi (5–4.000 karakter).</li>
         <li>409 — Gunakan eventId baru untuk kejadian yang berbeda.</li>
         <li>429 — Tunggu satu menit sebelum mengirim ulang.</li>
@@ -231,7 +231,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
 
   async function changeKey(revoke: boolean) {
     if (busy) return;
-    if (active && !window.confirm((revoke ? "Cabut kunci project?" : "Ganti kunci project?") +
+    if (active && !window.confirm((revoke ? "Cabut kunci proyek?" : "Ganti kunci proyek?") +
       " Semua layanan yang memakai kunci ini akan langsung berhenti mengirim laporan sampai kuncinya diperbarui.")) return;
     setBusy(true);
     setError("");
@@ -294,7 +294,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium aria-[current=step]:bg-[var(--color-sage-active)] aria-[current=step]:text-[var(--color-forest)] hover:bg-[var(--color-sage)] disabled:cursor-default disabled:opacity-60">
             <span className="grid size-6 shrink-0 place-items-center rounded-full border border-current font-mono text-sm">
               {done[index] ? <Check size={15} aria-label="Selesai"/> : index + 1}
-            </span>{label}
+            </span>{index === 1 && active ? "Kunci webhook aktif" : label}
           </button>
         ))}
         <Link href="/services" className={textButton + " ml-3 mt-2 text-sm"}>Kelola layanan <ArrowRight size={16}/></Link>
@@ -320,8 +320,8 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
           {!lead && <p>Minta Tech Lead menyiapkan layanan dan menyimpan kunci di server aplikasi. Anda bisa melihat panduan dan mengecek laporan setelah layanan dibuat.</p>}
         </>}
         {current === 1 && lead && <>
-          <h3 className="text-lg font-semibold">{active ? "Kunci project sudah aktif" : "Buat kunci untuk server aplikasi"}</h3>
-          <p className={hint}>Semua layanan di project ini memakai satu kunci. Simpan di pengaturan rahasia server. Kunci hanya ditampilkan saat dibuat.</p>
+          <h3 className="text-lg font-semibold">{active ? "Kunci proyek sudah aktif" : "Buat kunci untuk server aplikasi"}</h3>
+          <p className={hint}>Semua layanan di proyek ini memakai satu kunci. Simpan di pengaturan rahasia server. Kunci hanya ditampilkan saat dibuat.</p>
           {key && <CopyBlock key={key} label="Kunci webhook" value={key} secret/>}
           {active && !key && <p>Jika sudah disimpan, langsung lanjut ke pemasangan. Ganti kunci hanya jika hilang atau bocor.</p>}
           <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -329,7 +329,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
             <button className={active ? textButton : primary} disabled={busy} onClick={() => changeKey(false)}>{active ? "Ganti kunci" : "Buat kunci webhook"}</button>
             {active && <button className="cursor-pointer font-semibold text-[var(--color-error-text)] hover:underline" disabled={busy} onClick={() => changeKey(true)}>Cabut kunci</button>}
           </div>
-          {managed && <p className={hint}>Kunci lama di konfigurasi server dikelola terpisah. Mengganti atau mencabut kunci project tidak menonaktifkan kunci server tersebut.</p>}
+          {managed && <p className={hint}>Kunci lama di konfigurasi server dikelola terpisah. Mengganti atau mencabut kunci proyek tidak menonaktifkan kunci server tersebut.</p>}
         </>}
         {current === 2 && selected && <>
           <SetupInstructions key={selected.id} slug={selected.slug}/>
@@ -337,11 +337,11 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         </>}
         {current === 3 && selected && <>
           {!state && !error && <p role="status">Memeriksa pengiriman…</p>}
-          {state && !active && <p>Belum ada kunci project. {lead ? <button className={textButton} onClick={() => setStep(1)}>Siapkan kunci</button> : "Hubungi Tech Lead."}</p>}
+          {state && !active && <p>Belum ada kunci proyek. {lead ? <button className={textButton} onClick={() => setStep(1)}>Buat kunci webhook</button> : "Hubungi Tech Lead."}</p>}
           {state && active && <>
             {lead && <div className="space-y-3">
               <p>Uji di sini untuk memeriksa kunci dan slug. Untuk memastikan website sudah mengirim data, tunggu laporan dari aplikasi.</p>
-              {!key && <label className="block font-semibold">Kunci project untuk uji
+              {!key && <label className="block font-semibold">Kunci webhook proyek
                 <input type="password" autoComplete="off" className={input} maxLength={512} value={existing} onChange={e => setExisting(e.target.value)} placeholder="Tempel kunci yang tersimpan di server"/>
               </label>}
               <button className={primary} onClick={testKey} disabled={busy || !(key || existing.trim())}>{busy ? "Menguji…" : "Uji webhook"}</button>
@@ -351,6 +351,6 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
         </>}
       </div>
     </div>
-    {!managed && <p className={"border-t px-5 py-3 text-sm " + hint}>Webhook mengirim insiden untuk diinvestigasi. Koneksi GitHub, email pelanggan, dan cek pemulihan otomatis belum tersedia di project ini.</p>}
+    {!managed && <p className={"border-t px-5 py-3 text-sm " + hint}>Webhook mengirim insiden untuk diinvestigasi. Koneksi GitHub, email pelanggan, dan cek pemulihan otomatis belum tersedia di proyek ini.</p>}
   </section>;
 }

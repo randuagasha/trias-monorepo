@@ -9,6 +9,7 @@ import {
   Eye,
   Loader2,
   Play,
+  SkipForward,
   XCircle,
 } from "lucide-react";
 import { ExternalAgentPanel } from "./external-agent-panel";
@@ -44,6 +45,16 @@ interface TraceRow {
   durationMs: number | null;
   outputSummary: string;
   createdAt?: string | Date;
+}
+
+function wasSkipped(step: TraceRow) {
+  return step.toolName === "fetch_github_diff" && step.outputSummary.startsWith("Langkah dilewati");
+}
+
+function stepLabel(step: TraceRow, pending: boolean) {
+  if (wasSkipped(step)) return "Dilewati";
+  if (step.toolName === "external_coding_agent" && pending) return "Menunggu";
+  return STEP_LABEL[step.status];
 }
 
 interface LiveAgentTraceProps {
@@ -514,7 +525,7 @@ export function LiveAgentTrace({
 
                 <div className="case-step-tool">
                   <code title={step.toolName}>{TOOL_LABEL[step.toolName] ?? step.toolName}</code>
-                  <span className="case-label">Akses · {step.access === "read" ? "Baca" : "Tulis"}</span>
+                  <span className="case-label">{step.access === "read" ? "Hanya membaca data" : "Menulis data"}</span>
                   {step.createdAt && (
                     <time
                       className="case-step-time"
@@ -530,7 +541,7 @@ export function LiveAgentTrace({
                 <div className="case-step-state">
                   {step.durationMs !== null && step.status !== "RUNNING" && (
                     <span className="font-mono text-[10px] font-semibold text-[var(--color-muted-on-light)]">
-                      {step.durationMs} ms
+                      {step.durationMs < 1000 ? `${step.durationMs} ms` : `${Math.round(step.durationMs / 1000)} detik`}
                     </span>
                   )}
                   <span
@@ -543,9 +554,11 @@ export function LiveAgentTrace({
                     ) : step.status === "REVIEW" ? (
                       <Eye size={11} aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 size={11} aria-hidden="true" />
+                      wasSkipped(step)
+                        ? <SkipForward size={11} aria-hidden="true" />
+                        : <CheckCircle2 size={11} aria-hidden="true" />
                     )}
-                    <span>{step.toolName === "external_coding_agent" && pending ? "Menunggu" : STEP_LABEL[step.status]}</span>
+                    <span>{stepLabel(step, pending)}</span>
                   </span>
                 </div>
               </li>

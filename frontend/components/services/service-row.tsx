@@ -58,7 +58,7 @@ export function ServiceRow({
             ? "Belum tersedia"
             : incidentCount === 0
               ? "Tanpa insiden"
-              : `${incidentCount} tercatat`}
+              : `${incidentCount} insiden sepanjang waktu`}
         </span>
       </div>
     </li>

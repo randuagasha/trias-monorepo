@@ -94,7 +94,7 @@ export function TopologyInspector({
           ? `Layanan dipilih: ${service.name}`
           : selectedIncident
             ? `Insiden dipilih: ${selectedIncident.code}`
-            : "Tidak ada pilihan."}
+            : "Pilih layanan atau insiden untuk melihat detailnya."}
       </p>
       <div id="topology-inspector-content" hidden={!open}>
         {!hasSelection && (
@@ -109,11 +109,12 @@ export function TopologyInspector({
                 <dd>{linkedIncidents ?? "—"}</dd>
               </div>
               <div>
-                <dt>Insiden di luar peta</dt>
+                <dt>Insiden tanpa layanan di peta</dt>
                 <dd>{unplacedCount ?? "—"}</dd>
               </div>
             </dl>
-            <p>Pilih layanan atau insiden di peta untuk melihat detailnya.</p>
+            <p>Pilih layanan atau insiden untuk melihat detailnya.</p>
+            {!!unplacedCount && <p>Insiden tidak muncul di peta jika belum terhubung ke layanan aktif.</p>}
           </div>
         )}
         {service && (
@@ -183,7 +184,7 @@ export function TopologyInspector({
             </div>
             <dl className="topology-facts">
               <div>
-                <dt>Keparahan</dt>
+                <dt>Tingkat keparahan</dt>
                 <dd>{selectedIncident.severity}</dd>
               </div>
               <div>

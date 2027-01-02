@@ -252,149 +252,231 @@ export function LoginView() {
                 "max-[520px]:text-[40px]"
               }
             >
-              Halo!
+              {activeUser ? "Anda sudah masuk" : "Halo!"}
             </h1>
             <p className="mt-3 mb-0 font-mono text-[11px] font-medium uppercase leading-[1.55] tracking-[0.04em] text-[var(--color-muted-on-light)]">
-              Masuk untuk melanjutkan investigasi insiden.
+              {activeUser ? "Lanjutkan dengan akun ini atau ganti akun." : "Masuk untuk melanjutkan investigasi insiden."}
             </p>
           </div>
 
-          <form className="flex flex-col gap-[18px]" onSubmit={handleLoginSubmit} noValidate>
-            {activeUser && (
-              <div
-                className={
-                  "flex flex-col gap-[10px] rounded-none border " +
-                  "border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3 " +
-                  "text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)]"
-                }
-                role="status"
-                aria-live="polite"
-              >
-                <div className="flex items-start gap-[9px] font-mono text-[11px] font-medium leading-[1.45]">
-                  <Check
-                    size={14}
-                    strokeWidth={2.5}
-                    aria-hidden="true"
-                    className="mt-[2px] shrink-0"
-                  />
-                  <div>
-                    <strong className="block font-bold">
-                      {activeUser.name} ({roleLabel(activeUser.role)})
-                    </strong>
-                    <span>{activeUser.email}</span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/incidents"
-                    className={
-                      "inline-flex min-h-8 items-center gap-[6px] rounded-none border " +
-                      "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[11px] " +
-                      "text-[var(--color-paper)] no-underline " +
-                      "shadow-[2px_2px_0_var(--color-paper)] " +
-                      "transition-[transform,box-shadow,background-color] duration-120 " +
-                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                      "hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)] " +
-                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
-                      "motion-reduce:transition-none"
-                    }
-                  >
-                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Buka daftar insiden
-                    </span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/"
-                    className={
-                      "inline-flex min-h-8 items-center gap-[6px] rounded-none border " +
-                      "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
-                      "text-[var(--color-charcoal)] no-underline " +
-                      "shadow-[2px_2px_0_var(--color-charcoal)] " +
-                      "transition-[transform,box-shadow,background-color] duration-120 " +
-                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                      "hover:bg-[var(--color-white)] " +
-                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
-                      "motion-reduce:transition-none"
-                    }
-                  >
-                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Kembali ke beranda
-                    </span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                  </Link>
-                  <button
-                    type="button"
-                    className={
-                      "inline-flex min-h-8 cursor-pointer items-center gap-[6px] rounded-none " +
-                      "border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
-                      "text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] " +
-                      "transition-[transform,box-shadow,background-color] duration-120 " +
-                      "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                      "hover:bg-[var(--color-white)] " +
-                      "hover:shadow-[3px_3px_0_var(--color-charcoal)] disabled:cursor-wait " +
-                      "disabled:opacity-65 motion-reduce:transition-none"
-                    }
-                    onClick={handleLogout}
-                    disabled={isBusy}
-                  >
-                    <LogOut size={12} aria-hidden="true" />
-                    <span className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
-                      Keluar
-                    </span>
-                  </button>
+          {activeUser ? (
+            <div
+              className={
+                "flex flex-col gap-[10px] rounded-none border " +
+                "border-[var(--color-charcoal)] bg-[var(--color-sage)] p-3 " +
+                "text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)]"
+              }
+              role="status"
+              aria-live="polite"
+            >
+              <div className="flex items-start gap-[9px] font-mono text-sm font-medium leading-[1.45]">
+                <Check
+                  size={14}
+                  strokeWidth={2.5}
+                  aria-hidden="true"
+                  className="mt-[2px] shrink-0"
+                />
+                <div>
+                  <strong className="block font-bold">
+                    {activeUser.name} ({roleLabel(activeUser.role)})
+                  </strong>
+                  <span className="wrap-anywhere">{activeUser.email}</span>
                 </div>
               </div>
-            )}
-
-            <div className="flex flex-col gap-[7px]">
-              <label
-                className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
-                htmlFor="login-identifier"
-              >
-                Alamat email
-              </label>
-              <div
-                className={`${INPUT_SHELL_BASE} ${fieldErrors.identifier ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
-              >
-                <span
-                  className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
-                  aria-hidden="true"
-                >
-                  <User size={16} strokeWidth={1.8} />
-                </span>
-                <input
-                  id="login-identifier"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="nama@perusahaan.com"
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/incidents"
                   className={
-                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
-                    "font-sans text-[13px] font-medium leading-[1.2] " +
-                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
-                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
-                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                    "inline-flex min-h-11 items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-charcoal)] px-[11px] " +
+                    "text-[var(--color-paper)] no-underline " +
+                    "shadow-[2px_2px_0_var(--color-paper)] " +
+                    "transition-[transform,box-shadow,background-color] duration-120 " +
+                    "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                    "hover:bg-[var(--color-powder-blue)] hover:text-[var(--color-charcoal)] " +
+                    "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                    "motion-reduce:transition-none"
                   }
-                  value={identifier}
+                >
+                  <span className="font-mono text-sm font-bold uppercase leading-none tracking-[0.08em]">
+                    Buka daftar insiden
+                  </span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/"
+                  className={
+                    "inline-flex min-h-11 items-center gap-[6px] rounded-none border " +
+                    "border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
+                    "text-[var(--color-charcoal)] no-underline " +
+                    "shadow-[2px_2px_0_var(--color-charcoal)] " +
+                    "transition-[transform,box-shadow,background-color] duration-120 " +
+                    "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                    "hover:bg-[var(--color-white)] " +
+                    "hover:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                    "motion-reduce:transition-none"
+                  }
+                >
+                  <span className="font-mono text-sm font-bold uppercase leading-none tracking-[0.08em]">
+                    Kembali ke beranda
+                  </span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  className={
+                    "inline-flex min-h-11 cursor-pointer items-center gap-[6px] rounded-none " +
+                    "border border-[var(--color-charcoal)] bg-[var(--color-paper)] px-[11px] " +
+                    "text-[var(--color-charcoal)] shadow-[2px_2px_0_var(--color-charcoal)] " +
+                    "transition-[transform,box-shadow,background-color] duration-120 " +
+                    "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                    "hover:bg-[var(--color-white)] " +
+                    "hover:shadow-[3px_3px_0_var(--color-charcoal)] disabled:cursor-wait " +
+                    "disabled:opacity-65 motion-reduce:transition-none"
+                  }
+                  onClick={handleLogout}
                   disabled={isBusy}
-                  onChange={(event) => {
-                    setIdentifier(event.target.value);
-                    if (fieldErrors.identifier) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        identifier: undefined,
-                      }));
+                >
+                  <LogOut size={12} aria-hidden="true" />
+                  <span className="font-mono text-sm font-bold uppercase leading-none tracking-[0.08em]">
+                    Gunakan akun lain
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form className="flex flex-col gap-[18px]" onSubmit={handleLoginSubmit} noValidate>
+              <div className="flex flex-col gap-[7px]">
+                <label
+                  className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
+                  htmlFor="login-identifier"
+                >
+                  Alamat email
+                </label>
+                <div
+                  className={`${INPUT_SHELL_BASE} ${fieldErrors.identifier ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
+                >
+                  <span
+                    className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                    aria-hidden="true"
+                  >
+                    <User size={16} strokeWidth={1.8} />
+                  </span>
+                  <input
+                    id="login-identifier"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="nama@perusahaan.com"
+                    className={
+                      "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                      "font-sans text-[13px] font-medium leading-[1.2] " +
+                      "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                      "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                      "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                      "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
                     }
-                    if (loginNotice) setLoginNotice(null);
-                  }}
-                  aria-invalid={Boolean(fieldErrors.identifier)}
-                  aria-describedby={
-                    fieldErrors.identifier ? "login-identifier-error" : undefined
-                  }
-                />
-                {identifier.length > 0 && !isBusy && (
+                    value={identifier}
+                    disabled={isBusy}
+                    onChange={(event) => {
+                      setIdentifier(event.target.value);
+                      if (fieldErrors.identifier) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          identifier: undefined,
+                        }));
+                      }
+                      if (loginNotice) setLoginNotice(null);
+                    }}
+                    aria-invalid={Boolean(fieldErrors.identifier)}
+                    aria-describedby={
+                      fieldErrors.identifier ? "login-identifier-error" : undefined
+                    }
+                  />
+                  {identifier.length > 0 && !isBusy && (
+                    <button
+                      type="button"
+                      className={
+                        "grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center " +
+                        "rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] " +
+                        "bg-transparent p-0 text-[var(--color-muted-on-light)] " +
+                        "transition-[background-color,color] duration-120 ease-out " +
+                        "hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] " +
+                        "focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+                        "focus-visible:outline-[var(--color-charcoal)]"
+                      }
+                      onClick={() => {
+                        setIdentifier("");
+                        if (loginNotice) setLoginNotice(null);
+                      }}
+                      aria-label="Hapus alamat email"
+                    >
+                      <X size={15} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {fieldErrors.identifier && (
+                  <p
+                    id="login-identifier-error"
+                    className={
+                      "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                      "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                      "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                      "tracking-[0.04em] text-[var(--color-charcoal)]"
+                    }
+                    role="alert"
+                  >
+                    <AlertCircle size={12} aria-hidden="true" />
+                    <span>{fieldErrors.identifier}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-[7px]">
+                <label
+                  className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
+                  htmlFor="login-password"
+                >
+                  Kata sandi
+                </label>
+                <div
+                  className={`${INPUT_SHELL_BASE} ${fieldErrors.password ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
+                >
+                  <span
+                    className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
+                    aria-hidden="true"
+                  >
+                    <Lock size={16} strokeWidth={1.8} />
+                  </span>
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Masukkan kata sandi"
+                    className={
+                      "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
+                      "font-sans text-[13px] font-medium leading-[1.2] " +
+                      "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
+                      "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
+                      "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
+                      "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
+                    }
+                    value={password}
+                    disabled={isBusy}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      if (fieldErrors.password) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          password: undefined,
+                        }));
+                      }
+                      if (loginNotice) setLoginNotice(null);
+                    }}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+                  />
                   <button
                     type="button"
                     className={
@@ -406,184 +488,102 @@ export function LoginView() {
                       "focus-visible:outline-2 focus-visible:-outline-offset-2 " +
                       "focus-visible:outline-[var(--color-charcoal)]"
                     }
-                    onClick={() => {
-                      setIdentifier("");
-                      if (loginNotice) setLoginNotice(null);
-                    }}
-                    aria-label="Hapus alamat email"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    aria-pressed={showPassword}
                   >
-                    <X size={15} strokeWidth={2} aria-hidden="true" />
+                    {showPassword ? (
+                      <EyeOff size={16} strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.8} aria-hidden="true" />
+                    )}
                   </button>
+                </div>
+                {fieldErrors.password && (
+                  <p
+                    id="login-password-error"
+                    className={
+                      "m-0 inline-flex items-center gap-[6px] rounded-none border " +
+                      "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
+                      "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
+                      "tracking-[0.04em] text-[var(--color-charcoal)]"
+                    }
+                    role="alert"
+                  >
+                    <AlertCircle size={12} aria-hidden="true" />
+                    <span>{fieldErrors.password}</span>
+                  </p>
                 )}
               </div>
-              {fieldErrors.identifier && (
-                <p
-                  id="login-identifier-error"
-                  className={
-                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
-                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
-                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
-                    "tracking-[0.04em] text-[var(--color-charcoal)]"
-                  }
-                  role="alert"
-                >
-                  <AlertCircle size={12} aria-hidden="true" />
-                  <span>{fieldErrors.identifier}</span>
-                </p>
-              )}
-            </div>
 
-            <div className="flex flex-col gap-[7px]">
-              <label
-                className="font-mono text-[10px] font-bold uppercase leading-none tracking-[0.12em] text-[var(--color-charcoal)]"
-                htmlFor="login-password"
-              >
-                Kata sandi
-              </label>
-              <div
-                className={`${INPUT_SHELL_BASE} ${fieldErrors.password ? INPUT_SHELL_ERROR : INPUT_SHELL_DEFAULT_SHADOW}`}
+              <button
+                type="submit"
+                className={
+                  "mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between " +
+                  "rounded-none border border-[var(--color-charcoal)] " +
+                  "bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] " +
+                  "shadow-[4px_4px_0_var(--color-charcoal)] " +
+                  "transition-[transform,box-shadow,background-color] duration-120 " +
+                  "ease-out hover:-translate-x-px hover:-translate-y-px " +
+                  "hover:bg-[var(--color-powder-blue)] " +
+                  "hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] " +
+                  "active:translate-y-[2px] " +
+                  "active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 " +
+                  "focus-visible:outline-offset-[3px] " +
+                  "focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 " +
+                  "disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] " +
+                  "disabled:shadow-[3px_3px_0_var(--color-charcoal)] " +
+                  "motion-reduce:transition-none"
+                }
+                disabled={isBusy}
               >
                 <span
-                  className="pointer-events-none grid h-[46px] flex-[0_0_42px] place-items-center border-r border-[rgba(52,58,54,0.2)] text-[var(--color-muted-on-light)]"
-                  aria-hidden="true"
+                  className={
+                    "flex w-full items-center justify-center font-mono text-[12px] font-bold " +
+                    "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
+                  }
                 >
-                  <Lock size={16} strokeWidth={1.8} />
+                  {isSubmitting ? "MEMPROSES…" : "MASUK"}
                 </span>
-                <input
-                  id="login-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Masukkan kata sandi"
-                  className={
-                    "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
-                    "font-sans text-[13px] font-medium leading-[1.2] " +
-                    "text-[var(--color-charcoal)] outline-none placeholder:font-mono " +
-                    "placeholder:text-[11px] placeholder:font-normal placeholder:uppercase " +
-                    "placeholder:leading-[1.2] placeholder:tracking-[0.04em] " +
-                    "placeholder:text-[var(--color-muted)] placeholder:opacity-80"
-                  }
-                  value={password}
-                  disabled={isBusy}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    if (fieldErrors.password) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        password: undefined,
-                      }));
-                    }
-                    if (loginNotice) setLoginNotice(null);
-                  }}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
-                />
-                <button
-                  type="button"
-                  className={
-                    "grid h-[46px] flex-[0_0_40px] cursor-pointer place-items-center " +
-                    "rounded-none border-0 border-l border-[rgba(52,58,54,0.16)] " +
-                    "bg-transparent p-0 text-[var(--color-muted-on-light)] " +
-                    "transition-[background-color,color] duration-120 ease-out " +
-                    "hover:bg-[var(--color-soft-gray)] hover:text-[var(--color-charcoal)] " +
-                    "focus-visible:outline-2 focus-visible:-outline-offset-2 " +
-                    "focus-visible:outline-[var(--color-charcoal)]"
-                  }
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  aria-pressed={showPassword}
+              </button>
+
+              {loginNotice && (
+                <div
+                  className={`flex items-start gap-[10px] rounded-none border border-[var(--color-charcoal)] px-3 py-[11px] font-mono text-[11px] font-medium leading-[1.45] text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)] ${NOTICE_BG[loginNotice.tone]}`}
+                  role={loginNotice.tone === "error" ? "alert" : "status"}
+                  aria-live="polite"
                 >
-                  {showPassword ? (
-                    <EyeOff size={16} strokeWidth={1.8} aria-hidden="true" />
+                  {loginNotice.tone === "error" ? (
+                    <AlertCircle
+                      size={14}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="mt-px shrink-0"
+                    />
+                  ) : loginNotice.tone === "success" ? (
+                    <Check
+                      size={14}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                      className="mt-px shrink-0"
+                    />
                   ) : (
-                    <Eye size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <Info
+                      size={14}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="mt-px shrink-0"
+                    />
                   )}
-                </button>
-              </div>
-              {fieldErrors.password && (
-                <p
-                  id="login-password-error"
-                  className={
-                    "m-0 inline-flex items-center gap-[6px] rounded-none border " +
-                    "border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] px-[9px] " +
-                    "py-[6px] font-mono text-[10px] font-semibold leading-[1.35] " +
-                    "tracking-[0.04em] text-[var(--color-charcoal)]"
-                  }
-                  role="alert"
-                >
-                  <AlertCircle size={12} aria-hidden="true" />
-                  <span>{fieldErrors.password}</span>
-                </p>
+                  <span>{loginNotice.message}</span>
+                </div>
               )}
-            </div>
+            </form>
+          )}
 
-            <button
-              type="submit"
-              className={
-                "mt-1 flex min-h-12 w-full cursor-pointer items-center justify-between " +
-                "rounded-none border border-[var(--color-charcoal)] " +
-                "bg-[var(--color-sage)] px-[18px] text-[var(--color-charcoal)] " +
-                "shadow-[4px_4px_0_var(--color-charcoal)] " +
-                "transition-[transform,box-shadow,background-color] duration-120 " +
-                "ease-out hover:-translate-x-px hover:-translate-y-px " +
-                "hover:bg-[var(--color-powder-blue)] " +
-                "hover:shadow-[5px_5px_0_var(--color-charcoal)] active:translate-x-[2px] " +
-                "active:translate-y-[2px] " +
-                "active:shadow-[2px_2px_0_var(--color-charcoal)] focus-visible:outline-2 " +
-                "focus-visible:outline-offset-[3px] " +
-                "focus-visible:outline-[var(--color-charcoal)] disabled:translate-x-0 " +
-                "disabled:translate-y-0 disabled:cursor-wait disabled:opacity-[0.72] " +
-                "disabled:shadow-[3px_3px_0_var(--color-charcoal)] " +
-                "motion-reduce:transition-none"
-              }
-              disabled={isBusy}
-            >
-              <span
-                className={
-                  "flex w-full items-center justify-center font-mono text-[12px] font-bold " +
-                  "uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]"
-                }
-              >
-                {isSubmitting ? "MEMPROSES…" : "MASUK"}
-              </span>
-            </button>
+          {!activeUser && <ForgotPassword />}
 
-            {loginNotice && (
-              <div
-                className={`flex items-start gap-[10px] rounded-none border border-[var(--color-charcoal)] px-3 py-[11px] font-mono text-[11px] font-medium leading-[1.45] text-[var(--color-charcoal)] shadow-[3px_3px_0_var(--color-charcoal)] ${NOTICE_BG[loginNotice.tone]}`}
-                role={loginNotice.tone === "error" ? "alert" : "status"}
-                aria-live="polite"
-              >
-                {loginNotice.tone === "error" ? (
-                  <AlertCircle
-                    size={14}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                    className="mt-px shrink-0"
-                  />
-                ) : loginNotice.tone === "success" ? (
-                  <Check
-                    size={14}
-                    strokeWidth={2.5}
-                    aria-hidden="true"
-                    className="mt-px shrink-0"
-                  />
-                ) : (
-                  <Info
-                    size={14}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                    className="mt-px shrink-0"
-                  />
-                )}
-                <span>{loginNotice.message}</span>
-              </div>
-            )}
-          </form>
-
-          <ForgotPassword />
-
-          {demoMode && (
+          {!activeUser && demoMode && (
             <>
               <div className="mt-[18px] flex flex-col gap-[9px] border-t border-[rgba(52,58,54,0.2)] pt-4">
                 <span className="font-mono text-[9px] font-bold uppercase leading-none tracking-[0.13em] text-[var(--color-muted-on-light)]">

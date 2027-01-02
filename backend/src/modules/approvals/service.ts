@@ -33,6 +33,7 @@ export interface ApproveActionInput {
   prDraft?: ApprovalPrDraft;
   githubIssueTitle?: string;
   githubIssueBody?: string;
+  statusPageState?: ApprovalExternalRefs["statusPageState"];
   targetHealth?: PublicationHealth;
   statusPageDraft?: string;
   clientEmailDraft?: string;
@@ -205,6 +206,9 @@ export async function approveAndExecuteRequest(
       requiresManagedIntegration(nextActionsConfig)) {
     return { ok: false as const, statusCode: 403 as const, error: "GitHub dan email belum terhubung ke project ini." };
   }
+  if (input.statusPageState && !nextActionsConfig.updateStatusPage) {
+    return { ok: false as const, statusCode: 400 as const, error: "Pilih pembaruan status publik untuk mengatur tahap penanganan." };
+  }
   if (input.targetHealth && (!nextActionsConfig.updateStatusPage || !existingRow.incident.serviceId)) {
     return { ok: false as const, statusCode: 400 as const, error: "Pilih publikasi status untuk layanan terkait." };
   }
@@ -352,6 +356,7 @@ export async function approveAndExecuteRequest(
 
   if (nextActionsConfig.updateStatusPage) {
     try {
+      const state = input.statusPageState ?? "INVESTIGATING";
       const published = await publishStatusUpdateTool({
         projectId: actor.projectId,
         incidentId: existingRow.incident.id,
@@ -360,8 +365,9 @@ export async function approveAndExecuteRequest(
         targetHealth: input.targetHealth,
         title: `Penanganan Insiden ${existingRow.incident.code}`,
         message: nextStatusDraft,
-        state: "IDENTIFIED",
+        state,
       });
+      externalRefs.statusPageState = state;
       externalRefs.statusUpdateId = published.statusUpdateId;
       if (published.serviceHealthUpdated) externalRefs.publishedHealth = published.serviceHealthUpdated;
       succeededCount += 1;

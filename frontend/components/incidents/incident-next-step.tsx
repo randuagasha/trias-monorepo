@@ -65,6 +65,9 @@ export function IncidentNextStep({ incident, role, setControls }: {
       <div aria-live="polite">
         <strong>{incident.status === "RESOLVED" ? "Hasil akhir" : "Langkah berikutnya"}</strong>
         <p>{step?.text ?? prompt}</p>
+        {!step && !incident.hasManagedIntegrations && (
+          <p>Anda bisa memperbarui status publik. Webhook tidak menghubungkan GitHub. Draft PR, email pelanggan, dan pemeriksaan otomatis belum tersedia di proyek ini.</p>
+        )}
         {step?.warning && (
           <span><AlertTriangle size={15} aria-hidden="true" /> File di draf berbeda dari yang ada di stack trace.</span>
         )}

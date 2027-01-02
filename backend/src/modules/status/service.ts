@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "../../db";
-import { projects, services, statusUpdates } from "../../db/schema";
+import { approvalRequests, projects, services, statusUpdates } from "../../db/schema";
 import type { ServiceHealthStatus } from "../../types/incident";
 import { createAuditLog } from "../audit-logs/service";
 import { createReportedIncident } from "../incidents/service";
@@ -45,6 +45,12 @@ export async function getPublicStatusSummary(projectId: string) {
         title: statusUpdates.title,
         message: statusUpdates.message,
         state: statusUpdates.state,
+        causeConfirmed: sql<boolean>`exists (
+          select 1 from ${approvalRequests}
+          where ${approvalRequests.incidentId} = ${statusUpdates.incidentId}
+            and ${approvalRequests.externalRefs}->>'statusUpdateId' = ${statusUpdates.id}::text
+            and ${approvalRequests.externalRefs}->>'statusPageState' = 'IDENTIFIED'
+        )`,
         publishedAt: statusUpdates.publishedAt,
       })
       .from(statusUpdates)

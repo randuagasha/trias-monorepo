@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowUpRight } from "lucide-react";
 import {
   INCIDENT_STATUS_LABEL,
   ESCALATION_SOURCE_LABEL,
+  isEscalationActive,
+  escalationMessage,
   SEVERITY_BADGE_CLASS,
   SLA_STATE_LABEL,
   formatRemainingDuration,
@@ -23,7 +25,7 @@ export interface IncidentListItem {
   severity: IncidentSeverity;
   commitSha: string | null;
   confidence: number | null;
-  affectedRequests: number;
+  affectedRequests: number | null;
   escalatedAt: string | Date | null;
   escalationReason: string | null;
   escalationSource: EscalationSource | null;
@@ -79,11 +81,11 @@ export function IncidentCard({ item }: { item: IncidentListItem }) {
         </Link>
       </div>
 
-      {item.escalatedAt !== null && (
+      {item.escalatedAt !== null && isEscalationActive(item.status) && (
         <p className="register-escalation">
           <AlertTriangle size={15} aria-hidden="true" />
           <strong>Eskalasi{item.escalationSource ? ` · ${ESCALATION_SOURCE_LABEL[item.escalationSource]}` : ""}</strong>
-          <span>{item.escalationReason ?? "Perlu ditinjau Tech Lead"}</span>
+          <span>{item.escalationReason ? escalationMessage(item.escalationReason) : "Perlu ditinjau Tech Lead"}</span>
         </p>
       )}
     </li>

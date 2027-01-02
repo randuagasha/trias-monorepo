@@ -44,7 +44,7 @@ export function ServiceInspector({
           </dd>
         </div>
         <div>
-          <dt>Prioritas</dt>
+          <dt>Prioritas layanan</dt>
           <dd>{service.criticality}</dd>
         </div>
         <div>

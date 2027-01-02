@@ -99,7 +99,7 @@ function TeamContent() {
     <div className="mx-auto max-w-6xl space-y-6 wrap-anywhere">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--color-rule)] pb-5">
         <div>
-          <p className="mb-2 font-mono text-sm font-semibold text-[var(--color-primary)]">Tim &amp; Project</p>
+          <p className="mb-2 font-mono text-sm font-semibold text-[var(--color-primary)]">Tim dan Proyek</p>
           <h1 className="text-4xl font-bold tracking-tight">{team?.project.name ?? "Tim Anda"}</h1>
         </div>
         <Link className={link} href={"/status?projectId=" + user.projectId}>Lihat status publik <ArrowUpRight size={18} /></Link>
@@ -114,7 +114,7 @@ function TeamContent() {
         <div className="contents">
           {lead && <section className={panel + " border-t-4 border-t-[var(--color-primary)]!"}>
             <h2 className="text-xl font-semibold">Undang Developer</h2>
-            <p className={"mt-2 " + muted}>Gunakan email yang belum terdaftar. Kirim sendiri ke penerima agar mereka bisa mengatur kata sandi. Link berlaku 48 jam dan hanya bisa dipakai sekali.</p>
+            <p className={"mt-2 " + muted}>Masukkan email Developer yang belum terdaftar. Salin tautan yang dibuat, lalu kirim ke Developer. Tautan berlaku 48 jam dan hanya bisa dipakai sekali.</p>
             <form className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => {
               event.preventDefault();
               void createInvite(email);
@@ -123,14 +123,14 @@ function TeamContent() {
                 <input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)}
                   placeholder="developer@example.com" className="mt-2 block h-11 w-full rounded-md border border-[var(--color-control)] bg-white px-3 text-base font-normal" />
               </label>
-              <button className={primary} disabled={busy}><Link2 size={18} />Buat link</button>
+              <button className={primary} disabled={busy}><Link2 size={18} />Buat tautan</button>
             </form>
             {invite && team.pending.some((row) => row.id === invite.id) && (
               <CopyField key={invite.url} label={"Kirim hanya ke " + invite.email} value={invite.url} />
             )}
             {team.pending.length > 0 && <div className="mt-5 border-t border-[var(--color-rule)] pt-4">
               <h3 className="font-semibold">Menunggu konfirmasi</h3>
-              <p className={"mt-1 text-sm " + muted}>Membuat ulang link akan menonaktifkan link sebelumnya.</p>
+              <p className={"mt-1 text-sm " + muted}>Tautan lama tidak berlaku setelah Anda membuat tautan baru.</p>
               {team.pending.map((row) => (
                 <div key={row.id} className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
                   <div>{row.email}<p className={"text-sm " + muted}>Berlaku sampai {new Date(row.expiresAt).toLocaleString("id-ID")}</p></div>

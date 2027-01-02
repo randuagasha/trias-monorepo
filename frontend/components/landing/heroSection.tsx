@@ -98,7 +98,7 @@ export function HeroSection() {
       <div className="hero-bottomline">
         <span>SETIAP LANGKAH TERCATAT</span>
         <span>
-          PERLU PERSETUJUAN TIM <i>●</i>
+          PERLU PERSETUJUAN TECH LEAD <i>●</i>
         </span>
       </div>
     </section>

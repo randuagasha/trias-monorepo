@@ -12,7 +12,7 @@ export interface InvestigationPromptContext {
   incidentSource: string;
   incidentTitle: string;
   incidentDescription: string;
-  affectedRequests: number;
+  affectedRequests: number | null;
   currentSeverity: IncidentSeverity;
   stackTrace: string | null;
   parsedTrace: ParsedStackTrace;

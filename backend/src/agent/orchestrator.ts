@@ -447,7 +447,7 @@ export async function runIncidentInvestigation(options: {
   if (locked === "limited") {
     await recordFailure({ channel: "ai", reason: "quota", projectId: incident.projectId, incidentId: incident.id });
     emit({ type: "error", incidentId: incident.id,
-      message: "Kuota investigasi AI project untuk 24 jam terakhir sudah habis. Coba lagi nanti." });
+      message: "Kuota investigasi AI proyek untuk 24 jam terakhir sudah habis. Coba lagi nanti." });
     return;
   }
   if (!locked) {
@@ -610,7 +610,7 @@ export async function runIncidentInvestigation(options: {
         const summary =
           matches.length > 0
             ? `Ditemukan ${matches.length} runbook relevan: ${matches.map((r) => r.title).join("; ")}.`
-            : "Tidak ditemukan runbook historis yang cocok secara langsung.";
+            : "Belum ada runbook yang cocok dengan gejala ini.";
 
         await persistAgentStep({
           incidentId: incident.id,
@@ -661,7 +661,7 @@ export async function runIncidentInvestigation(options: {
           const step = {
             stepOrder: 4, toolName: "fetch_github_diff", status: "COMPLETE",
             durationMs: Date.now() - started,
-            outputSummary: "Langkah dilewati karena GitHub belum terhubung ke project ini.",
+            outputSummary: "Langkah dilewati karena GitHub belum terhubung ke proyek ini.",
           } as const;
           await persistAgentStep({ ...step, incidentId: incident.id, inputArgs: { skipped: true } });
           emit({ type: "step_completed", ...step });
@@ -840,7 +840,7 @@ export async function runIncidentInvestigation(options: {
             return { draft: null, model: null, warning };
           },
         )
-      : Promise.resolve({ draft: null, model: null, warning: "Snapshot file sumber tidak tersedia." });
+      : Promise.resolve({ draft: null, model: null, warning: "TRIASE belum bisa membaca isi file sumber." });
 
     const [llmResult, prResult] = await Promise.all([diagnosisPromise, prPromise]);
 
@@ -959,7 +959,7 @@ async function completeInvestigation({
 
   const step5Duration = Math.min(2_147_483_647, Date.now() - step5Start);
   const reasoningNote = requestedEffort ? `, reasoning diminta ${requestedEffort}` : "";
-  const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed}${reasoningNote})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Menunggu persetujuan TECH_LEAD. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
+  const step5Summary = `Diagnosis selesai (${finalSeverity}, confidence ${llmResult.data.confidence}%, model ${llmResult.modelUsed}${reasoningNote})${autoEscalation ? ` — Auto-escalated (${autoEscalation.source})` : ""}. Usulan dikirim ke Tech Lead untuk ditinjau. ${prResult.draft ? "Draft PR dan unit test tersedia." : prResult.warning}`;
 
   const resolvedCommitSha = diff?.shortSha ?? incident.commitSha ?? null;
 
@@ -1063,7 +1063,7 @@ async function completeInvestigation({
     let alertEmailError: string | undefined;
 
     if (incident.projectId !== LEGACY_PROJECT_ID) {
-      alertEmailError = "Email eskalasi belum diatur untuk project ini.";
+      alertEmailError = "Email eskalasi belum diatur untuk proyek ini.";
     } else {
       try {
         const sent = await sendEscalationAlertEmail({

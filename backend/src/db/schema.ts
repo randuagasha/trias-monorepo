@@ -135,7 +135,7 @@ export const incidents = pgTable("incidents", {
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   recoveryCheck: jsonb("recovery_check").$type<IncidentRecoveryCheck>(),
   postmortem: jsonb("postmortem").$type<IncidentPostmortem>(),
-  affectedRequests: integer("affected_requests").default(0).notNull(),
+  affectedRequests: integer("affected_requests"),
   escalatedAt: timestamp("escalated_at", { withTimezone: true }),
   escalationReason: text("escalation_reason"),
   escalationSource: escalationSourceEnum("escalation_source"),

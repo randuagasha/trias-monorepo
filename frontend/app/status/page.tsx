@@ -67,13 +67,23 @@ export default function PublicStatusPage() {
     };
   }, [reloadTick]);
 
+  useEffect(() => {
+    if (!data || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    if (data.updates.some((update) => update.id === id)) {
+      document.getElementById(id)?.scrollIntoView({ block: "center" });
+    }
+  }, [data]);
+
   const handleRefresh = () => {
     setIsLoading(true);
     setLoadError(null);
     setReloadTick((prev) => prev + 1);
   };
 
-  const overallMeta = data ? HEALTH_STYLE[data.overallStatus] : null;
+  const overallMeta = data?.services.length === 0
+    ? { bg: "bg-[var(--color-white)]", label: "Belum ada data", headline: "Belum ada layanan", subtext: "Tim belum menambahkan layanan aktif." }
+    : data ? HEALTH_STYLE[data.overallStatus] : null;
 
   return (
     <div
@@ -191,7 +201,7 @@ export default function PublicStatusPage() {
               </button>
               {data?.updatedAt && (
                 <span className="font-mono text-[13px] font-semibold">
-                  Diperbarui {formatTimestamp(data.updatedAt)}
+                  Data dimuat {formatTimestamp(data.updatedAt)}
                 </span>
               )}
             </div>

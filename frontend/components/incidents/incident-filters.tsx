@@ -70,7 +70,7 @@ export function IncidentFilters({
       </label>
 
       <label>
-        <span className="case-label">Keparahan</span>
+        <span className="case-label">Tingkat keparahan</span>
         <select
           value={severityFilter}
           data-filtered={Boolean(severityFilter)}

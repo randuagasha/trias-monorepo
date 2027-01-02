@@ -98,7 +98,7 @@ export interface IncidentDetail {
   resolvedAt: string | Date | null;
   recoveryCheck: IncidentRecoveryCheck | null;
   postmortem: IncidentPostmortem | null;
-  affectedRequests: number;
+  affectedRequests: number | null;
   escalatedAt: string | Date | null;
   escalationReason: string | null;
   escalationSource: EscalationSource | null;

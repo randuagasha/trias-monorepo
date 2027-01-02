@@ -85,7 +85,7 @@ export function RegisterView() {
   const [preview, setPreview] = useState<{ token: string; name?: string } | null>(null);
   const invitation = preview?.token === inviteToken ? preview : null;
   const blocked = joining && !invitation?.name;
-  const submitLabel = joining ? "Gabung ke project" : "Buat project";
+  const submitLabel = joining ? "Gabung ke proyek" : "Buat proyek";
 
   useEffect(() => {
     if (inviteToken === null) return;
@@ -131,7 +131,7 @@ export function RegisterView() {
     event.preventDefault();
     if (isSubmitting || blocked) return;
     if (!joining && projectName.trim().length < 2) {
-      setSubmitNotice({ tone: "error", message: "Nama project minimal 2 karakter." });
+      setSubmitNotice({ tone: "error", message: "Nama proyek minimal 2 karakter." });
       document.getElementById("register-project")?.focus();
       return;
     }
@@ -259,13 +259,13 @@ export function RegisterView() {
                 "max-[520px]:text-[40px]"
               }
             >
-              {joining ? "Gabung tim" : "Buat project"}
+              {joining ? "Gabung tim" : "Buat proyek"}
             </h1>
             <p className="mt-3 mb-0 text-base leading-relaxed wrap-anywhere text-[var(--color-muted-on-light)]">
               {!joining && "Anda akan menjadi Tech Lead. Setelah daftar, Anda bisa mengundang Developer dan menghubungkan aplikasi."}
               {joining && !invitation && "Memeriksa undangan…"}
               {invitation?.name && <>Anda diundang ke <strong>{invitation.name}</strong> sebagai Developer. Masukkan email yang diundang dan buat kata sandi sendiri.</>}
-              {invitation && !invitation.name && <span role="alert">Undangan tidak bisa dibuka. Muat ulang halaman atau minta link baru ke Tech Lead.</span>}
+              {invitation && !invitation.name && <span role="alert">Undangan tidak bisa dibuka. Muat ulang halaman atau minta tautan baru ke Tech Lead.</span>}
             </p>
           </div>
 
@@ -360,7 +360,7 @@ export function RegisterView() {
             {!joining && (
               <div className="flex flex-col gap-[7px]">
                 <label className="font-mono text-xs font-bold uppercase tracking-wider" htmlFor="register-project">
-                  Nama project
+                  Nama proyek
                 </label>
                 <div className={INPUT_SHELL_BASE + " " + INPUT_SHELL_DEFAULT_SHADOW}>
                   <span className="grid h-[46px] w-[42px] place-items-center border-r border-[var(--color-rule)]">
@@ -371,7 +371,7 @@ export function RegisterView() {
                     placeholder="Contoh, Lereng Kopi" autoComplete="organization"
                     value={projectName} onChange={(event) => setProjectName(event.target.value)} />
                 </div>
-                <p className="text-sm text-[var(--color-muted-on-light)]">Diundang sebagai Developer? Buka link dari Tech Lead Anda.</p>
+                <p className="text-sm text-[var(--color-muted-on-light)]">Untuk bergabung dengan tim, buka tautan undangan dari Tech Lead.</p>
               </div>
             )}
 
@@ -573,19 +573,19 @@ export function RegisterView() {
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="font-sans text-sm font-semibold text-[var(--color-muted-on-light)]">
-                    KEKUATAN KATA SANDI
+                    Syarat kata sandi terpenuhi
                   </span>
                   <span className="font-mono text-sm font-bold tabular-nums text-[var(--color-charcoal)]">
-                    {strength.percent}%
+                    {strength.passedCount} dari {strength.rules.length}
                   </span>
                 </div>
                 <div
                   className="relative h-[10px] w-full overflow-hidden rounded-none border border-[var(--color-charcoal)] bg-[var(--color-soft-gray)]"
                   role="progressbar"
-                  aria-label="Kekuatan kata sandi"
+                  aria-label="Syarat kata sandi terpenuhi"
                   aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={strength.percent}
+                  aria-valuemax={strength.rules.length}
+                  aria-valuenow={strength.passedCount}
                 >
                   <div
                     className={`h-full rounded-none transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none ${STRENGTH_BAR_BG[strength.percent]}`}

@@ -364,7 +364,7 @@ function ServicesRegistryContent() {
               aria-expanded={archiveOpen}
               onClick={() => setArchiveOpen(!archiveOpen)}
             >
-              {archiveOpen ? "Tutup arsip" : "Arsip layanan"}
+              {archiveOpen ? "Tutup arsip" : "Lihat layanan yang diarsipkan"}
             </button>
           )}
           {isTechLead && (
@@ -458,8 +458,8 @@ function ServicesRegistryContent() {
       )}
 
       {isTechLead && archiveOpen && (
-        <section className="atlas-editor atlas-create" aria-label="Arsip layanan">
-          <h2>Arsip layanan</h2>
+        <section className="atlas-editor atlas-create" aria-label="Layanan yang diarsipkan">
+          <h2>Layanan yang diarsipkan</h2>
           {archivedItems === undefined && <p>Memuat arsip…</p>}
           {archivedItems === null && <p>Arsip belum tersedia. Coba muat ulang.</p>}
           {archivedItems?.length === 0 && <p>Belum ada layanan yang diarsipkan.</p>}
@@ -579,7 +579,7 @@ function ServicesRegistryContent() {
             <>
               <div className="atlas-register-columns" aria-hidden="true">
                 <span>Layanan</span>
-                <span>Status / Prioritas</span>
+                <span>Status / Prioritas layanan</span>
                 <span>Endpoint / Pembaruan</span>
                 <span>Insiden</span>
               </div>

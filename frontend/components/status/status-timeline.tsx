@@ -36,6 +36,7 @@ export function StatusTimeline({
           {data.updates.map((update) => (
             <li
               key={update.id}
+              id={update.id}
               data-scroll-reveal="rise"
               className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-white)] p-4"
             >
@@ -44,7 +45,7 @@ export function StatusTimeline({
                   <span
                     className={`rounded-none border border-[var(--color-charcoal)] px-2 py-0.5 text-sm font-semibold wrap-anywhere ${UPDATE_STATE_STYLE[update.state]}`}
                   >
-                    {UPDATE_LABEL[update.state]}
+                    {update.state === "IDENTIFIED" && !update.causeConfirmed ? "Pembaruan penanganan" : UPDATE_LABEL[update.state]}
                   </span>
                   {update.serviceName && (
                     <span className="text-sm font-semibold wrap-anywhere text-[var(--color-muted-on-light)]">
@@ -57,7 +58,7 @@ export function StatusTimeline({
                   <span>{formatTimestamp(update.publishedAt)}</span>
                 </span>
               </div>
-              <h3 className="m-0 text-base font-bold wrap-anywhere">{update.title}</h3>
+              <h3 className="m-0 text-base font-bold wrap-anywhere">{update.title.replace(/^(Insiden TR-[\w-]+) Telah Dituntaskan$/, "$1 selesai")}</h3>
               <p className="mt-1.5 mb-0 text-[15px] leading-relaxed wrap-anywhere text-[var(--color-muted-on-light)]">
                 {statusMessage(update.message)}
               </p>

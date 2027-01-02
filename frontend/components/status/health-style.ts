@@ -7,8 +7,8 @@ export const HEALTH_STYLE: Record<
   OPERATIONAL: {
     bg: "bg-[var(--color-sage)]",
     label: "Normal",
-    headline: "Semua layanan normal",
-    subtext: "Layanan utama berjalan seperti biasa.",
+    headline: "Semua layanan dilaporkan normal",
+    subtext: "Status ini berdasarkan laporan tim. Pemeriksaan otomatis dicatat terpisah.",
   },
   DEGRADED: {
     bg: "bg-[var(--color-powder-blue)]",

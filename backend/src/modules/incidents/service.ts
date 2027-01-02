@@ -351,7 +351,7 @@ export async function insertReport(
       status: "OPEN",
       severity: serviceRow?.criticality ?? "P2",
       stackTrace: input.stackTrace?.trim() || null,
-      affectedRequests: Math.max(0, Math.round(input.affectedRequests ?? 0)),
+      affectedRequests: input.affectedRequests ?? null,
       createdAt: now,
       updatedAt: now,
     }).onConflictDoNothing({ target: incidents.code }).returning();
@@ -581,14 +581,14 @@ function buildPostmortem(
     );
     if (recovery.error) evidence.push(`Kegagalan probe: ${recovery.error}`);
   } else {
-    evidence.push("Belum ada recovery check yang tersimpan.");
+    evidence.push("Belum ada hasil pemeriksaan pemulihan.");
   }
   if (pr) {
     evidence.push(`PR #${pr.prNumber}: ${pr.state}, ${pr.draft ? "draft" : "non-draft"}, ${pr.merged ? "merged" : "belum merged"}; diperiksa ${pr.checkedAt}.`);
   } else if (refs?.githubPrNumber) {
     evidence.push(`Status PR #${refs.githubPrNumber} belum berhasil diverifikasi.`);
   } else {
-    evidence.push("Tidak ada PR terkait pada approval terakhir.");
+    evidence.push("Tidak ada PR yang terkait dengan persetujuan terakhir.");
   }
   const pricing = recovery?.functionalPricing;
   if (pricing) {
@@ -600,7 +600,7 @@ function buildPostmortem(
   }
   if (ci) evidence.push(`Checkout Pricing CI (${ci.headSha.slice(0, 8)}): ${ci.conclusion ?? ci.status} ${ci.runUrl ?? ""}`.trim());
   if (ci === null) evidence.push("Hasil CI Checkout Pricing belum terverifikasi.");
-  if (overrideReason) evidence.push(`Alasan override: ${overrideReason}`);
+  if (overrideReason) evidence.push(`Alasan penutupan manual: ${overrideReason}`);
   evidence.push(!overrideReason
     ? "Probe kesehatan lulus; hasil ini terbatas pada endpoint health yang diperiksa."
     : "Insiden ditutup dengan konfirmasi manual Tech Lead meskipun verifikasi pemulihan belum lengkap.");
@@ -626,7 +626,7 @@ function buildPostmortem(
     slaOutcome: sla.isBreached ? "BREACHED" : "MET",
     summary: `Insiden ${incident.code} ditutup oleh Tech Lead. ${incident.title}`,
     rootCause: incident.rootCause ?? "Akar masalah belum terdokumentasi.",
-    impact: `Layanan: ${serviceName ?? "tidak terpetakan"}. Permintaan terdampak yang tercatat: ${incident.affectedRequests}.`,
+    impact: `Layanan: ${serviceName ?? "tidak terpetakan"}. Jumlah permintaan terdampak: ${incident.affectedRequests ?? "belum diketahui"}.`,
     mitigationAndFix,
     recoveryEvidence: evidence.join("\n"),
     preventionNotes: preventionNotes?.trim() ||
@@ -740,21 +740,22 @@ export async function resolveMitigatedIncident(input: ResolveIncidentInput) {
       .returning();
 
     const recoveryMessage = verified
-      ? "Pemeriksaan endpoint kesehatan telah lulus."
-      : "Penutupan dilakukan dengan konfirmasi manual Tech Lead; verifikasi pemulihan belum lengkap.";
+      ? "Pemeriksaan pemulihan berhasil."
+      : "Tech Lead menutup insiden secara manual. Pemulihan belum terverifikasi sepenuhnya.";
+    const lastCheck = incident.recoveryCheck?.checkedAt;
     const serviceMessage = remainingActiveIncidents > 0
-      ? `Layanan masih memiliki ${remainingActiveIncidents} insiden aktif; status kesehatan tetap ${serviceHealthStatus}.`
+      ? `Masih ada ${remainingActiveIncidents} insiden aktif. Layanan masih ${serviceHealthStatus === "OUTAGE" ? "terhenti" : "terganggu"}.`
       : serviceRestoredToOperational
-        ? "Tidak ada insiden aktif lain; registri layanan ditandai OPERATIONAL."
-        : "Tidak ada layanan terkait pada registri.";
+        ? "Tim mencatat layanan sebagai normal karena tidak ada insiden aktif lain."
+        : "Insiden ini tidak terhubung ke layanan tertentu.";
 
     const [createdStatusUpdate] = await tx.insert(statusUpdates)
       .values({
         projectId: incident.projectId,
         incidentId: incident.id,
         serviceId: incident.serviceId,
-        title: `Insiden ${incident.code} Telah Dituntaskan`,
-        message: `Insiden ditutup oleh tim engineering. ${recoveryMessage} ${serviceMessage}`,
+        title: `Insiden ${incident.code} selesai`,
+        message: `${recoveryMessage} ${lastCheck ? "Pemeriksaan terakhir pada " + lastCheck + "." : "Belum ada pemeriksaan otomatis."} ${serviceMessage}`,
         state: remainingActiveIncidents > 0 ? "MONITORING" : "RESOLVED",
         isPublic: true,
         publishedAt: now,

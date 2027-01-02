@@ -126,6 +126,9 @@ export const approvalsRoutes = new Elysia({ name: "approvals", prefix: "/approva
           prDraft: t.Optional(prDraftSchema),
           githubIssueTitle: t.Optional(t.String({ minLength: 3, maxLength: 240 })),
           githubIssueBody: t.Optional(t.String({ minLength: 5, maxLength: 10000 })),
+          statusPageState: t.Optional(t.Union([
+            t.Literal("INVESTIGATING"), t.Literal("IDENTIFIED"), t.Literal("MONITORING"),
+          ])),
           targetHealth: t.Optional(t.Union([t.Literal("OUTAGE"), t.Literal("DEGRADED")])),
           statusPageDraft: t.Optional(t.String({ minLength: 5, maxLength: 2000 })),
           clientEmailDraft: t.Optional(t.String({ minLength: 5, maxLength: 5000 })),

@@ -1,4 +1,4 @@
-export const formats = ["Webhook bawaan", "Node.js / Bun", "Python", "Lereng Kopi"] as const;
+export const formats = ["Aplikasi sudah mendukung webhook", "Node.js / Bun", "Python", "Lereng Kopi"] as const;
 export type Format = (typeof formats)[number];
 
 export function integrationSamples(baseUrl: string, slug: string) {

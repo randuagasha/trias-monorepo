@@ -26,7 +26,8 @@ import { SERVICE_HEALTH_LABEL } from "@/components/services/types";
 import { api } from "@/lib/api-client";
 import { roleLabel, extractApiError, getAuthHeaders, type UserRole } from "@/lib/auth";
 import { buildCodingAgentFixPrompt } from "@/lib/fix-prompt";
-import { APPROVAL_STATUS_LABEL, FAILED_ACTION_LABEL, formatTimestamp } from "@/lib/incident-ui";
+import { useWorkspaceAuth } from "@/components/workspace/workspace-shell";
+import { UPDATE_LABEL, APPROVAL_STATUS_LABEL, FAILED_ACTION_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import { PricingCheckPanel } from "./pricing-check";
 import { DraftPrEditor } from "./draft-pr-editor";
 import { draftTarget } from "./draft-review";
@@ -101,6 +102,7 @@ function HitlWorkspaceInner({
   userRole,
   onReload,
 }: HitlWorkspaceInnerProps) {
+  const { user } = useWorkspaceAuth();
   const isTechLead = userRole === "TECH_LEAD";
   const isPending = approval.status === "PENDING";
   const canEdit = isTechLead && isPending;
@@ -110,6 +112,7 @@ function HitlWorkspaceInner({
   );
   const [githubIssueTitle, setGithubIssueTitle] = useState(approval.githubIssueTitle);
   const [githubIssueBody, setGithubIssueBody] = useState(approval.githubIssueBody);
+  const [phase, setPhase] = useState<NonNullable<ApprovalExternalRefs["statusPageState"]>>("INVESTIGATING");
   const [healthChoice, setHealthChoice] = useState<IncidentDetail["suggestedHealth"]>(null);
   const [statusPageDraft, setStatusPageDraft] = useState(approval.statusPageDraft);
   const [clientEmailDraft, setClientEmailDraft] = useState(approval.clientEmailDraft);
@@ -208,6 +211,7 @@ function HitlWorkspaceInner({
       const response = await api.api.approvals({ id: approval.id }).approve.post(
         {
           actionsConfig: selected,
+          statusPageState: selected.updateStatusPage ? phase : undefined,
           targetHealth: selected.updateStatusPage && incident.service
             ? healthChoice ?? incident.suggestedHealth ?? undefined
             : undefined,
@@ -335,7 +339,7 @@ function HitlWorkspaceInner({
               Persetujuan tindakan
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              TRIASE menjalankan tindakan ini setelah Tech Lead setuju.
+              {isPending ? "TRIASE menjalankan tindakan yang disetujui Tech Lead." : "Rincian keputusan Tech Lead dan hasil tindakan."}
             </span>
           </div>
         </div>
@@ -415,14 +419,14 @@ function HitlWorkspaceInner({
               "font-extrabold uppercase tracking-[0.12em]"
             }
           >
-            <h3>Tinjau draf</h3>
+            <h3>{approval.status === "EXECUTED" ? "Lihat draf yang disetujui" : "Tinjau draf"}</h3>
             <span>{canEdit ? "Bisa diedit" : "Hanya baca"}</span>
           </div>
 
           <div
             className="flex flex-wrap gap-1 border-b border-[var(--color-charcoal)]/30"
             role="tablist"
-            aria-label="Tinjau draf tindakan"
+            aria-label="Draf tindakan"
           >
             {ACTIONS.map(
               ({ label }, index, tabs) => (
@@ -645,7 +649,7 @@ function HitlWorkspaceInner({
             </div>
 
             {!incident.hasManagedIntegrations && (
-              <p>GitHub dan email belum terhubung. Anda bisa memperbarui halaman status project ini.</p>
+              <p>Proyek ini mendukung pembaruan status publik. GitHub dan email pelanggan belum tersedia.</p>
             )}
             <div className="draft-options">
               {ACTIONS.map(({ key, label, icon: Icon }) => (
@@ -665,6 +669,23 @@ function HitlWorkspaceInner({
               ))}
             </div>
 
+            {isPending && selected.updateStatusPage && (
+              <label className="flex min-w-0 flex-col gap-2 text-sm">
+                <strong>Tahap penanganan di halaman status</strong>
+                <span>Pilih “Penyebab ditemukan” hanya jika tim sudah memastikannya.</span>
+                <select
+                  className="min-h-11 w-full rounded-md border border-[var(--color-charcoal)] bg-white px-3"
+                  value={phase}
+                  onChange={(event) => setPhase(event.target.value as typeof phase)}
+                  disabled={!canEdit || isBusy}
+                >
+                  {(["INVESTIGATING", "IDENTIFIED", "MONITORING"] as const).map((state) => (
+                    <option key={state} value={state}>{UPDATE_LABEL[state]}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             {isPending && selected.updateStatusPage && incident.service && incident.suggestedHealth && (
               <label className="flex flex-col gap-2 text-sm">
                 <strong>Status layanan setelah publikasi</strong>
@@ -678,8 +699,8 @@ function HitlWorkspaceInner({
                   onChange={(event) => setHealthChoice(event.target.value === "OUTAGE" ? "OUTAGE" : "DEGRADED")}
                   disabled={!canEdit || isBusy}
                 >
-                  <option value="DEGRADED">Terganggu (DEGRADED)</option>
-                  <option value="OUTAGE">Terhenti (OUTAGE)</option>
+                  <option value="DEGRADED">Terganggu</option>
+                  <option value="OUTAGE">Terhenti</option>
                 </select>
               </label>
             )}
@@ -865,11 +886,13 @@ function HitlWorkspaceInner({
                       <li>Status saat publikasi — {SERVICE_HEALTH_LABEL[effectiveExternalRefs.publishedHealth]}</li>
                     )}
                     {effectiveExternalRefs.statusUpdateId && (
-                      <li className="flex items-center justify-between gap-2 border-b border-[rgba(52,58,54,0.25)] pb-1.5">
-                        <span className="font-bold">ID pembaruan status</span>
-                        <code className="max-w-full wrap-anywhere max-w-[130px] truncate">
-                          {effectiveExternalRefs.statusUpdateId}
-                        </code>
+                      <li className="grid min-w-0 gap-2">
+                        {effectiveExternalRefs.statusPageState && <span>Tahap saat publikasi — {UPDATE_LABEL[effectiveExternalRefs.statusPageState]}</span>}
+                        <a className="underline" href={`/status?projectId=${user.projectId}#${effectiveExternalRefs.statusUpdateId}`}>Lihat pembaruan di halaman status</a>
+                        <details>
+                          <summary className="cursor-pointer">ID pembaruan status</summary>
+                          <code className="wrap-anywhere">{effectiveExternalRefs.statusUpdateId}</code>
+                        </details>
                       </li>
                     )}
                     {effectiveExternalRefs.clientEmailId && (

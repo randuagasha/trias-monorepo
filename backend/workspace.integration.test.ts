@@ -96,6 +96,7 @@ test("archive, restore, health override, concurrent approval, historical inciden
   await call(path, 403, dev.token, { archived: true }, "PATCH");
   await call(path, 404, other.token, { archived: true }, "PATCH");
   const incident = (await call("incidents/report", 201, token, report)).item;
+  assert.equal(incident.affectedRequests, null);
   await call(path, 409, token, { archived: true }, "PATCH");
   await call("incidents/" + incident.id, 404, other.token);
   const actionsConfig = { createGithubIssue: false, updateStatusPage: true, sendClientEmail: false };
@@ -110,6 +111,8 @@ test("archive, restore, health override, concurrent approval, historical inciden
   await call(detail + "/investigate", 409, token, undefined, "POST");
   const approve = "approvals/" + approval.id + "/approve";
   await call(approve, 403, dev.token, { targetHealth: "DEGRADED" });
+  await call(approve, 422, token, { statusPageState: "RESOLVED" });
+  await call(approve, 400, token, { statusPageState: "IDENTIFIED", actionsConfig: { ...actionsConfig, updateStatusPage: false } });
   await call(approve, 422, token, { targetHealth: "OPERATIONAL" });
   await call(approve, 400, token, { actionsConfig: { ...actionsConfig, updateStatusPage: false } });
   const attempts = await Promise.all([url, second ?? url].map((base) => fetch(base + "/api/" + approve, {
@@ -120,10 +123,23 @@ test("archive, restore, health override, concurrent approval, historical inciden
   const published = await call(publicPath, 200);
   assert.equal(published.services[0].healthStatus, "DEGRADED");
   assert.equal(published.updates.length, 1);
+  assert.equal(published.updates[0].state, "INVESTIGATING");
+  assert.equal(published.updates[0].causeConfirmed, false);
   assert.equal((await call(detail, 200, token)).item.approvalRequests[0].externalRefs.publishedHealth, "DEGRADED");
   await call(path, 409, token, { archived: true }, "PATCH");
-  const another = (await call("incidents/report", 201, token, report)).item;
-  await db.update(incidents).set({ status: "MITIGATED" }).where(eq(incidents.id, another.id));
+  const another = (await call("incidents/report", 201, token, { ...report, affectedRequests: 0 })).item;
+  assert.equal(another.affectedRequests, 0);
+  await db.update(incidents).set({ status: "WAITING_APPROVAL" }).where(eq(incidents.id, another.id));
+  const [secondApproval] = await db.insert(approvalRequests).values({
+    incidentId: another.id, actionsConfig, githubIssueTitle: "Katalog", githubIssueBody: "Gangguan",
+    statusPageDraft: "Penyebab ditemukan.", clientEmailDraft: "Kami sedang menangani gangguan.",
+  }).returning();
+  await call("approvals/" + secondApproval.id + "/approve", 200, token, {
+    statusPageState: "IDENTIFIED", targetHealth: "DEGRADED",
+  });
+  const confirmed = (await call(publicPath, 200)).updates[0];
+  assert.equal(confirmed.state, "IDENTIFIED");
+  assert.equal(confirmed.causeConfirmed, true);
   await call("incidents/" + another.id + "/resolve", 200, token, {
     confirmUnverified: true, overrideReason: "Pemeriksaan manual pada insiden kedua",
   });
@@ -151,7 +167,8 @@ test("archive, restore, health override, concurrent approval, historical inciden
   await call("status/report", 201, undefined, publicReport);
   const audit = await call("audit-logs", 200, token);
   assert.equal(audit.archivedRunbooks, 1);
-  for (const action of ["SERVICE_ARCHIVED", "SERVICE_RESTORED", "APPROVAL_EXECUTED"]) {
+  assert.equal(audit.items.filter((row: { action: string }) => row.action === "APPROVAL_EXECUTED").length, 2);
+  for (const action of ["SERVICE_ARCHIVED", "SERVICE_RESTORED"]) {
     assert.equal(audit.items.filter((row: { action: string }) => row.action === action).length, 1);
   }
 });

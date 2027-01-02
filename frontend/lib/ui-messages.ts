@@ -1,3 +1,4 @@
+import { localizeDraft } from "../../backend/src/agent/draft-copy";
 import type { recoveryReadiness } from "../../backend/src/lib/recovery-readiness";
 
 export const readinessLabels: Record<ReturnType<typeof recoveryReadiness>, string> = {
@@ -71,16 +72,30 @@ export function statusMessage(message: string): string {
     .replace("Penutupan dilakukan dengan konfirmasi manual Tech Lead; verifikasi pemulihan belum lengkap.",
       "Tech Lead mengonfirmasi penutupan secara manual. Pemeriksaan pemulihan belum lengkap.")
     .replace("Tidak ada insiden aktif lain; registri layanan ditandai OPERATIONAL.",
-      "Tidak ada insiden aktif lain. Status layanan kembali normal.")
+      "Tidak ada insiden aktif lain. Tim mencatat layanan sebagai normal.")
     .replace(/Layanan masih memiliki (\d+) insiden aktif; status kesehatan tetap DEGRADED\./,
       "Layanan masih terganggu karena ada $1 insiden aktif.")
     .replace(/Layanan masih memiliki (\d+) insiden aktif; status kesehatan tetap OUTAGE\./,
       "Layanan masih terhenti karena ada $1 insiden aktif.");
 }
 
+export function reportNarrative(text: string) {
+  return localizeDraft(text).replace(/\b[Kk]ritikalitas (P\d)\b/g, "prioritas $1");
+}
+
+export function recoveryEvidence(message: string): string {
+  return message
+    .replace(/^Tidak ada PR terkait pada approval terakhir\.$/gm, "Tidak ada PR yang terkait dengan persetujuan terakhir.")
+    .replace(/^Alasan override:/gm, "Alasan penutupan manual:")
+    .replace(/^Belum ada recovery check yang tersimpan\.$/gm, "Belum ada hasil pemeriksaan pemulihan.");
+}
+
 export function investigationMessage(message: string): string {
+  if (message === "Tidak ditemukan runbook historis yang cocok secara langsung.") return "Belum ada runbook yang cocok dengan gejala ini.";
+  if (/^Langkah dilewati karena GitHub belum terhubung ke (?:project|proyek) ini\.$/.test(message)) return "GitHub belum tersedia untuk proyek ini.";
   if (message.startsWith("Layanan terdampak: ")) {
     return message
+      .replace(/\((P\d), status /, "(prioritas $1, status ")
       .replace("status OPERATIONAL)", "status normal)")
       .replace("status DEGRADED)", "status terganggu)")
       .replace("status OUTAGE)", "status terhenti)");
@@ -91,5 +106,6 @@ export function investigationMessage(message: string): string {
     .replace(" — Auto-escalated (SLA_BREACH)", ". Insiden otomatis diteruskan karena SLA terlewat")
     .replace(" — Auto-escalated (AI_LOW_CONFIDENCE)", ". Insiden otomatis diteruskan karena AI belum yakin")
     .replace(" — Auto-escalated (TOOL_FAILURE)", ". Insiden otomatis diteruskan karena pemeriksaan gagal")
-    .replace("Menunggu persetujuan TECH_LEAD.", "Menunggu persetujuan Tech Lead.");
+    .replace("Menunggu persetujuan TECH_LEAD.", "Usulan dikirim ke Tech Lead untuk ditinjau.")
+    .replace("Snapshot file sumber tidak tersedia.", "TRIASE belum bisa membaca isi file sumber.");
 }

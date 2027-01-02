@@ -20,6 +20,8 @@ import {
   INCIDENT_STATUS_LABEL,
   SOURCE_LABEL,
   ESCALATION_SOURCE_LABEL,
+  isEscalationActive,
+  escalationMessage,
   SEVERITY_BADGE_CLASS,
   SLA_BADGE_CLASS,
   SLA_STATE_LABEL,
@@ -110,11 +112,12 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
         alertEmailError: liveEscalation?.alertEmailError,
       };
     }
-    if (liveEscalation) {
+    if (liveEscalation && isEscalationActive(incident.status)) {
       return liveEscalation;
     }
     return null;
   }, [
+    incident.status,
     incident.escalatedAt,
     incident.escalationSource,
     incident.escalationReason,
@@ -250,7 +253,17 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
 
       {children}
 
-      {effectiveEscalation && (
+      {effectiveEscalation && !isEscalationActive(incident.status) && (
+        <details className="rounded-md border border-[var(--color-soft-gray)] p-4">
+          <summary className="cursor-pointer font-semibold">Riwayat eskalasi · {formatTimestamp(effectiveEscalation.escalatedAt)}</summary>
+          <p className="mt-2 wrap-anywhere">
+            {effectiveEscalation.escalationReason
+              ? escalationMessage(effectiveEscalation.escalationReason, true)
+              : "Insiden ini pernah diteruskan ke Tech Lead."}
+          </p>
+        </details>
+      )}
+      {effectiveEscalation && isEscalationActive(incident.status) && (
         <div
           role="alert"
           className="rounded-none border border-[var(--color-charcoal)] bg-[var(--color-dusty-rose)] p-4"
@@ -271,7 +284,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
           </div>
           {effectiveEscalation.escalationReason && (
             <p className="mt-2 mb-0 text-xs font-semibold leading-relaxed">
-              {effectiveEscalation.escalationReason}
+              {escalationMessage(effectiveEscalation.escalationReason)}
             </p>
           )}
           {effectiveEscalation.alertEmailSent !== undefined && (
@@ -381,7 +394,7 @@ export function IncidentHeader({ children, incident, liveEscalation, onReload }:
       <dl className="case-context">
         <div className="case-impact">
           <dt>Permintaan terdampak</dt>
-          <dd>{incident.affectedRequests}</dd>
+          <dd>{incident.affectedRequests ?? "Belum diketahui"}</dd>
         </div>
         <div className="case-service">
           <dt>Layanan terdampak</dt>

@@ -16,7 +16,7 @@ import { AlertCircle, ArrowUpRight, Check } from "lucide-react";
 import { WorkspaceShell, useWorkspaceAuth } from "@/components/workspace/workspace-shell";
 import { api } from "@/lib/api-client";
 import { extractApiError, getAuthHeaders } from "@/lib/auth";
-import { type IncidentSeverity, type IncidentStatus } from "@/lib/incident-ui";
+import { isEscalationActive, type IncidentSeverity, type IncidentStatus } from "@/lib/incident-ui";
 
 interface BannerNotice {
   tone: "success" | "error";
@@ -153,9 +153,7 @@ function IncidentsInboxContent() {
   const activeEscalatedCount = visibleItems.filter(
     (item) =>
       item.escalatedAt !== null &&
-      (item.status === "OPEN" ||
-        item.status === "INVESTIGATING" ||
-        item.status === "WAITING_APPROVAL"),
+      isEscalationActive(item.status),
   ).length;
 
   const waitingApprovalCount = visibleItems.filter(
@@ -174,7 +172,7 @@ function IncidentsInboxContent() {
         <div className="register-intro" data-scroll-reveal="rise">
           <h1>Daftar Insiden</h1>
           <p>
-            Cek insiden aktif, tenggat SLA, dan mana yang perlu ditangani dulu.
+            Lihat tingkat keparahan dan sisa waktu SLA untuk menentukan insiden yang perlu ditangani dulu.
           </p>
         </div>
         <dl className="register-summary" aria-label="Ringkasan hasil saat ini">
@@ -305,7 +303,7 @@ function IncidentsInboxContent() {
           </div>
           <div className="register-column-head" aria-hidden="true">
             <span>Insiden</span>
-            <span>Keparahan / Status</span>
+            <span>Tingkat keparahan / Status</span>
             <span>Layanan</span>
             <span>SLA</span>
             <span>Dilaporkan</span>

@@ -233,7 +233,7 @@ export async function publishStatusUpdateTool(input: {
       serviceId: input.serviceId,
       title: input.title.trim(),
       message: input.message.trim(),
-      state: input.state ?? "IDENTIFIED",
+      state: input.state ?? "INVESTIGATING",
       isPublic: true,
       publishedAt: new Date(),
     }).returning({ id: statusUpdates.id });

@@ -35,7 +35,7 @@ const NAV_GROUPS = [
   {
     label: "Infrastruktur",
     links: [
-      { href: "/team", label: "Tim & Project", icon: Users, exact: true },
+      { href: "/team", label: "Tim dan Proyek", icon: Users, exact: true },
       { href: "/services", label: "Layanan", icon: Server, exact: false },
       { href: "/topology", label: "Peta Layanan", icon: Network, exact: true },
     ],
@@ -192,18 +192,18 @@ export function WorkspaceNavigation({
             className="workspace-rail-context-trigger"
             ref={contextTrigger}
             type="button"
-            aria-label={"Informasi project " + user.projectName}
+            aria-label={"Informasi proyek " + user.projectName}
             aria-expanded={contextOpen}
             aria-controls="workspace-installation"
             onClick={() => setContextOpen((open) => !open)}
           >
             <Layers size={17} aria-hidden="true" />
-            <span className="workspace-rail-label"><small>Project</small><strong className="block truncate">{user.projectName}</strong></span>
+            <span className="workspace-rail-label"><small>Proyek</small><strong className="block truncate">{user.projectName}</strong></span>
             <ChevronDown className="workspace-rail-chevron" size={14} aria-hidden="true" />
             <span className="workspace-rail-tooltip" aria-hidden="true">{user.projectName}</span>
           </button>
           <div id="workspace-installation" className="workspace-rail-context-panel" hidden={!contextOpen}>
-            <span>Project aktif</span>
+            <span>Proyek aktif</span>
             <strong className="wrap-anywhere">{user.projectName}</strong>
             <Link href="/team" className="mt-2 block text-sm underline" onClick={closeDrawer}>Lihat tim</Link>
           </div>
