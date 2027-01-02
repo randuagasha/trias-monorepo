@@ -20,7 +20,7 @@
   background-image: none;
 }
 
-.forensics :is(button, a, summary, select, input, textarea, pre):focus-visible {
+.forensics :is(button, a, summary, pre):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }

@@ -53,6 +53,28 @@
   }
 }
 
+/* Keep focus visible within the edge of editable fields. */
+:where(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus,
+.account-page main form .border:has(> input:focus),
+.playbook-search-field:has(> input:focus) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+:where(input[type=checkbox], input[type=radio], input[type=range]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+}
+
+.account-page main form .border:has(> input):focus-within {
+  translate: none;
+}
+
+.account-page main form .border > input:focus,
+.playbook-search-field > input:focus {
+  outline: none;
+}
+
 /* Shared form surfaces for account and public pages. */
 :is(.account-page, .public-status) main {
   background-image: none;
@@ -124,8 +146,8 @@
   background: var(--color-forest);
 }
 
-.account-page main form :is(input, button):focus-visible,
-.public-status :is(input, textarea, button, select):focus-visible {
+.account-page main form button:focus-visible,
+.public-status form button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -144,14 +166,8 @@
   opacity: 1;
 }
 
-.account-page main form .border:has(> input:focus) {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.account-page main form .border > input:focus-visible,
-.account-page main form .border:has(> input):has(> button:focus) {
-  outline: none;
+.account-page main form .border:has(> input) > button:focus-visible {
+  outline-offset: -2px;
 }
 
 .workspace-shell {

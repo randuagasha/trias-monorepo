@@ -127,7 +127,7 @@ export function ExternalAgentPanel({ incident, task, onReload }: {
           <strong>3. Impor hasil untuk ditinjau</strong>
           <div className="flex flex-wrap items-center gap-3">
             {!paste && (
-              <label className="case-button relative focus-within:outline-2">
+              <label className="case-button relative focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[var(--color-primary)]">
                 <FileUp size={15} /> {filename ? "Ganti file" : "Pilih agent-result.json"}
                 <input type="file" accept=".json,application/json" disabled={!!busy}
                   className="absolute inset-0 w-full cursor-pointer opacity-0"
