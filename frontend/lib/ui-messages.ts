@@ -107,5 +107,5 @@ export function investigationMessage(message: string): string {
     .replace(" — Auto-escalated (AI_LOW_CONFIDENCE)", ". Insiden otomatis diteruskan karena AI belum yakin")
     .replace(" — Auto-escalated (TOOL_FAILURE)", ". Insiden otomatis diteruskan karena pemeriksaan gagal")
     .replace("Menunggu persetujuan TECH_LEAD.", "Usulan dikirim ke Tech Lead untuk ditinjau.")
-    .replace("Snapshot file sumber tidak tersedia.", "TRIASE belum bisa membaca isi file sumber.");
+    .replace("Snapshot file sumber tidak tersedia.", "TRIAS belum bisa membaca isi file sumber.");
 }

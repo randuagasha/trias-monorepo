@@ -332,7 +332,7 @@ export function IncidentCore() {
             <circle className="center-face" cx="250" cy="250" r="96" />
             <circle className="center-hatch" cx="250" cy="250" r="89" />
             <text x="250" y="224" textAnchor="middle" className="center-label">
-              TRIASE / 01
+              TRIAS / 01
             </text>
             <path className="center-rule" d="M213 237H287" />
             <text x="250" y="264" textAnchor="middle" className="center-status">

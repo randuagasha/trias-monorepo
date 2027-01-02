@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TRIASE — Temukan penyebab insiden",
+  title: "TRIAS — Temukan penyebab insiden",
   description:
-    "TRIASE membantu tim menyelidiki insiden dan meninjau bukti dengan bantuan AI. Tech Lead menyetujui tindakan sebelum dijalankan.",
+    "TRIAS membantu tim menyelidiki insiden dan meninjau bukti dengan bantuan AI. Tech Lead menyetujui tindakan sebelum dijalankan.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

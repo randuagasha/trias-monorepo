@@ -384,7 +384,7 @@ export async function approveAndExecuteRequest(
       const recipient = input.clientEmailRecipient?.trim() || getDefaultClientEmail();
       const sent = await sendClientEmailTool({
         to: recipient,
-        subject: `[TRIASE ${existingRow.incident.code}] Pembaruan Penanganan Insiden`,
+        subject: `[TRIAS ${existingRow.incident.code}] Pembaruan Penanganan Insiden`,
         body: nextEmailDraft,
       });
       externalRefs.clientEmailId = sent.emailId;

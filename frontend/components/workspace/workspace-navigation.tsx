@@ -162,10 +162,10 @@ export function WorkspaceNavigation({
     <>
       <div className="workspace-rail-head">
         <div className="workspace-rail-brand-row">
-          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden" onClick={closeDrawer}>
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIAS OPS — Daftar Insiden" onClick={closeDrawer}>
             <BrandMark size={34} />
-            <span className="workspace-rail-wordmark workspace-rail-label">TRIASE <small>OPS</small></span>
-            <span className="workspace-rail-tooltip" aria-hidden="true">TRIASE OPS</span>
+            <span className="workspace-rail-wordmark workspace-rail-label">TRIAS <small>OPS</small></span>
+            <span className="workspace-rail-tooltip" aria-hidden="true">TRIAS OPS</span>
           </Link>
           {mobile ? (
             <button className="workspace-rail-close" type="button" onClick={closeDrawer} aria-label="Tutup menu">
@@ -282,7 +282,7 @@ export function WorkspaceNavigation({
         ref={drawer}
         id="workspace-drawer"
         className="workspace-rail workspace-drawer"
-        aria-label="Navigasi TRIASE"
+        aria-label="Navigasi TRIAS"
         onClose={() => setDrawerOpen(false)}
         onCancel={(event) => {
           event.preventDefault();
@@ -295,14 +295,14 @@ export function WorkspaceNavigation({
         {mobile && <div className="workspace-drawer-body">{rail}</div>}
       </dialog>
       {!mobile && (
-        <aside className="workspace-rail" aria-label="Menu samping TRIASE">{rail}</aside>
+        <aside className="workspace-rail" aria-label="Menu samping TRIAS">{rail}</aside>
       )}
 
       <div className="workspace-frame-content">
         <header className="workspace-mobile-bar">
-          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIASE OPS — Daftar Insiden">
+          <Link href="/incidents" className="workspace-rail-brand" aria-label="TRIAS OPS — Daftar Insiden">
             <BrandMark size={34} />
-            <span className="workspace-rail-wordmark">TRIASE <small>OPS</small></span>
+            <span className="workspace-rail-wordmark">TRIAS <small>OPS</small></span>
           </Link>
           <button
             type="button"

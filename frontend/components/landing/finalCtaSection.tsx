@@ -8,7 +8,7 @@ export function FinalCtaSection() {
     <section className="final-cta" id="enter">
       <div className="final-cta-grid" data-scroll-reveal="mask" aria-hidden="true" />
       <div className="final-cta-meta">
-        <span>TRIASE / PENANGANAN INSIDEN</span>
+        <span>TRIAS / PENANGANAN INSIDEN</span>
         <span>{demoMode ? "05" : "02"} / PENYELESAIAN</span>
       </div>
       <p className="eyebrow">DARI INVESTIGASI HINGGA PEMULIHAN</p>

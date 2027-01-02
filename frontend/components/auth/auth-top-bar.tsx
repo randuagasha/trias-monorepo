@@ -19,11 +19,11 @@ export function AuthTopBar({ actionLabel, actionHref }: AuthTopBarProps) {
         text-[var(--color-charcoal)] 
         no-underline"
         href="/"
-        aria-label="Beranda TRIASE"
+        aria-label="Beranda TRIAS"
       >
         <BrandMark />
         <span className="font-sans text-[13px] font-extrabold uppercase leading-none tracking-[0.14em] text-[var(--color-charcoal)]">
-          TRIASE
+          TRIAS
           <span className="ml-[2px] align-super font-mono text-[9px] font-semibold leading-none text-[var(--color-muted-on-light)]">
             ®
           </span>

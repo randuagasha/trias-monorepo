@@ -32,7 +32,7 @@ export function ForgotPassword() {
       }
     }}>
       <label className="block font-semibold">Email pemulihan
-        <input className={field} type="email" required maxLength={254} name="email" autoComplete="email" placeholder="Email akun TRIASE"/>
+        <input className={field} type="email" required maxLength={254} name="email" autoComplete="email" placeholder="Email akun TRIAS"/>
       </label>
       <button disabled={busy} className={submit}>{busy ? "Memproses…" : "Kirim link pemulihan"}</button>
       {notice && <p role="status">{notice}</p>}
@@ -99,7 +99,7 @@ export function PasswordForm({ token }: { token?: string }) {
 export function ResetPassword({ token }: { token: string }) {
   return <main className="grid min-h-svh place-items-center p-4">
     <section className="w-full max-w-md space-y-5 rounded-lg border bg-[var(--color-white)] p-5 sm:p-8">
-      <p className="font-mono font-semibold text-[var(--color-primary)]">TRIASE</p>
+      <p className="font-mono font-semibold text-[var(--color-primary)]">TRIAS</p>
       <h1 className="text-3xl font-bold">Atur ulang kata sandi</h1>
       {/^[a-f0-9]{64}$/.test(token)
         ? <PasswordForm token={token}/>

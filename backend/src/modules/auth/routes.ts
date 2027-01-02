@@ -76,7 +76,7 @@ export const authRoutes = new Elysia({ name: "auth", prefix: "/auth" })
     const origin = recoveryOrigin();
     if (!origin || !isEmailConfigured()) {
       await recordFailure({ channel: "email", reason: "configuration", httpStatus: 503 });
-      return status(503, { error: "Email pemulihan belum dikonfigurasi. Hubungi pengelola TRIASE." });
+      return status(503, { error: "Email pemulihan belum dikonfigurasi. Hubungi pengelola TRIAS." });
     }
     await Promise.all([
       requestPasswordReset(body.email, origin),

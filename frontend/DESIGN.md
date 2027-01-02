@@ -1,6 +1,6 @@
-# TRIASE — Design System & Visual Guidelines
+# TRIAS — Design System & Visual Guidelines
 
-> Dokumen ini merupakan pedoman utama desain visual dan pengalaman pengguna untuk TRIASE. Seluruh halaman, komponen, interaksi, dan animasi frontend harus mengikuti prinsip yang ditetapkan di sini.
+> Dokumen ini merupakan pedoman utama desain visual dan pengalaman pengguna untuk TRIAS. Seluruh halaman, komponen, interaksi, dan animasi frontend harus mengikuti prinsip yang ditetapkan di sini.
 >
 > **Aturan pemeliharaan:** Setiap perubahan pada identitas visual, design token, tipografi, sistem layout, komponen visual, pola interaksi, atau standar animasi wajib diikuti dengan pembaruan dokumen ini.
 
@@ -10,7 +10,7 @@
 
 ### 1.1 Product Identity
 
-TRIASE adalah platform AI-assisted DevOps Incident Investigation & Response.
+TRIAS adalah platform AI-assisted DevOps Incident Investigation & Response.
 
 Produk ini membantu tim engineering memahami insiden produksi melalui pengumpulan bukti, investigasi AI, analisis akar masalah, persiapan remediasi, dan persetujuan manusia sebelum tindakan eksternal dijalankan.
 
@@ -29,7 +29,7 @@ Identitas visual harus mencerminkan karakter tersebut:
 
 **Experimental Engineering / Digital Industrial Luxury**
 
-TRIASE tidak boleh terlihat seperti template dashboard SaaS yang mudah ditemukan di internet.
+TRIAS tidak boleh terlihat seperti template dashboard SaaS yang mudah ditemukan di internet.
 
 Desain harus memiliki karakter visual yang kuat, dengan komposisi yang berani, hierarki visual yang tidak monoton, serta detail teknis yang terasa menjadi bagian dari identitas produk.
 
@@ -197,7 +197,7 @@ Komponen berbentuk card tetap boleh digunakan apabila memang sesuai dengan kebut
 | Runbooks | Search-driven knowledge archive |
 | Audit Logs | Chronological data console |
 
-Setiap halaman boleh mempunyai pola layout yang berbeda, tetapi harus tetap konsisten dengan identitas visual TRIASE.
+Setiap halaman boleh mempunyai pola layout yang berbeda, tetapi harus tetap konsisten dengan identitas visual TRIAS.
 
 ---
 
@@ -253,7 +253,7 @@ State harus memiliki perbedaan visual yang jelas dan konsisten.
 
 ### 6.1 Motion Philosophy
 
-Animasi merupakan bagian dari karakter TRIASE.
+Animasi merupakan bagian dari karakter TRIAS.
 
 Gerakan harus terasa:
 
@@ -389,7 +389,7 @@ Pastikan tidak ada horizontal overflow yang tidak disengaja.
 
 Sebelum menyelesaikan halaman atau komponen, pastikan:
 
-- [ ] Identitas visual TRIASE tetap terasa.
+- [ ] Identitas visual TRIAS tetap terasa.
 - [ ] Komposisi tidak terlihat seperti template SaaS generik.
 - [ ] Hierarki visual jelas.
 - [ ] Layout sesuai dengan fungsi halaman.
@@ -422,7 +422,7 @@ Jangan membiarkan implementasi aktual berbeda dari dokumentasi.
 
 Apabila sebuah keputusan desain berubah, perbarui dokumen ini pada pekerjaan yang sama sebelum perubahan dianggap selesai.
 
-**`DESIGN.md` adalah sumber acuan utama untuk keputusan desain visual frontend TRIASE.**
+**`DESIGN.md` adalah sumber acuan utama untuk keputusan desain visual frontend TRIAS.**
 
 ## Incident Inbox dan Detail Insiden
 
@@ -440,8 +440,8 @@ Rute `/services` menampilkan ringkasan inventaris di atas daftar editorial. Iden
 
 Rute `/topology` menempatkan ringkasan data dan filter di atas kanvas yang dapat digeser dan diperbesar. Layanan tampil sebagai simpul lingkaran berlabel di luar, dengan warna kesehatan dan kode kritikalitas P0–P3. Simpul insiden lebih kecil, bercabang dari layanan yang dirujuk oleh `serviceId`. Layanan tanpa insiden berdiri sendiri. Posisi dihitung dari data lengkap agar simpul yang terlihat tetap di tempatnya saat filter berubah. Pada skala rendah, label sekunder disembunyikan untuk menjaga peta terbaca. Panel inspeksi menampilkan detail dan referensi operasional terkait, di bawah peta pada layar sempit.
 
-## TRIASE Landing Page
+## TRIAS Landing Page
 
-TRIASE uses Pastel Industrial Neo-Brutalism for its landing-page section rhythm, with hard Charcoal borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Paper, Sage, and Powder Blue surfaces. The Hero uses a softer industrial instrument treatment: a quiet Sage grid, muted circular segments, warm Ivory center, and fine Charcoal measurement lines. Dusty Rose marks incidents and critical failures; Powder Blue marks secondary technical information and degraded services; Sage marks healthy services and approval states. The system topology uses Sage with a Paper graph field, the investigation stage panel uses Powder Blue, the trace console uses Charcoal, human approval uses a Powder Blue field with a Paper workspace, and the final CTA returns to Sage.
+TRIAS uses Pastel Industrial Neo-Brutalism for its landing-page section rhythm, with hard Charcoal borders, asymmetrical scale, compressed headline blocks, heavy section numbers, and alternating Paper, Sage, and Powder Blue surfaces. The Hero uses a softer industrial instrument treatment: a quiet Sage grid, muted circular segments, warm Ivory center, and fine Charcoal measurement lines. Dusty Rose marks incidents and critical failures; Powder Blue marks secondary technical information and degraded services; Sage marks healthy services and approval states. The system topology uses Sage with a Paper graph field, the investigation stage panel uses Powder Blue, the trace console uses Charcoal, human approval uses a Powder Blue field with a Paper workspace, and the final CTA returns to Sage.
 
 The Hero is a procedural five-stage Incident Core with source nodes for GitHub, logs, monitoring, deployment, and client communication. Its calm Sage field and low contrast guide marks keep the circular instrument as the focal point. Pointer tilt and depth parallax use restrained spring values; segment selection updates one contextual stage annotation measured from the selected SVG segment and clamped inside the core area. Touch and click select a stage persistently, while pointer hover only previews it. Segment geometry is rounded to a fixed precision before rendering so server and browser SVG attributes match. CSS fades in the Core as a single layer. Scrolling during the Hero entrance finishes the reveal immediately, and `prefers-reduced-motion` skips the entrance. Pointer events share one position update per animation frame. The System section uses a deterministic SVG service graph on larger screens and a dependency-labeled service list on small screens. Selecting a service highlights its upstream and downstream paths and updates its inspector. A local incident simulation advances from DB PRIMARY to PAYMENTS WORKER, CHECKOUT API, and CLIENT APPLICATION. It can be paused, resumed, and replayed; the topology view can be reset without contacting external services. GSAP drives one pinned desktop investigation story containing its headline and stage panel. Timeline progress is the source for the active scroll stage; stage controls seek to their corresponding scroll position on desktop and select directly in the unpinned responsive layout. The headline rises and fades in with a short stagger, using CSS opacity and translation. The Core tooltip goes directly to its measured position when it mounts, then uses Motion transforms between subsequent positions. Motion also handles trace disclosure, action choice, and local approval feedback. Small screens retain tap selection and the core visualization while disabling desktop pinning.

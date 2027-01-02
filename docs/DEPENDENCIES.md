@@ -1,4 +1,4 @@
-# Dependensi Triase
+# Dependensi Trias
 
 | Nama Paket | Versi | Workspace | Fungsi | Lisensi |
 | --- | --- | --- | --- | --- |

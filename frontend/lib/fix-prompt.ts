@@ -13,7 +13,7 @@ export function buildCodingAgentFixPrompt(incident: IncidentDetail): string {
   const sections: string[] = [
     `# Incident Fix Request ${incident.code} (${incident.severity})`,
     "",
-    "Fix the production incident below using the findings from the TRIASE investigation.",
+    "Fix the production incident below using the findings from the TRIAS investigation.",
     "",
     "## Incident Context",
     `- **Incident Code:** \`${incident.code}\``,

@@ -15,7 +15,7 @@ import {
 import { ExternalAgentPanel } from "./external-agent-panel";
 import { getAuthHeaders, getAuthToken } from "@/lib/auth";
 import { API_BASE_URL, api } from "@/lib/api-client";
-import type { investigationOptions } from "@triase/backend/src/agent/model-options";
+import type { investigationOptions } from "@trias/backend/src/agent/model-options";
 import { investigationMessage } from "@/lib/ui-messages";
 import { STEP_LABEL, TOOL_LABEL, formatTimestamp } from "@/lib/incident-ui";
 import type {

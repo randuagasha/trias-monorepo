@@ -78,7 +78,7 @@ function AuditLedgerContent() {
             : { key, events: response.data.items, archivedRunbooks: response.data.archivedRunbooks },
         );
       } catch {
-        if (active) setResult({ key, error: "Server TRIASE tidak dapat dihubungi." });
+        if (active) setResult({ key, error: "Server TRIAS tidak dapat dihubungi." });
       }
     }
     void load();

@@ -72,7 +72,7 @@ function SetupInstructions({ slug }: { slug: string }) {
       <p>Simpan dua variabel ini di server aplikasi Anda. Ganti <code>&lt;kunci-project&gt;</code> dengan kunci dari langkah 2. Mulai ulang server atau deploy ulang setelah menyimpan.</p>
       <CopyBlock label="Variabel server" value={sample.env}/>
       {format === "Lereng Kopi" ?
-        <p>{slug === "checkout-api" ? "Pelapor checkout sudah terpasang. Saat checkout gagal, toko akan mengirim laporan ke TRIASE." : "Untuk laporan checkout, buat atau pilih layanan dengan slug checkout-api di langkah 1."}</p>
+        <p>{slug === "checkout-api" ? "Pelapor checkout sudah terpasang. Saat checkout gagal, toko akan mengirim laporan ke TRIAS." : "Untuk laporan checkout, buat atau pilih layanan dengan slug checkout-api di langkah 1."}</p>
         : <>
           <p>Panggil fungsi ini di server saat terjadi error. Gunakan satu <code>eventId</code> unik per kejadian dan pakai kembali ID yang sama bila mengulang pengiriman.</p>
           <CopyBlock label={format} value={format === "Python" ? sample.python : sample.node}/>
@@ -121,7 +121,7 @@ function Delivery({ status, slug, refresh, busy }: {
         {title}
       </strong>
       {status.report && <p><Link className="font-semibold underline" href={"/incidents/" + status.report.id}>Buka {status.report.code}</Link> · {new Date(status.report.at).toLocaleString("id-ID")}</p>}
-      <p>{status.testedAt ? "Uji dari TRIASE berhasil pada " + new Date(status.testedAt).toLocaleString("id-ID") : "Koneksi belum diuji dari TRIASE."}</p>
+      <p>{status.testedAt ? "Uji dari TRIAS berhasil pada " + new Date(status.testedAt).toLocaleString("id-ID") : "Koneksi belum diuji dari TRIAS."}</p>
       {status.externalTestedAt && <p>Uji dari aplikasi diterima pada {new Date(status.externalTestedAt).toLocaleString("id-ID")}</p>}
       {!connected && status.testedAt && <p>Kirim uji dari server aplikasi untuk memastikan webhook tersambung.</p>}
       <button className={textButton} onClick={refresh} disabled={busy}><RefreshCw size={16}/>Perbarui riwayat pengiriman</button>
@@ -333,7 +333,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
     setBusy(true);
     try {
       const result = await api.api.incidents.report.post({
-        serviceSlug: selected.slug, testOnly: true, title: "Uji koneksi", description: "Pemeriksaan dari dashboard TRIASE",
+        serviceSlug: selected.slug, testOnly: true, title: "Uji koneksi", description: "Pemeriksaan dari dashboard TRIAS",
       }, { headers: { "x-webhook-key": key || existing.trim(), ...getAuthHeaders() } });
       if (!result.data || !("testOnly" in result.data)) {
         setError(extractApiError(result.error, "Uji gagal. Periksa kunci dan layanan."));
@@ -415,7 +415,7 @@ export function ConnectionGuide({ lead, managed, hasWebhook, onChange }: GuidePr
           {state && !active && <p>Belum ada kunci proyek. {lead ? <button className={textButton} onClick={() => setStep(1)}>Buat kunci webhook</button> : "Hubungi Tech Lead."}</p>}
           {state && active && <>
             {lead && <div className="space-y-3">
-              <p>Uji di sini untuk memeriksa kunci dan slug. Kirim uji dari server aplikasi untuk memastikan TRIASE menerima pengiriman.</p>
+              <p>Uji di sini untuk memeriksa kunci dan slug. Kirim uji dari server aplikasi untuk memastikan TRIAS menerima pengiriman.</p>
               {!key && <label className="block font-semibold">Kunci webhook proyek
                 <input type="password" autoComplete="off" className={input} maxLength={512} value={existing} onChange={e => setExisting(e.target.value)} placeholder="Tempel kunci yang tersimpan di server"/>
               </label>}

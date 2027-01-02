@@ -42,7 +42,7 @@ export async function requestPasswordReset(email: string, origin: string) {
   try {
     await sendClientNotificationEmail({
       to: issued.address,
-      subject: "Atur ulang kata sandi TRIASE",
+      subject: "Atur ulang kata sandi TRIAS",
       body: [
         "Gunakan tautan sekali pakai ini dalam 15 menit untuk membuat kata sandi baru.",
         origin + "/login#reset=" + issued.token,
@@ -96,8 +96,8 @@ export async function replacePassword(proof: Proof, password: string) {
   if (isEmailConfigured()) {
     try {
       await sendClientNotificationEmail({
-        to: result.email, subject: "Kata sandi TRIASE berubah",
-        body: "Kata sandi Anda telah diubah. Semua sesi sudah diakhiri. Jika ini bukan Anda, segera atur ulang kata sandi melalui halaman masuk TRIASE dan hubungi tim Anda.",
+        to: result.email, subject: "Kata sandi TRIAS berubah",
+        body: "Kata sandi Anda telah diubah. Semua sesi sudah diakhiri. Jika ini bukan Anda, segera atur ulang kata sandi melalui halaman masuk TRIAS dan hubungi tim Anda.",
       });
     } catch {
       await recordFailure({ projectId: result.projectId, channel: "email", reason: "password" });

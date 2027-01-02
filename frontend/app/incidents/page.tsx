@@ -67,7 +67,7 @@ function IncidentsInboxContent() {
         setItems(response.data.items as IncidentListItem[]);
       } catch {
         if (active) {
-          setErrorMessage("Server TRIASE tidak dapat dihubungi.");
+          setErrorMessage("Server TRIAS tidak dapat dihubungi.");
         }
       } finally {
         if (active) {

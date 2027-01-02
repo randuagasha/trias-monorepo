@@ -53,7 +53,7 @@ export default function PublicStatusPage() {
         setData(response.data as PublicStatusData);
       } catch {
         if (active) {
-          setLoadError("Server status TRIASE tidak dapat dihubungi.");
+          setLoadError("Server status TRIAS tidak dapat dihubungi.");
         }
       } finally {
         if (active) {
@@ -100,7 +100,7 @@ export default function PublicStatusPage() {
           >
             <BrandMark />
             <span className="font-sans text-sm font-extrabold uppercase tracking-[0.14em]">
-              TRIASE
+              TRIAS
               <span className="ml-1 font-mono text-[13px] font-semibold text-[var(--color-muted-on-light)]">
                 {"// STATUS PUBLIK"}
               </span>
@@ -223,7 +223,7 @@ export default function PublicStatusPage() {
             "tracking-[0.12em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
           }
         >
-          <span>TRIASE // STATUS PUBLIK</span>
+          <span>TRIAS // STATUS PUBLIK</span>
           <span>STATUS LAYANAN TERKINI</span>
         </div>
       </footer>

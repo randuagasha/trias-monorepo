@@ -456,7 +456,7 @@ export function RegisterView() {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="operator@triase.dev"
+                  placeholder="operator@trias.test"
                   className={
                     "h-[46px] min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 " +
                     "font-sans text-[13px] font-medium leading-[1.2] " +

@@ -1,4 +1,4 @@
-# Alur Modul Triase
+# Alur Modul Trias
 
 ## Project dan tim
 
@@ -71,11 +71,11 @@ Investigasi otomatis dan eksternal memilih frame pertama dari stack trace yang m
 
 ## Investigasi dengan agen eksternal
 
-Panel Langkah berikutnya langsung menjalankan investigasi otomatis. Pilihan model dan reasoning berasal dari konfigurasi API. Tugas eksternal yang sedang berjalan tetap dapat diimpor atau dibatalkan. Semua endpoint memerlukan sesi. Tanpa parameter mode, investigasi otomatis memakai LLM backend. Tanpa pilihan model explicit, konfigurasi bawaan dan fallback tetap dipakai. Pilihan otomatis explicit dipakai untuk diagnosis dan draf PR tanpa fallback antar-model agar hasil dapat dibandingkan. TRIASE mencatat pilihan reasoning sebagai level yang diminta serta nama model yang dilaporkan respons bila tersedia.
+Panel Langkah berikutnya langsung menjalankan investigasi otomatis. Pilihan model dan reasoning berasal dari konfigurasi API. Tugas eksternal yang sedang berjalan tetap dapat diimpor atau dibatalkan. Semua endpoint memerlukan sesi. Tanpa parameter mode, investigasi otomatis memakai LLM backend. Tanpa pilihan model explicit, konfigurasi bawaan dan fallback tetap dipakai. Pilihan otomatis explicit dipakai untuk diagnosis dan draf PR tanpa fallback antar-model agar hasil dapat dibandingkan. TRIAS mencatat pilihan reasoning sebagai level yang diminta serta nama model yang dilaporkan respons bila tersedia.
 
-1. Untuk integrasi eksternal melalui API pada insiden OPEN atau REJECTED, TRIASE menyimpan preferensi di langkah kelima. Gunakan `/model` dan `/effort` di Command Code untuk mengatur sesi yang akan menjalankan tugas. `POST /api/incidents/:id/investigate?mode=external` menjalankan empat alat baca melalui SSE. Backend menyimpan bukti di `incidents`, membuat langkah kelima di `agent_steps` dan mengirim `external_task_ready`. Status tetap INVESTIGATING. ID langkah kelima menjadi taskId sehingga halaman dapat dimuat ulang.
+1. Untuk integrasi eksternal melalui API pada insiden OPEN atau REJECTED, TRIAS menyimpan preferensi di langkah kelima. Gunakan `/model` dan `/effort` di Command Code untuk mengatur sesi yang akan menjalankan tugas. `POST /api/incidents/:id/investigate?mode=external` menjalankan empat alat baca melalui SSE. Backend menyimpan bukti di `incidents`, membuat langkah kelima di `agent_steps` dan mengirim `external_task_ready`. Status tetap INVESTIGATING. ID langkah kelima menjadi taskId sehingga halaman dapat dimuat ulang.
 2. **Unduh tugas** memakai `GET /api/incidents/:id/external/:taskId`. Periksa log, diff, runbook dan kode sebelum membagikannya. Simpan Markdown di folder kosong, buka Command Code di folder itu dan tempel instruksi dari panel. Hanya file hasil yang perlu dibuat. Tanpa snapshot yang cocok dengan stack trace, agen mengisi diagnosis dengan prDraft null.
-3. **Validasi dan impor** mengirim `{ result: string }` ke `POST /api/incidents/:id/external/:taskId/import`. Backend memeriksa JSON (256 KiB), ID tugas, kode insiden, diagnosis, SHA sumber, path dan isi draf. Kesalahan format dapat diperbaiki lalu diimpor ulang. Tugas kedaluwarsa atau sumber berubah menghasilkan 409. Kode hasil impor tidak dijalankan di server TRIASE.
+3. **Validasi dan impor** mengirim `{ result: string }` ke `POST /api/incidents/:id/external/:taskId/import`. Backend memeriksa JSON (256 KiB), ID tugas, kode insiden, diagnosis, SHA sumber, path dan isi draf. Kesalahan format dapat diperbaiki lalu diimpor ulang. Tugas kedaluwarsa atau sumber berubah menghasilkan 409. Kode hasil impor tidak dijalankan di server TRIAS.
 4. Satu transaksi mengubah langkah menjadi REVIEW, insiden menjadi WAITING_APPROVAL dan membuat satu `approval_requests` PENDING. Hanya Draft PR yang terpilih secara default jika tersedia. Tech Lead perlu memeriksa isi lengkap kode dan tes sebelum menyetujui. Pemeriksaan CI berjalan setelah PR dibuat. Aturan eskalasi tetap berlaku.
 5. **Batalkan tugas** memakai `POST /api/incidents/:id/external/:taskId/cancel`. Tugas tidak bisa digunakan kembali. Status kembali ke OPEN atau REJECTED, tanpa memulihkan diagnosis lama. Pembuatan, pembatalan, dan impor dicatat di `audit_logs`.
 

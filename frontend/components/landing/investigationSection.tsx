@@ -26,7 +26,7 @@ const stages = [
     key: "01",
     icon: CircleDot,
     title: "Gangguan terdeteksi.",
-    text: "TRIASE mencatat insiden, tingkat keparahan, dan layanan yang terdampak.",
+    text: "TRIAS mencatat insiden, tingkat keparahan, dan layanan yang terdampak.",
     output: "P1 / CHECKOUT_FAILURE",
     detail: "Latensi p95 naik 312% · 42 permintaan gagal",
   },
@@ -35,7 +35,7 @@ const stages = [
     key: "02",
     icon: Search,
     title: "Bukti terkumpul.",
-    text: "TRIASE menyusun log, jejak permintaan, dan riwayat deploy dalam satu kronologi.",
+    text: "TRIAS menyusun log, jejak permintaan, dan riwayat deploy dalam satu kronologi.",
     output: "6 SUMBER BUKTI",
     detail: "trace_id tr_8f0a2c · deploy dpl_771",
   },
@@ -212,7 +212,7 @@ export function InvestigationSection() {
             >
               <div className="sequence-readout-top">
                 <span>TAHAP / {current.key}</span>
-                <span>INVESTIGASI TRIASE</span>
+                <span>INVESTIGASI TRIAS</span>
               </div>
               <div className="sequence-readout-body">
                 <div className="sequence-watermark">{current.key}</div>

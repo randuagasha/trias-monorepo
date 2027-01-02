@@ -65,7 +65,7 @@ function WorkspaceLoadingScreen() {
         <div className="flex items-center gap-3">
           <BrandMark />
           <span className="font-mono text-sm font-bold uppercase tracking-[0.14em]">
-            TRIASE // SESI
+            TRIAS // SESI
           </span>
         </div>
         <div className="flex items-center gap-2 font-mono text-sm text-[var(--color-muted-on-light)]">
@@ -292,7 +292,7 @@ function WorkspaceShellInner({ children, onDemoReset }: WorkspaceShellProps) {
                 "tracking-[0.04em] text-[var(--color-muted-on-light)] sm:px-6 lg:px-8"
               }
             >
-              <span>TRIASE // RUANG KERJA</span>
+              <span>TRIAS // RUANG KERJA</span>
               <span>Tech Lead meninjau usulan sebelum dijalankan.</span>
             </div>
           </footer>

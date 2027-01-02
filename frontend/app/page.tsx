@@ -57,7 +57,7 @@ export default function Home() {
             </div>
             <div className="problem-layout">
               <div className="problem-heading">
-                <p className="eyebrow">TRIASE SANDBOX SHOP</p>
+                <p className="eyebrow">LERENG KOPI</p>
                 <h2 id="workflow-title">CHECKOUT<br /><em>GAGAL?</em></h2>
               </div>
               <div className="problem-reading">
@@ -66,9 +66,9 @@ export default function Home() {
                 </p>
                 <div className="problem-signals">
                   {[
-                    ["Webhook", "Toko mengirim error dan stack trace ke TRIASE."],
+                    ["Webhook", "Toko mengirim error dan stack trace ke TRIAS."],
                     ["Investigasi", "Tim meninjau perhitungan harga dan perubahan kode terkait."],
-                    ["Persetujuan", "Jika GitHub tersedia, TRIASE bisa membuat Draft PR setelah Tech Lead menyetujui perbaikannya."],
+                    ["Persetujuan", "Jika GitHub tersedia, TRIAS bisa membuat Draft PR setelah Tech Lead menyetujui perbaikannya."],
                     ["Pemulihan", "Tim memeriksa hasil tes dan mencoba kembali perhitungan diskon sebelum menutup insiden."],
                   ].map(([title, description], index) => (
                     <article className="problem-signal" key={title}>

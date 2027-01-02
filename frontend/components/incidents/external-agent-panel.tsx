@@ -58,7 +58,7 @@ export function ExternalAgentPanel({ incident, task, onReload }: {
       }
       onReload();
     } catch {
-      setError("Tidak dapat menghubungi TRIASE. Muat ulang untuk memeriksa status tugas.");
+      setError("Tidak dapat menghubungi TRIAS. Muat ulang untuk memeriksa status tugas.");
     } finally {
       setBusy(null);
     }

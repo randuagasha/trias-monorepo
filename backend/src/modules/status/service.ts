@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "../../db";
 import { approvalRequests, projects, services, statusUpdates } from "../../db/schema";
+import { getProjectDisplayName } from "../../lib/project";
 import type { ServiceHealthStatus } from "../../types/incident";
 import { createAuditLog } from "../audit-logs/service";
 import { createReportedIncident } from "../incidents/service";
@@ -63,7 +64,7 @@ export async function getPublicStatusSummary(projectId: string) {
 
   if (!project) return null;
   return {
-    projectName: project.name,
+    projectName: getProjectDisplayName(projectId, project.name),
     overallStatus: computeOverallStatus(serviceRows),
     updatedAt: new Date().toISOString(),
     services: serviceRows,

@@ -63,7 +63,7 @@ export function IntegrationMonitor() {
           </dl>
           {!summary.recoveryConfigured && (
             <p className="mt-3 text-sm text-[var(--color-error-text)]">
-              Email pemulihan belum siap. Minta pengelola TRIASE memeriksa pengaturan SMTP dan alamat aplikasi.
+              Email pemulihan belum siap. Minta pengelola TRIAS memeriksa pengaturan SMTP dan alamat aplikasi.
             </p>
           )}
           {summary.pending.length > 0 && (

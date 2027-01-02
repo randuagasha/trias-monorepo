@@ -135,7 +135,7 @@ export function AgentTraceSection() {
               <i />
             </span>
             <span className="mono">
-              TRIASE / INC-2026-0814 / SESI {String(run).padStart(2, "0")}
+              TRIAS / INC-2026-0814 / SESI {String(run).padStart(2, "0")}
             </span>
           </div>
           <button onClick={replay} disabled={replaying}>

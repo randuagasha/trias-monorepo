@@ -1,10 +1,10 @@
-# Spesifikasi Teknis TRIASE
+# Spesifikasi Teknis TRIAS
 
 ## 1. Ringkasan Produk & Pembeda
 
-**TRIASE** adalah platform *AI-assisted DevOps Incident Investigation & Response* yang mengubah kegagalan produksi menjadi bukti forensik terstruktur, analisis akar masalah (*root cause analysis*), dan paket remediasi siap eksekusi dengan kendali persetujuan manusia.
+**TRIAS** adalah platform *AI-assisted DevOps Incident Investigation & Response* yang mengubah kegagalan produksi menjadi bukti forensik terstruktur, analisis akar masalah (*root cause analysis*), dan paket remediasi siap eksekusi dengan kendali persetujuan manusia.
 
-Pembeda utama TRIASE:
+Pembeda utama TRIAS:
 1. **Business-Impact Aware:** Setiap insiden dipetakan terhadap *Service Impact Registry* (`P0`–`P3`), sehingga tingkat keparahan dan prioritas investigasi langsung mencerminkan dampak bisnis layanan (misalnya `checkout-api` `P0` vs `notification-service` `P2`).
 2. **Dual Input (Webhook & Laporan Klien):** Insiden dapat masuk otomatis dari telemetry/webhook aplikasi, simulasi terkontrol, maupun laporan klien non-teknis, lalu dinormalisasi ke pipeline investigasi yang sama.
 3. **Unified Human-in-the-Loop (HITL) Gate:** Agen AI berjalan otonom hanya untuk *read tools* (mengumpulkan bukti, membaca diff commit, mencocokkan runbook). Seluruh aksi eksternal (*write tools* seperti membuat GitHub Issue atau Draft PR, memperbarui halaman `/status`, dan mengirim email klien) terkunci pada status persisten `WAITING_APPROVAL` dan hanya boleh dieksekusi oleh `TECH_LEAD`.
@@ -14,7 +14,7 @@ Pembeda utama TRIASE:
 ## 2. Arsitektur Sistem
 
 - **Monorepo:** `frontend/` (Next.js App Router, Tailwind CSS, GSAP, Motion) dan `backend/` (ElysiaJS + Drizzle ORM). Halaman utama workspace: `/incidents`, `/incidents/[id]`, `/incidents/approvals`, `/services`, `/topology`, `/runbooks`, `/audit-logs`, dan `/team`, serta halaman publik `/`, `/status`, `/login`, dan `/register`.
-- **Kontrak API Bertipe:** `frontend/lib/api-client.ts` menggunakan Eden Treaty dengan `import type { App }` dari `@triase/backend/src/index`.
+- **Kontrak API Bertipe:** `frontend/lib/api-client.ts` menggunakan Eden Treaty dengan `import type { App }` dari `@trias/backend/src/index`.
 - **Database:** PostgreSQL (produksi di Neon) dengan koneksi singleton (`max: 1`, `prepare: false`). Host loopback memakai `ssl: false`. Host remote memakai TLS; `DATABASE_CA_CERT` opsional mendukung PEM (termasuk newline escaped) atau base64 PEM dan mengaktifkan verifikasi sertifikat dengan `rejectUnauthorized: true`. Jika kosong, fallback `ssl: "require"` mengenkripsi koneksi tanpa verifikasi identitas sertifikat. Gunakan CA yang sesuai dengan penyedia database.
 - **Deployment:** Vercel menjalankan frontend dan backend dalam satu deployment. Konfigurasi di root meneruskan `/api/*` ke backend. Browser memakai origin yang sama jika `NEXT_PUBLIC_API_URL` kosong. `FRONTEND_URL` memuat daftar origin yang diizinkan, dipisahkan koma. Seluruh endpoint API memasang header keamanan (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`) dan `Cache-Control: private, no-store` untuk endpoint non-publik.
 - **Sandbox:** server HTTP Bun terpisah, melaporkan error ke `TRIASE_API_URL` + `/api/incidents/report` dengan `TRIASE_WEBHOOK_KEY` dari Tim & Project. Kunci global `WEBHOOK_API_KEY` hanya berlaku untuk project bawaan. Backend memakai `SANDBOX_BASE_URL` untuk probe `GET /health` dan `GET /health/checks/pricing`.
@@ -187,7 +187,7 @@ Gunakan `projectId` pada query GET atau body POST untuk memilih project. Tanpa I
 
 ## 8. Skenario Demo Utama (`TR-0814-CHK`)
 
-Skenario utama menyelaraskan backend dengan narasi di landing page TRIASE (pada repositori sandbox aktual, stack trace mengarah ke `src/db/pool.ts:47` & `src/checkout.ts:37`, dan terdapat pula skenario verifikasi CI untuk `src/services/pricing.ts`):
+Skenario utama menyelaraskan backend dengan narasi di landing page TRIAS (pada repositori sandbox aktual, stack trace mengarah ke `src/db/pool.ts:47` & `src/checkout.ts:37`, dan terdapat pula skenario verifikasi CI untuk `src/services/pricing.ts`):
 1. **Pemicu:** Insiden `TR-0814-CHK` muncul sebagai lonjakan **HTTP 500** dengan **42 request gagal** pada `checkout-api` (`/api/checkout`, kritikalitas `P0` dari *Service Impact Registry*), mengarah ke `Pool.acquire()` timeout (`checkout.ts:184` pada narasi landing page / `src/db/pool.ts:47` & `src/checkout.ts:37` pada sandbox).
 2. **Propagasi & Korelasi Deploy:** Deploy/commit terbaru (`dpl_771`) menaikkan worker concurrency **3×** pada `payments-worker` (`/workers/payments`), sementara `poolLimit` pada `db-primary` (`P0`, `pg://primary`) masih `12`, sehingga koneksi database habis dan antrean transaksi di `checkout-api` gagal.
 3. **Investigasi Otonom:** Agen AI menjalankan *read tools* (termasuk menemukan runbook historis tentang *connection pool exhaustion* pasca kenaikan concurrency worker), lalu menghasilkan `rootCause`, `confidence`, serta usulan perbaikan (`proposedPatch`), mitigasi sementara, diff commit, dan runbook terkait. Hasil bergantung pada bukti aktual.

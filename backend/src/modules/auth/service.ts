@@ -1,4 +1,4 @@
-import { LEGACY_PROJECT_ID } from "../../lib/project";
+import { getProjectDisplayName, LEGACY_PROJECT_ID } from "../../lib/project";
 import { demoMode } from "../../lib/mode";
 
 import { and, eq, gt } from "drizzle-orm";
@@ -70,7 +70,7 @@ export function validatePasswordPolicy(password: string): string | null {
 function toPublicUser(row: typeof users.$inferSelect, projectName: string): AuthenticatedUser {
   return {
     projectId: row.projectId,
-    projectName,
+    projectName: getProjectDisplayName(row.projectId, projectName),
     hasManagedIntegrations: row.projectId === LEGACY_PROJECT_ID,
     id: row.id,
     email: row.email,
@@ -261,8 +261,15 @@ export async function resolveSessionByToken(
 
   if (record && blockedDemoAccount(record.user.email)) return null;
   if (!record) return null;
-  const hasManagedIntegrations = record.user.projectId === LEGACY_PROJECT_ID;
-  return { ...record, user: { ...record.user, hasManagedIntegrations } };
+  const { projectId, projectName } = record.user;
+  return {
+    ...record,
+    user: {
+      ...record.user,
+      projectName: getProjectDisplayName(projectId, projectName),
+      hasManagedIntegrations: projectId === LEGACY_PROJECT_ID,
+    },
+  };
 }
 
 export async function revokeSessionByToken(token: string): Promise<boolean> {

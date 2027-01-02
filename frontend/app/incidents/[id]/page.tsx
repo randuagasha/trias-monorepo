@@ -113,7 +113,7 @@ function IncidentDetails({ incidentId }: { incidentId: string }) {
       } catch {
         if (active) {
           setLoadError({
-            message: "Server TRIASE tidak dapat dihubungi.",
+            message: "Server TRIAS tidak dapat dihubungi.",
           });
         }
       } finally {

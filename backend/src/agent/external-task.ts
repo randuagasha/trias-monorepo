@@ -68,7 +68,7 @@ export function buildTaskMarkdown({ incident, step, service }: Task, snapshot: R
          : "Gunakan level reasoning bawaan model."]
     : [];
   return [
-    "# TRIASE · " + code,
+    "# TRIAS · " + code,
     ...setup,
     "Analisis insiden. Tulis hanya agent-result.json sebagai JSON UTF-8 tanpa pagar Markdown.",
     "Jangan mengubah repositori, menjalankan perintah, membaca rahasia, membuat commit, atau mengakses jaringan.",

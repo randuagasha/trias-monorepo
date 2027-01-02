@@ -1,6 +1,6 @@
-# TRIASE — Frontend Documentation
+# TRIAS — Frontend Documentation
 
-Selamat datang di repository frontend **TRIASE**.
+Selamat datang di repository frontend **TRIAS**.
 
 Dokumen ini berisi panduan untuk memahami struktur proyek, menjalankan aplikasi, mengembangkan fitur, mengedit komponen, dan menjaga konsistensi kode.
 
@@ -18,9 +18,9 @@ Dokumentasi ini ditujukan untuk seluruh anggota tim yang terlibat dalam pengemba
 
 ## 1. Project Overview
 
-### Apa itu TRIASE?
+### Apa itu TRIAS?
 
-TRIASE adalah platform AI-assisted DevOps Incident Investigation & Response.
+TRIAS adalah platform AI-assisted DevOps Incident Investigation & Response.
 
 Platform ini dirancang untuk membantu tim engineering dalam menangani insiden produksi melalui satu alur kerja terintegrasi:
 
@@ -35,7 +35,7 @@ Platform ini dirancang untuk membantu tim engineering dalam menangani insiden pr
 
 ### Human-in-the-Loop
 
-TRIASE menerapkan prinsip Human-in-the-Loop (HITL).
+TRIAS menerapkan prinsip Human-in-the-Loop (HITL).
 
 AI boleh melakukan investigasi, menganalisis bukti, dan menyiapkan rekomendasi. Namun, tindakan eksternal tetap memerlukan persetujuan Tech Lead.
 
@@ -634,7 +634,7 @@ Sebelum menyatakan pekerjaan selesai:
 
 ## 16. Final Note
 
-TRIASE dikembangkan sebagai produk yang memiliki identitas visual kuat sekaligus arsitektur frontend yang dapat dirawat bersama.
+TRIAS dikembangkan sebagai produk yang memiliki identitas visual kuat sekaligus arsitektur frontend yang dapat dirawat bersama.
 
 Setiap anggota tim bertanggung jawab untuk menjaga:
 
@@ -655,4 +655,4 @@ Pastikan kode, desain, dan dokumentasi tetap berjalan selaras.
 
 The homepage is composed in `app/page.tsx`. Global navigation and footer live in `components/`; the interactive Incident Core, failure map, pinned investigation sequence, agent trace, approval workspace, and final CTA live in `components/landing/`. GSAP and ScrollTrigger orchestrate the hero assembly and scroll sequences. Motion handles spring-based pointer response, stage changes, trace expansion, and approval feedback. Simulated data and local state only; no backend or external integrations are used.
 
-TRIASE uses locally generated SVG and CSS visuals; no raster assets are currently required in `public/image/`. The `/login` and `/status` links remain destinations for their respective product pages, which are outside this landing page scope.
+TRIAS uses locally generated SVG and CSS visuals; no raster assets are currently required in `public/image/`. The `/login` and `/status` links remain destinations for their respective product pages, which are outside this landing page scope.

@@ -1,5 +1,5 @@
 {
-  "name": "triase-mono",
+  "name": "trias-mono",
   "private": true,
   "packageManager": "bun@1.4.5",
   "workspaces": [

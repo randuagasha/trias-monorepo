@@ -339,7 +339,7 @@ function HitlWorkspaceInner({
               Persetujuan tindakan
             </h2>
             <span className="font-mono text-[10px] font-semibold">
-              {isPending ? "TRIASE menjalankan tindakan yang disetujui Tech Lead." : "Rincian keputusan Tech Lead dan hasil tindakan."}
+              {isPending ? "TRIAS menjalankan tindakan yang disetujui Tech Lead." : "Rincian keputusan Tech Lead dan hasil tindakan."}
             </span>
           </div>
         </div>

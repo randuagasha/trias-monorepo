@@ -75,7 +75,7 @@ function ServicesRegistryContent() {
         setItems(response.data.items);
       } catch {
         if (active) {
-          setLoadError("Server TRIASE tidak dapat dihubungi.");
+          setLoadError("Server TRIAS tidak dapat dihubungi.");
         }
       } finally {
         if (active) {
@@ -129,7 +129,7 @@ function ServicesRegistryContent() {
       setNotice({ tone: "success", message: `${service.name} berhasil ${archived ? "diarsipkan" : "dipulihkan"}.` });
       handleRefresh();
     } catch {
-      setNotice({ tone: "error", message: "Server TRIASE tidak dapat dihubungi." });
+      setNotice({ tone: "error", message: "Server TRIAS tidak dapat dihubungi." });
     } finally {
       setArchiveBusy(false);
     }

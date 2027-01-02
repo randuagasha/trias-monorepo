@@ -840,7 +840,7 @@ export async function runIncidentInvestigation(options: {
             return { draft: null, model: null, warning };
           },
         )
-      : Promise.resolve({ draft: null, model: null, warning: "TRIASE belum bisa membaca isi file sumber." });
+      : Promise.resolve({ draft: null, model: null, warning: "TRIAS belum bisa membaca isi file sumber." });
 
     const [llmResult, prResult] = await Promise.all([diagnosisPromise, prPromise]);
 

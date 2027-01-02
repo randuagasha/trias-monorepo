@@ -3,10 +3,10 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "triase-mono",
+      "name": "trias-mono",
     },
     "backend": {
-      "name": "@triase/backend",
+      "name": "@trias/backend",
       "version": "0.1.0",
       "dependencies": {
         "@elysiajs/cors": "^1.4.3",
@@ -24,7 +24,7 @@
       },
     },
     "frontend": {
-      "name": "@triase/frontend",
+      "name": "@trias/frontend",
       "version": "0.1.0",
       "dependencies": {
         "@codemirror/lang-javascript": "^6.2.5",
@@ -44,7 +44,7 @@
       },
       "devDependencies": {
         "@tailwindcss/turbopack": "4.3.3",
-        "@triase/backend": "workspace:*",
+        "@trias/backend": "workspace:*",
         "@types/node": "^20",
         "@types/react": "^19",
         "@types/react-dom": "^19",
@@ -402,9 +402,9 @@
 
     "@tokenizer/token": ["@tokenizer/token@1.0.0", "", {}, "sha512-Tjk9lFJpKHumVDx+AnOG4JZcdIiD2gbuJxDxaaS+5RJc3uM7vlxrH8UxTMehO1wg6JARkcohRqaECQ3vyw39gw=="],
 
-    "@triase/backend": ["@triase/backend@workspace:backend"],
+    "@trias/backend": ["@trias/backend@workspace:backend"],
 
-    "@triase/frontend": ["@triase/frontend@workspace:frontend"],
+    "@trias/frontend": ["@trias/frontend@workspace:frontend"],
 
     "@types/estree": ["@types/estree@1.0.11", "", {}, "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg=="],
 

@@ -6,7 +6,7 @@ export function integrationSamples(baseUrl: string, slug: string) {
   const endpoint = baseUrl + path;
   const service = JSON.stringify(slug);
   const test = JSON.stringify({
-    serviceSlug: slug, title: "Uji koneksi", description: "Pemeriksaan webhook TRIASE", testOnly: true,
+    serviceSlug: slug, title: "Uji koneksi", description: "Pemeriksaan webhook TRIAS", testOnly: true,
   }, null, 2);
   const shellJson = test.replaceAll("'", "'\\''");
   const env = `TRIASE_API_URL=${baseUrl}
@@ -40,10 +40,10 @@ export async function laporError(judul, deskripsi, eventId) {
       signal: AbortSignal.timeout(5000),
       redirect: "error"
     });
-    if (!res.ok) console.warn("TRIASE HTTP", res.status);
+    if (!res.ok) console.warn("TRIAS HTTP", res.status);
     return res.ok;
   } catch {
-    console.warn("TRIASE tidak bisa dihubungi");
+    console.warn("TRIAS tidak bisa dihubungi");
     return false;
   }
 }

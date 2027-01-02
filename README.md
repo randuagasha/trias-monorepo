@@ -1,6 +1,6 @@
-# TRIASE
+# TRIAS
 
-TRIASE membantu tim engineering menginvestigasi insiden, mengukur dampaknya, dan menyiapkan tindakan berdasarkan bukti. Agen AI mengumpulkan bukti dan menyusun draf. Tech Lead memegang keputusan untuk menerbitkan pembaruan status, membuka GitHub Issue atau Draft PR dengan regression test, dan mengirim email klien. Proyek ini dikembangkan untuk Tech League 2026, kategori Software Development.
+TRIAS membantu tim engineering menginvestigasi insiden, mengukur dampaknya, dan menyiapkan tindakan berdasarkan bukti. Agen AI mengumpulkan bukti dan menyusun draf. Tech Lead memegang keputusan untuk menerbitkan pembaruan status, membuka GitHub Issue atau Draft PR dengan regression test, dan mengirim email klien. Proyek ini dikembangkan untuk Tech League 2026, kategori Software Development.
 
 ## Arsitektur
 
@@ -43,7 +43,7 @@ Semua nilai di bawah adalah contoh sintetis. Salin dari `.env.example` masing-ma
 
 ```dotenv
 PORT=4000
-DATABASE_URL=postgres://app_user:example-password@127.0.0.1:5432/triase
+DATABASE_URL=postgres://app_user:example-password@127.0.0.1:5432/trias
 TRIASE_DEMO_MODE=false
 DEMO_DATABASE_URL=
 DATABASE_CA_CERT=""
@@ -92,7 +92,7 @@ TRIASE_WEBHOOK_KEY=replace-with-shared-webhook-key
 
 Sandbox memakai `TRIASE_API_URL` (base URL backend tanpa suffix /api) dan menambahkan `/api/incidents/report` di reporter. Isi `TRIASE_WEBHOOK_KEY` di sandbox dengan kunci dari **Tim & Project**. Untuk project lama, `WEBHOOK_API_KEY` di backend tetap diterima. Isi `GITHUB_SANDBOX_OWNER` dan `GITHUB_SANDBOX_REPO` sesuai repo sandbox.
 
-Untuk produksi, set `SANDBOX_BASE_URL` ke URL HTTPS sandbox yang dapat dijangkau backend; `FRONTEND_URL` dapat berupa beberapa origin yang dipisahkan koma, misalnya `https://triase.example.test, https://preview.example.test`.
+Untuk produksi, set `SANDBOX_BASE_URL` ke URL HTTPS sandbox yang dapat dijangkau backend; `FRONTEND_URL` dapat berupa beberapa origin yang dipisahkan koma, misalnya `https://trias.example.test, https://preview.example.test`.
 
 Untuk PostgreSQL remote, gunakan CA dari penyedia database lalu isi `DATABASE_CA_CERT` dengan PEM (newline asli atau escaped) atau base64 PEM. Driver runtime mengaktifkan verifikasi sertifikat. Fallback `ssl: "require"` tanpa CA hanya mengenkripsi koneksi tanpa memverifikasi identitas server. `DATABASE_CA_CERT` adalah konfigurasi runtime backend. Drizzle CLI membaca `DATABASE_URL` secara terpisah; gunakan koneksi CLI dengan TLS (minimal `sslmode=require`) dan verifikasi CA untuk migrasi production sesuai konfigurasi driver CLI.
 
@@ -106,7 +106,7 @@ Untuk PostgreSQL remote, gunakan CA dari penyedia database lalu isi `DATABASE_CA
    Copy-Item backend/.env.example backend/.env.local
    ```
 
-2. Gunakan DATABASE_URL untuk database baru yang kosong. Siapkan skema. `db:setup` menyiapkan project bawaan TRIASE dengan lima layanan sandbox. Project pengguna baru dimulai tanpa layanan. Setup dapat diulang tanpa menghapus data. Jika database lama berisi data sintetis, arsipkan dan pisahkan terlebih dahulu. Mengubah flag tidak menghapus riwayat.
+2. Gunakan DATABASE_URL untuk database baru yang kosong. Siapkan skema. `db:setup` menyiapkan project bawaan TRIAS dengan lima layanan sandbox. Project pengguna baru dimulai tanpa layanan. Setup dapat diulang tanpa menghapus data. Jika database lama berisi data sintetis, arsipkan dan pisahkan terlebih dahulu. Mengubah flag tidak menghapus riwayat.
 
    ```powershell
    bun run db:push
@@ -120,7 +120,7 @@ Pemeriksaan monorepo dapat dijalankan dengan `bun run typecheck:be`, `bun run ty
 
 ## Membuat project dan mengundang anggota
 
-1. Buka `/register`, isi nama project, nama Anda, email, dan kata sandi. TRIASE membuat project dan membuka **Tim & Project** sebagai Tech Lead.
+1. Buka `/register`, isi nama project, nama Anda, email, dan kata sandi. TRIAS membuat project dan membuka **Tim & Project** sebagai Tech Lead.
 2. Masukkan email Developer yang belum terdaftar. Klik **Buat link**, salin, lalu kirim secara pribadi ke alamat yang diundang. Undangan ini dibagikan secara manual. Siapa pun yang memegang link dan mengetahui alamat tujuan bisa memakainya.
 3. Developer membuka link, memasukkan alamat email yang sama, dan membuat kata sandi. Link berlaku 48 jam untuk satu pendaftaran. **Buat ulang** membatalkan link sebelumnya. **Batalkan** mencabut undangan yang masih aktif.
 4. Buka **Layanan**, daftarkan layanan, lalu buat kunci webhook di **Tim & Project**. Simpan kunci di server aplikasi. Kirim laporan ke `POST /api/incidents/report` dengan header `x-webhook-key` dan slug yang sesuai. Rotasi mengganti kunci project. Kunci global lama hanya berlaku di project bawaan.
@@ -162,10 +162,10 @@ SMTP_PORT=1025
 SMTP_SECURITY=none
 SMTP_USER=
 SMTP_PASS=
-SMTP_FROM_EMAIL=no-reply@triase.test
+SMTP_FROM_EMAIL=no-reply@trias.test
 ```
 
-Jalankan ulang backend. Ajukan reset memakai email akun TRIASE yang terdaftar, lalu buka [kotak masuk Mailpit](http://localhost:8025). Mailpit menangkap pesan lokal tanpa meneruskannya ke alamat penerima.
+Jalankan ulang backend. Ajukan reset memakai email akun TRIAS yang terdaftar, lalu buka [kotak masuk Mailpit](http://localhost:8025). Mailpit menangkap pesan lokal tanpa meneruskannya ke alamat penerima.
 
 Untuk pengiriman sungguhan, isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, dan `SMTP_FROM_EMAIL` dari penyedia SMTP. Gunakan `starttls` untuk port 587 atau `tls` untuk port 465 sesuai penyedia. `none` hanya tersedia untuk loopback tanpa autentikasi di pengembangan. Di Vercel, isi konfigurasi SMTP pada backend dan atur origin pertama `FRONTEND_URL` ke alamat HTTPS frontend yang tepercaya. Batasi link pemulihan ke domain tersebut dan nonaktifkan pelacakan klik jika penyedia menawarkannya.
 - Pilih **Lupa kata sandi?** di `/login`. Tautan berlaku 15 menit dan hanya dapat digunakan sekali. Permintaan baru yang diterima setelah jeda 2 menit menggantikan tautan sebelumnya. Tanpa konfigurasi pengiriman, API mengembalikan 503. Respons permintaan umum tidak menjamin email diterima. Periksa kotak masuk Mailpit saat pengembangan atau log penyedia SMTP saat pengiriman sungguhan.
@@ -173,7 +173,7 @@ Untuk pengiriman sungguhan, isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP
 
 ### Pembaruan database lama
 
-Cadangkan database dan hentikan sementara penulisan saat pembaruan. Hanya untuk database lama yang **belum memiliki tabel projects**, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIASE, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
+Cadangkan database dan hentikan sementara penulisan saat pembaruan. Hanya untuk database lama yang **belum memiliki tabel projects**, jalankan [project-migration.sql](backend/src/db/project-migration.sql) **sekali** lewat SQL editor sebelum mengganti backend dan frontend. Jangan menjalankan `db:push` terlebih dahulu pada database lama. Migrasi memindahkan seluruh data lama secara logis ke project TRIAS, mempertahankan sesi dan role, dan membuat slug layanan unik di dalam tiap project. Pisahkan database demo seperti sebelumnya.
 
 Untuk database yang sudah memiliki project, terapkan [recovery-migration.sql](backend/src/db/recovery-migration.sql) sebelum merilis backend ini. Skrip menambah tabel pemulihan dan indeks audit tanpa menghapus data. Uji di Preview dengan database terpisah, periksa konfigurasi email, lalu verifikasi dua role, penerimaan webhook dan login ulang. Jika rilis dibatalkan, tabel tambahan dapat tetap ada.
 
@@ -211,7 +211,7 @@ Hanya untuk lingkungan juri yang terpisah. Gunakan `TRIASE_DEMO_MODE=true`, `DEM
 
 Pada insiden Baru atau Ditolak, panel **Langkah berikutnya** menampilkan model dan reasoning. Pilihannya mengikuti konfigurasi API. Jika hanya ada satu pilihan, panel langsung menampilkan nilainya. Tugas eksternal yang sudah berjalan tetap bisa diselesaikan.
 
-Untuk menampilkan seluruh katalog 9Router, isi `AI_INVESTIGATION_MODELS=router` di backend. Katalog dari `AI_BASE_URL/models` memakai API key server dan disimpan di memori selama lima menit. Semua anggota yang dapat memulai investigasi bisa memakai seluruh model di katalog, termasuk model berbayar jika diizinkan provider. Katalog tidak menjamin akses paket atau kuota. TRIASE hanya menawarkan level yang dilaporkan router dan mengirimnya sebagai `reasoning_effort`. Jika katalog gagal dimuat, model utama tetap tersedia.
+Untuk menampilkan seluruh katalog 9Router, isi `AI_INVESTIGATION_MODELS=router` di backend. Katalog dari `AI_BASE_URL/models` memakai API key server dan disimpan di memori selama lima menit. Semua anggota yang dapat memulai investigasi bisa memakai seluruh model di katalog, termasuk model berbayar jika diizinkan provider. Katalog tidak menjamin akses paket atau kuota. TRIAS hanya menawarkan level yang dilaporkan router dan mengirimnya sebagai `reasoning_effort`. Jika katalog gagal dimuat, model utama tetap tersedia.
 
 Untuk membatasi pilihan secara manual, atur `AI_INVESTIGATION_MODELS` sebagai JSON di backend. Pakai ID yang tersedia di endpoint `AI_BASE_URL` dengan akses API yang sesuai. Contoh ini menggunakan ID placeholder. Isi `reasoningEfforts` hanya dengan level `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, dan `max` yang didukung endpoint untuk ID tersebut. Biarkan kosong jika endpoint hanya menyediakan level bawaan.
 

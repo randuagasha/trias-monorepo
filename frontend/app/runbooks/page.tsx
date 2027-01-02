@@ -65,7 +65,7 @@ function RunbooksArchiveContent() {
         );
       } catch {
         if (active)
-          setResult({ key: requestKey, error: "Server TRIASE tidak dapat dihubungi." });
+          setResult({ key: requestKey, error: "Server TRIAS tidak dapat dihubungi." });
       }
     }
 

@@ -6,9 +6,9 @@ import { ArrowUpRight } from "lucide-react";
 export function Footer() {
   return (
     <footer className="site-footer">
-      <Link className="footer-wordmark" href="/" aria-label="Beranda TRIASE">
+      <Link className="footer-wordmark" href="/" aria-label="Beranda TRIAS">
         <BrandMark size={24} className="footer-brand-mark" />
-        <span className="footer-brand-name">TRIASE<sup>®</sup></span>
+        <span className="footer-brand-name">TRIAS<sup>®</sup></span>
       </Link>
       <p>Tim Anda memegang kendali atas setiap tindakan.</p>
       <nav aria-label="Navigasi bawah">
@@ -22,7 +22,7 @@ export function Footer() {
           Masuk <ArrowUpRight size={12} />
         </Link>
       </nav>
-      <span className="footer-legal">© 2026 TRIASE</span>
+      <span className="footer-legal">© 2026 TRIAS</span>
     </footer>
   );
 }

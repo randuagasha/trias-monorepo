@@ -1,5 +1,5 @@
 import Image from "next/image";
-import mark from "../public/brand/triase-mark.png";
+import mark from "../public/brand/trias-mark.png";
 
 interface BrandMarkProps {
   size?: number;

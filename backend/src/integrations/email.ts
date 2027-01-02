@@ -97,7 +97,7 @@ export async function sendEscalationAlertEmail(input: {
   const to = input.recipient?.trim() || getTechLeadAlertEmail();
   const subject = `[ESKALASI ${input.severity}] ${input.incidentCode} — ${input.title}`;
   const body = [
-    `Peringatan Eskalasi Insiden TRIASE`,
+    `Peringatan Eskalasi Insiden TRIAS`,
     ``,
     `Kode Insiden : ${input.incidentCode}`,
     `Tingkat      : ${input.severity}`,
@@ -105,7 +105,7 @@ export async function sendEscalationAlertEmail(input: {
     `Sumber       : ${input.source}`,
     `Alasan       : ${input.reason.trim()}`,
     ``,
-    `Mohon segera tinjau bukti forensik dan lakukan verifikasi manual pada Investigation Workspace TRIASE.`,
+    `Mohon segera tinjau bukti forensik dan lakukan verifikasi manual pada Investigation Workspace TRIAS.`,
   ].join("\n");
 
   return sendClientNotificationEmail({ to, subject, body });

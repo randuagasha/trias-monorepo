@@ -4,6 +4,7 @@ import { getDatabase } from "../../db";
 import { connectionStatus } from "../incidents/webhook";
 import { auditLogs, invitations, projects, users } from "../../db/schema";
 import { generateSessionToken, hashSessionToken } from "../../lib/crypto";
+import { getProjectDisplayName } from "../../lib/project";
 import { enforceRateLimit } from "../../lib/rate-limit";
 import { requireSession, requireTechLead } from "./guard";
 
@@ -26,14 +27,18 @@ export const teamRoutes = new Elysia({ name: "team", prefix: "/team" })
     }).from(invitations).where(and(
       eq(invitations.projectId, projectId), gt(invitations.expiresAt, new Date()),
     )).orderBy(asc(invitations.expiresAt)) : [];
-    return { project, members, pending };
+    return {
+      project: project && { ...project, name: getProjectDisplayName(projectId, project.name) },
+      members,
+      pending,
+    };
   })
   .post("/preview", async ({ body, status }) => {
-    const [invite] = await getDatabase().db.select({ projectName: projects.name })
+    const [invite] = await getDatabase().db.select({ projectId: projects.id, projectName: projects.name })
       .from(invitations).innerJoin(projects, eq(projects.id, invitations.projectId))
       .where(and(eq(invitations.tokenHash, hashSessionToken(body.token)), gt(invitations.expiresAt, new Date())));
     if (!invite) return status(404, { error: "Undangan sudah tidak berlaku. Minta link baru ke Tech Lead." });
-    return invite;
+    return { projectName: getProjectDisplayName(invite.projectId, invite.projectName) };
   }, { body: t.Object({ token: t.String({ pattern: "^[a-f0-9]{64}$" }) }) })
   .post("/invitations", async ({ request, body, status, set }) => {
     const auth = await requireTechLead(request);

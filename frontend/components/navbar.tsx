@@ -29,10 +29,10 @@ export function Navbar() {
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
-      <Link className="wordmark" href="/" aria-label="Beranda TRIASE">
+      <Link className="wordmark" href="/" aria-label="Beranda TRIAS">
         <BrandMark className="wordmark-mark" />
         <span>
-          TRIASE<span className="wordmark-period">®</span>
+          TRIAS<span className="wordmark-period">®</span>
         </span>
       </Link>
       <nav className={`main-nav${open ? " is-open" : ""}`} aria-label="Navigasi utama">

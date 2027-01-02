@@ -1,4 +1,4 @@
-import { LEGACY_PROJECT_ID } from "../lib/project";
+import { LEGACY_PROJECT_ID, LEGACY_PROJECT_NAME } from "../lib/project";
 import { projects } from "./schema";
 import { eq } from "drizzle-orm";
 import { demoMode } from "../lib/mode";
@@ -11,7 +11,7 @@ const leadId = process.argv[2];
 const { db, client } = getDatabase();
 try {
   await db.transaction(async (tx) => {
-    await tx.insert(projects).values({ id: LEGACY_PROJECT_ID, name: "TRIASE" }).onConflictDoNothing();
+    await tx.insert(projects).values({ id: LEGACY_PROJECT_ID, name: LEGACY_PROJECT_NAME }).onConflictDoNothing();
     await tx.insert(services).values([
       { slug: "checkout-api", name: "Checkout API", endpointPath: "/api/checkout", criticality: "P0", description: "Menghitung total dan memproses pesanan." },
       { slug: "notification-service", name: "Notification Service", endpointPath: "/api/notify", criticality: "P2", description: "Mengirim notifikasi pesanan." },

@@ -1,4 +1,4 @@
-import { LEGACY_PROJECT_ID } from "../lib/project";
+import { LEGACY_PROJECT_ID, LEGACY_PROJECT_NAME } from "../lib/project";
 import { projects, invitations } from "./schema";
 import { databaseForMode, demoMode } from "../lib/mode";
 import { notInArray, sql } from "drizzle-orm";
@@ -91,7 +91,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
       throw new Error("Database demo tidak valid.");
     }
 
-    await tx.insert(projects).values({ id: LEGACY_PROJECT_ID, name: "TRIASE" }).onConflictDoNothing();
+    await tx.insert(projects).values({ id: LEGACY_PROJECT_ID, name: LEGACY_PROJECT_NAME }).onConflictDoNothing();
     await tx
       .insert(healthChecks)
       .values({ id: HEALTH_CHECK_ID })
@@ -307,7 +307,7 @@ export async function resetAndSeedDemoData(): Promise<ResetDemoSummary> {
       serviceId: null,
       title: "Seluruh Layanan Beroperasi Normal",
       message:
-        "Seluruh layanan inti TRIASE (Edge Gateway, Checkout API, Payments Worker, Primary Database, dan Notification Service) terpantau stabil tanpa gangguan aktif.",
+        "Seluruh layanan inti TRIAS (Edge Gateway, Checkout API, Payments Worker, Primary Database, dan Notification Service) terpantau stabil tanpa gangguan aktif.",
       state: "RESOLVED",
       isPublic: true,
       publishedAt: now,

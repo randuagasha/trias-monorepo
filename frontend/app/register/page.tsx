@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { RegisterView } from "@/components/auth/register-view";
 
 export const metadata: Metadata = {
-  title: "Buat Akun — TRIASE",
-  description: "Buat akun untuk mengakses ruang kerja TRIASE.",
+  title: "Buat Akun — TRIAS",
+  description: "Buat akun untuk mengakses ruang kerja TRIAS.",
 };
 
 export default function RegisterPage() {

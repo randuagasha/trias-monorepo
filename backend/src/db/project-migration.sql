@@ -5,7 +5,7 @@ CREATE TABLE projects (
   name text NOT NULL,
   webhook_hash text CONSTRAINT projects_webhook_hash_unique UNIQUE
 );
-INSERT INTO projects (id, name) VALUES ('00000000-0000-4000-8000-000000000001', 'TRIASE');
+INSERT INTO projects (id, name) VALUES ('00000000-0000-4000-8000-000000000001', 'TRIAS');
 CREATE TABLE invitations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL CONSTRAINT invitations_project_id_projects_id_fk REFERENCES projects(id),
